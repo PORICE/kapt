@@ -354,27 +354,22 @@ export default function App() {
             }
           }
 
-          // Fallback query by ownerId (skip any orphaned empty workspace from an interrupted onboarding)
+          // Recover the user's workspace even when background event/page seeding was interrupted.
           const q = query(collection(db, 'workspaces'), where('ownerId', '==', user.uid), limit(10));
           const qs = await getDocs(q);
           if (!cancelled) {
-            for (const wsDoc of qs.docs) {
-              const candidateWs = wsDoc.data() as Workspace;
-              const evtSnap = await getDocs(
-                query(collection(db, 'workspaces', candidateWs.id, 'events'), limit(1))
-              );
-              if (!evtSnap.empty) {
-                if (!wsId) {
-                  updateDoc(userRef, {
-                    defaultWorkspaceId: candidateWs.id,
-                    updatedAt: serverTimestamp(),
-                  }).catch(() => {});
-                }
-                setWorkspace(candidateWs);
-                setNeedsOnboarding(false);
-                setLoadingWorkspace(false);
-                return;
+            const recoveredWorkspace = qs.docs[0]?.data() as Workspace | undefined;
+            if (recoveredWorkspace) {
+              if (!wsId) {
+                updateDoc(userRef, {
+                  defaultWorkspaceId: recoveredWorkspace.id,
+                  updatedAt: serverTimestamp(),
+                }).catch(() => {});
               }
+              setWorkspace(recoveredWorkspace);
+              setNeedsOnboarding(false);
+              setLoadingWorkspace(false);
+              return;
             }
             setWorkspace(null);
             setNeedsOnboarding(true);
@@ -490,6 +485,56 @@ export default function App() {
     () => pages.find((p) => p.eventId === activeEvent?.id) || pages[0] || null,
     [pages, activeEvent]
   );
+
+  const designerPage = useMemo<VisitorPage | null>(() => {
+    if (activePage) return activePage;
+    if (!workspace) return null;
+
+    return {
+      id: 'page_starter',
+      workspaceId: workspace.id,
+      eventId: activeEvent?.id || 'evt_starter',
+      templateId: 'signal',
+      status: 'draft',
+      branding: {
+        primaryColor: workspace.primaryColor || '#0B1324',
+        accentColor: workspace.accentColor || '#2563EB',
+        pageBackground: '#F8FAFC',
+        cardBackground: '#FFFFFF',
+        textColor: '#111827',
+        headingFont: 'Fraunces',
+        bodyFont: 'Plus Jakarta Sans',
+        buttonStyle: 'rounded',
+        cardRadius: 'md',
+        spacing: 'comfortable',
+        logoInitials: (workspace.name || 'KP').slice(0, 2).toUpperCase(),
+      },
+      content: {
+        companyName: workspace.name || 'Your Company',
+        eventName: activeEvent?.name || 'Your Exhibition',
+        boothNumber: activeEvent?.boothNumber || 'Your stand',
+        offerLabel: 'Visitor resource pack',
+        headline: 'Discover what we can build together',
+        description: 'Share your details to receive our company profile, product resources, and a personalised follow-up.',
+        formHeading: 'Get your resource pack',
+        buttonText: 'Send my resources',
+        footerText: `© ${new Date().getFullYear()} ${workspace.name}`,
+        privacyNotice: 'We use your details only to deliver the resources you request and coordinate follow-up.',
+        thankYouMessage: 'Your resources are ready',
+      },
+      fields: DEFAULT_FORM_FIELDS,
+      resources: DEFAULT_RESOURCES,
+      socialLinks: { website: workspace.website || '' },
+      thankYou: {
+        showReference: true,
+        showMaskedDelivery: true,
+        bookingUrl: '',
+        contactPhone: workspace.whatsappNumber || '',
+        contactEmail: workspace.emailSender || '',
+      },
+      version: 1,
+    };
+  }, [activePage, workspace, activeEvent]);
 
   const writeAuditLog = async (action: string, target: string, details: string) => {
     if (!workspace || !user) return;
@@ -1415,11 +1460,11 @@ export default function App() {
             />
           )}
 
-          {section === 'designer' && activePage && (
+          {section === 'designer' && designerPage && (
             <PageDesigner
               workspace={workspace}
               activeEvent={activeEvent}
-              page={activePage}
+              page={designerPage}
               campaigns={campaigns}
               onSavePage={handleSaveVisitorPage}
               onOpenPublicSlug={(slug) => setPublicSlug(slug)}
