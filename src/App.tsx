@@ -43,6 +43,7 @@ import {
   testConnection,
 } from './lib/firebase';
 import { provisionWorkspaceWithSampleData, type OnboardingInput } from './lib/seedData';
+import { createDemoDataset } from './lib/demoData';
 import { calculateLeadScore, DEFAULT_SCORING_RULES } from './lib/scoring';
 import { ASSET_IMAGES, DEFAULT_FORM_FIELDS, DEFAULT_RESOURCES } from './lib/templates';
 import type {
@@ -130,6 +131,9 @@ const NAV_ITEMS: { id: AppSection; label: string; icon: typeof LayoutDashboard }
   { id: 'automations', label: 'Automations', icon: Zap },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
+
+const USE_LOCAL_DEMO_DATA =
+  typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
 export default function App() {
   const [dark, setDark] = useState<boolean>(() => {
@@ -324,6 +328,30 @@ export default function App() {
     let cancelled = false;
     const loadWorkspace = async () => {
       setLoadingWorkspace(true);
+
+      if (USE_LOCAL_DEMO_DATA) {
+        const demo = createDemoDataset({
+          uid: user.uid,
+          email: user.email,
+          displayName: user.displayName,
+        });
+        setWorkspace(demo.workspace);
+        setEvents(demo.events);
+        setActiveEventId(demo.events[0]?.id || '');
+        setCampaigns(demo.campaigns);
+        setPages(demo.pages);
+        setLeads(demo.leads);
+        setMembers(demo.members);
+        setAutomations(demo.automations);
+        setAuditLogs(demo.auditLogs);
+        setSelectedLead(null);
+        setNeedsOnboarding(false);
+        setIsOfflineMode(false);
+        setSection('overview');
+        setLoadingWorkspace(false);
+        return;
+      }
+
       try {
         const loadPromise = (async () => {
           // Ensure user doc exists
@@ -404,7 +432,7 @@ export default function App() {
   // Real-time listeners scoped to workspaceId
   const wsId = workspace?.id;
   useEffect(() => {
-    if (!authReady || !user || !wsId) return;
+    if (!authReady || !user || !wsId || wsId === 'ws_demo_horizon') return;
 
     const unsubWs = onSnapshot(
       doc(db, 'workspaces', wsId),
@@ -539,6 +567,22 @@ export default function App() {
   const writeAuditLog = async (action: string, target: string, details: string) => {
     if (!workspace || !user) return;
     const id = `log_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+    if (workspace.id === 'ws_demo_horizon') {
+      setAuditLogs((prev) => [
+        {
+          id,
+          workspaceId: workspace.id,
+          actorUid: user.uid,
+          actorEmail: user.email || '',
+          action,
+          target,
+          details,
+          createdAt: new Date().toISOString(),
+        },
+        ...prev,
+      ]);
+      return;
+    }
     try {
       await setDoc(doc(db, 'workspaces', workspace.id, 'auditLogs', id), {
         id,
@@ -601,6 +645,10 @@ export default function App() {
 
   const handleUpdateWorkspace = async (patch: Partial<Workspace>) => {
     if (!workspace) return;
+    if (workspace.id === 'ws_demo_horizon') {
+      setWorkspace((prev) => (prev ? { ...prev, ...patch } : prev));
+      return;
+    }
     try {
       await updateDoc(doc(db, 'workspaces', workspace.id), {
         ...patch,
@@ -624,6 +672,30 @@ export default function App() {
   }) => {
     if (!workspace) return;
     const eventId = `evt_${Date.now().toString(36)}`;
+    if (workspace.id === 'ws_demo_horizon') {
+      const newEvent: EventItem = {
+        id: eventId,
+        workspaceId: workspace.id,
+        name: input.name,
+        venue: input.venue || 'Main Exhibition Hall',
+        country: input.country || 'Kenya',
+        timezone: 'Africa/Nairobi',
+        startDate: input.startDate,
+        endDate: input.endDate,
+        boothNumber: input.boothNumber,
+        description: 'Created in the local demo workspace',
+        status: 'upcoming',
+        leadGoal: Math.round(input.leadGoal),
+        boothCost: input.boothCost,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      setEvents((prev) => [newEvent, ...prev]);
+      setActiveEventId(eventId);
+      await writeAuditLog('Event Created', input.name, `Booth ${input.boothNumber}`);
+      addToast(`Event "${input.name}" created`, 'success');
+      return;
+    }
     try {
       await setDoc(doc(db, 'workspaces', workspace.id, 'events', eventId), {
         id: eventId,
@@ -740,6 +812,20 @@ export default function App() {
       return;
     }
 
+    if (workspace.id === 'ws_demo_horizon') {
+      const now = new Date().toISOString();
+      setLeads((prev) => [{ ...newLead, createdAt: now, updatedAt: now }, ...prev]);
+      setCampaigns((prev) =>
+        prev.map((campaign) =>
+          campaign.id === payload.campaignId
+            ? { ...campaign, leadsCount: (campaign.leadsCount || 0) + 1 }
+            : campaign
+        )
+      );
+      addToast(`Captured ${payload.fullName} & sent ${payload.deliveryChannel} pack`, 'success');
+      return;
+    }
+
     try {
       await setDoc(doc(db, 'workspaces', workspace.id, 'leads', leadId), {
         ...newLead,
@@ -777,6 +863,12 @@ export default function App() {
 
   const handleUpdateLead = async (leadId: string, patch: Partial<Lead>, auditAction?: string) => {
     if (!workspace) return;
+    if (workspace.id === 'ws_demo_horizon') {
+      setLeads((prev) => prev.map((lead) => (lead.id === leadId ? { ...lead, ...patch, updatedAt: new Date().toISOString() } : lead)));
+      setSelectedLead((prev) => (prev?.id === leadId ? { ...prev, ...patch } : prev));
+      if (auditAction) await writeAuditLog(auditAction, leadId, 'Lead record updated');
+      return;
+    }
     try {
       await updateDoc(doc(db, 'workspaces', workspace.id, 'leads', leadId), {
         ...patch,
@@ -792,6 +884,13 @@ export default function App() {
 
   const handleDeleteLead = async (lead: Lead) => {
     if (!workspace) return;
+    if (workspace.id === 'ws_demo_horizon') {
+      setLeads((prev) => prev.filter((item) => item.id !== lead.id));
+      setSelectedLead((prev) => (prev?.id === lead.id ? null : prev));
+      await writeAuditLog('Lead Deleted', lead.fullName, `Ref ${lead.referenceCode} removed from demo data`);
+      addToast(`Deleted ${lead.fullName}`, 'info');
+      return;
+    }
     try {
       await deleteDoc(doc(db, 'workspaces', workspace.id, 'leads', lead.id));
       await writeAuditLog('Lead Deleted', lead.fullName, `Ref ${lead.referenceCode} permanently deleted`);
@@ -803,6 +902,14 @@ export default function App() {
 
   const handleBulkDeleteLeads = async (leadsToDelete: Lead[]) => {
     if (!workspace || leadsToDelete.length === 0) return;
+    if (workspace.id === 'ws_demo_horizon') {
+      const ids = new Set(leadsToDelete.map((lead) => lead.id));
+      setLeads((prev) => prev.filter((lead) => !ids.has(lead.id)));
+      setSelectedLead((prev) => (prev && ids.has(prev.id) ? null : prev));
+      await writeAuditLog('Leads Bulk Deleted', `${leadsToDelete.length} lead(s)`, 'Removed from local demo data');
+      addToast(`Deleted ${leadsToDelete.length} lead(s)`, 'info');
+      return;
+    }
     try {
       for (let i = 0; i < leadsToDelete.length; i += 450) {
         const chunk = leadsToDelete.slice(i, i + 450);
@@ -903,6 +1010,37 @@ export default function App() {
       Boolean(evt?.endDate && evt.endDate < today);
     const initialStatus = isExpired ? 'expired' : 'active';
 
+    if (workspace.id === 'ws_demo_horizon') {
+      const now = new Date().toISOString();
+      const newCampaign: Campaign = {
+        id: campId,
+        workspaceId: workspace.id,
+        eventId: input.eventId,
+        pageId: page?.id || 'page_main_stand',
+        slug,
+        name: input.name,
+        placement: input.placement,
+        offer: input.offer,
+        description: input.description,
+        status: initialStatus,
+        expiryDate: cleanExpiry,
+        qrColor: workspace.primaryColor || '#0B1324',
+        qrBgColor: '#FFFFFF',
+        errorLevel: 'M',
+        showLabel: true,
+        scans: 0,
+        uniqueScans: 0,
+        formStarts: 0,
+        leadsCount: 0,
+        createdAt: now,
+        updatedAt: now,
+      };
+      setCampaigns((prev) => [newCampaign, ...prev]);
+      await writeAuditLog('QR Campaign Created', input.name, `Placement: ${input.placement}`);
+      addToast(`QR campaign "${input.name}" ready`, 'success');
+      return;
+    }
+
     try {
       await setDoc(doc(db, 'workspaces', workspace.id, 'campaigns', campId), {
         id: campId,
@@ -957,6 +1095,14 @@ export default function App() {
 
   const handleUpdateCampaign = async (campaignId: string, patch: Partial<Campaign>) => {
     if (!workspace) return;
+    if (workspace.id === 'ws_demo_horizon') {
+      setCampaigns((prev) =>
+        prev.map((campaign) =>
+          campaign.id === campaignId ? { ...campaign, ...patch, updatedAt: new Date().toISOString() } : campaign
+        )
+      );
+      return;
+    }
     try {
       await updateDoc(doc(db, 'workspaces', workspace.id, 'campaigns', campaignId), {
         ...patch,
@@ -976,6 +1122,23 @@ export default function App() {
 
   const handleSaveVisitorPage = async (updated: VisitorPage, publish: boolean) => {
     if (!workspace) return;
+    if (workspace.id === 'ws_demo_horizon') {
+      const nextPage = {
+        ...updated,
+        status: publish ? ('published' as const) : updated.status,
+        publishedAt: publish ? new Date().toISOString() : updated.publishedAt,
+        publishedBy: user?.displayName || 'Admin',
+        updatedAt: new Date().toISOString(),
+      };
+      setPages((prev) => prev.map((page) => (page.id === updated.id ? nextPage : page)));
+      await writeAuditLog(
+        publish ? 'Visitor Page Published' : 'Visitor Page Draft Saved',
+        updated.content.companyName,
+        `Version v${updated.version}`
+      );
+      addToast(publish ? 'Visitor page published to all linked QR codes' : 'Draft saved', publish ? 'success' : 'info');
+      return;
+    }
     try {
       await updateDoc(doc(db, 'workspaces', workspace.id, 'pages', updated.id), {
         templateId: updated.templateId,
@@ -1488,6 +1651,13 @@ export default function App() {
               workspace={workspace}
               automations={automations}
               onToggleRule={async (rule) => {
+                if (workspace.id === 'ws_demo_horizon') {
+                  setAutomations((prev) =>
+                    prev.map((item) => (item.id === rule.id ? { ...item, enabled: !item.enabled } : item))
+                  );
+                  addToast(`${rule.name} ${!rule.enabled ? 'enabled' : 'paused'}`, 'info');
+                  return;
+                }
                 await updateDoc(doc(db, 'workspaces', workspace.id, 'automations', rule.id), {
                   enabled: !rule.enabled,
                   updatedAt: serverTimestamp(),
@@ -1496,6 +1666,28 @@ export default function App() {
               }}
               onCreateRule={async (input) => {
                 const ruleId = `auto_${Date.now().toString(36)}`;
+                if (workspace.id === 'ws_demo_horizon') {
+                  setAutomations((prev) => [
+                    {
+                      id: ruleId,
+                      workspaceId: workspace.id,
+                      name: input.name.trim().slice(0, 120) || 'Automation Rule',
+                      trigger: input.trigger.trim().slice(0, 80) || 'Lead captured',
+                      condition: (input.condition || '').trim().slice(0, 160),
+                      action: input.action.trim().slice(0, 160) || 'Notify team',
+                      delayMinutes: Math.max(0, Math.min(10080, Math.round(input.delayMinutes || 0))),
+                      workingHoursOnly: Boolean(input.workingHoursOnly),
+                      enabled: true,
+                      runsCount: 0,
+                      lastRunAt: 'Never',
+                      createdAt: new Date().toISOString(),
+                      updatedAt: new Date().toISOString(),
+                    },
+                    ...prev,
+                  ]);
+                  addToast('Automation rule created', 'success');
+                  return;
+                }
                 await setDoc(doc(db, 'workspaces', workspace.id, 'automations', ruleId), {
                   id: ruleId,
                   workspaceId: workspace.id,
@@ -1514,6 +1706,17 @@ export default function App() {
                 addToast('Automation rule created', 'success');
               }}
               onTestRule={async (rule) => {
+                if (workspace.id === 'ws_demo_horizon') {
+                  setAutomations((prev) =>
+                    prev.map((item) =>
+                      item.id === rule.id
+                        ? { ...item, runsCount: (item.runsCount || 0) + 1, lastRunAt: 'Just now (Test)' }
+                        : item
+                    )
+                  );
+                  addToast(`Test executed: ${rule.name}`, 'success');
+                  return;
+                }
                 await updateDoc(doc(db, 'workspaces', workspace.id, 'automations', rule.id), {
                   runsCount: (rule.runsCount || 0) + 1,
                   lastRunAt: 'Just now (Test)',
@@ -1534,6 +1737,25 @@ export default function App() {
               onUpdateWorkspace={handleUpdateWorkspace}
               onInviteMember={async (input) => {
                 const memId = `mem_${Date.now().toString(36)}`;
+                if (workspace.id === 'ws_demo_horizon') {
+                  setMembers((prev) => [
+                    ...prev,
+                    {
+                      id: memId,
+                      workspaceId: workspace.id,
+                      email: input.email.trim().slice(0, 200),
+                      name: input.name.trim().slice(0, 120),
+                      role: input.role,
+                      status: 'invited',
+                      assignedEvents: events.map((event) => event.id),
+                      createdAt: new Date().toISOString(),
+                      updatedAt: new Date().toISOString(),
+                    },
+                  ]);
+                  await writeAuditLog('Team Invitation Sent', input.email, `Role: ${input.role}`);
+                  addToast(`Invitation sent to ${input.email}`, 'success');
+                  return;
+                }
                 await setDoc(doc(db, 'workspaces', workspace.id, 'members', memId), {
                   id: memId,
                   workspaceId: workspace.id,
@@ -1549,6 +1771,12 @@ export default function App() {
                 addToast(`Invitation sent to ${input.email}`, 'success');
               }}
               onUpdateMemberRole={async (member, role: UserRole) => {
+                if (workspace.id === 'ws_demo_horizon') {
+                  setMembers((prev) => prev.map((item) => (item.id === member.id ? { ...item, role } : item)));
+                  await writeAuditLog('Member Role Updated', member.email, `Changed to ${role}`);
+                  addToast(`Updated ${member.name}'s role`, 'success');
+                  return;
+                }
                 await updateDoc(doc(db, 'workspaces', workspace.id, 'members', member.id), {
                   role,
                   updatedAt: serverTimestamp(),
@@ -1557,6 +1785,28 @@ export default function App() {
                 addToast(`Updated ${member.name}'s role`, 'success');
               }}
               onRecalculateAllScores={async () => {
+                if (workspace.id === 'ws_demo_horizon') {
+                  setLeads((prev) =>
+                    prev.map((lead) => {
+                      const result = calculateLeadScore(
+                        {
+                          position: lead.position,
+                          company: lead.company,
+                          interests: lead.interests,
+                          requestedResources: lead.requestedResources,
+                          answers: lead.answers,
+                          interactionDurationSeconds: lead.interactionDurationSeconds,
+                          resourceCatalog: activePage?.resources,
+                        },
+                        workspace.scoringRules
+                      );
+                      return { ...lead, score: result.score, scoreCategory: result.category, scoreBreakdown: result.breakdown };
+                    })
+                  );
+                  await writeAuditLog('Smart Lead Scores Recalculated', `${leads.length} lead(s)`, 'Applied updated demo scoring weights');
+                  addToast(`Recalculated smart scores for ${leads.length} lead(s)`, 'success');
+                  return;
+                }
                 for (const l of leads) {
                   const res = calculateLeadScore(
                     {
