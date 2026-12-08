@@ -79,6 +79,22 @@ const PLANS: {
   },
 ];
 
+type SettingsTab = 'profile' | 'team' | 'calendars' | 'scoring' | 'security' | 'billing';
+
+const SETTINGS_SECTIONS: {
+  id: SettingsTab;
+  label: string;
+  description: string;
+  icon: typeof Building2;
+}[] = [
+  { id: 'profile', label: 'Business profile', description: 'Identity and data policy', icon: Building2 },
+  { id: 'team', label: 'Team & roles', description: 'People and permissions', icon: Users },
+  { id: 'calendars', label: 'Calendar sync', description: 'Meetings and handoffs', icon: Calendar },
+  { id: 'scoring', label: 'Scoring & pipeline', description: 'Qualification rules', icon: Sliders },
+  { id: 'security', label: 'Privacy & audit', description: 'Compliance activity', icon: Shield },
+  { id: 'billing', label: 'Billing & plan', description: 'Usage and subscription', icon: CreditCard },
+];
+
 export function SettingsWorkspace({
   workspace,
   members,
@@ -93,7 +109,7 @@ export function SettingsWorkspace({
   onDisconnectGoogleCalendar,
   onToast,
 }: SettingsWorkspaceProps) {
-  const [tab, setTab] = useState<'profile' | 'team' | 'calendars' | 'scoring' | 'security' | 'billing'>('profile');
+  const [tab, setTab] = useState<SettingsTab>('profile');
   const [calendarBusy, setCalendarBusy] = useState(false);
 
   useEffect(() => {
@@ -124,124 +140,179 @@ export function SettingsWorkspace({
     setInvite({ name: '', email: '', role: 'sales_rep' });
   };
 
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
-          Workspace Settings
-        </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-          Manage business identity, team roles, lead scoring rules, compliance audit logs, and subscription plan.
-        </p>
-      </div>
+  const activeSection = SETTINGS_SECTIONS.find((section) => section.id === tab) || SETTINGS_SECTIONS[0];
+  const ActiveSectionIcon = activeSection.icon;
 
-      <div
-        role="tablist"
-        aria-label="Workspace settings sections"
-        className="inline-flex max-w-full overflow-x-auto p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/90 dark:bg-[#151E32] gap-1"
-      >
-        {[
-          { id: 'profile', label: 'Business Profile', icon: Building2 },
-          { id: 'team', label: 'Team & Roles', icon: Users },
-          { id: 'calendars', label: 'Calendar Sync', icon: Calendar },
-          { id: 'scoring', label: 'Scoring & Pipeline', icon: Sliders },
-          { id: 'security', label: 'Privacy & Audit Log', icon: Shield },
-          { id: 'billing', label: 'Billing & Plan', icon: CreditCard },
-        ].map((item) => {
-          const Icon = item.icon;
-          const active = tab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setTab(item.id as typeof tab)}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-all ${
-                active
-                  ? 'bg-white dark:bg-[#2563EB] text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-800/70'
-              }`}
-            >
-              <Icon
-                className={`w-4 h-4 shrink-0 ${
-                  active ? 'text-[#2563EB] dark:text-white' : 'text-slate-500 dark:text-slate-400'
-                }`}
-              />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
+  return (
+    <div className="space-y-5">
+      <section className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] px-5 py-5 sm:px-6 sm:py-6 shadow-sm">
+        <div className="absolute inset-y-0 right-0 w-72 bg-gradient-to-l from-blue-50/80 to-transparent dark:from-blue-950/20 pointer-events-none" />
+        <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#2563EB] dark:text-blue-400">
+              Workspace control centre
+            </p>
+            <h1 className="font-display text-3xl font-semibold text-slate-950 dark:text-white tracking-tight mt-1">
+              Settings
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5 max-w-2xl leading-6">
+              Configure how {workspace.name} captures, qualifies, and follows up with exhibition leads.
+            </p>
+          </div>
+          <div className="flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-[#151E32]/80 px-4 py-3 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[#2563EB] dark:text-blue-400 flex items-center justify-center">
+              <ActiveSectionIcon className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">{activeSection.label}</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">{activeSection.description}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)] gap-5 items-start">
+        <aside className="lg:sticky lg:top-[88px] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] p-2.5 shadow-sm">
+          <div
+            role="tablist"
+            aria-label="Workspace settings sections"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1"
+          >
+            {SETTINGS_SECTIONS.map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(item.id)}
+                  className={`group flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-all min-w-0 ${
+                    active
+                      ? 'bg-[#2563EB] text-white shadow-sm shadow-blue-900/20'
+                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70'
+                  }`}
+                >
+                  <span className={`w-8 h-8 rounded-lg inline-flex items-center justify-center shrink-0 ${active ? 'bg-white/15' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 group-hover:text-[#2563EB]'}`}>
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  <span className="min-w-0 hidden sm:block">
+                    <span className="block text-xs font-semibold truncate">{item.label}</span>
+                    <span className={`block text-[10px] mt-0.5 truncate ${active ? 'text-blue-100' : 'text-slate-500 dark:text-slate-500'}`}>
+                      {item.description}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hidden lg:block mt-2 pt-3 px-3 pb-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="text-slate-500 dark:text-slate-400">Current plan</span>
+              <span className="font-bold uppercase tracking-wide text-[#2563EB] dark:text-blue-400">{workspace.plan}</span>
+            </div>
+            <div className="flex items-center gap-2 text-[11px] mt-2 text-slate-500 dark:text-slate-400">
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              Workspace operational
+            </div>
+          </div>
+        </aside>
+
+        <div className="min-w-0">
 
       {tab === 'profile' && (
         <form
           onSubmit={handleSaveProfile}
-          className="max-w-2xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-6 space-y-4"
+          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] shadow-sm overflow-hidden"
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="px-5 py-5 sm:px-6 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div>
-              <label className="block text-xs font-medium mb-1">Company name</label>
+              <h2 className="font-display text-xl font-semibold text-slate-950 dark:text-white">Business identity</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-5">
+                The information your team sees across events, visitor pages, and follow-up messages.
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/30 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              Profile active
+            </span>
+          </div>
+
+          <div className="p-5 sm:p-6 space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Company name</label>
               <input
                 type="text"
                 value={profileForm.name}
                 onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Industry</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Industry</label>
               <input
                 type="text"
                 value={profileForm.industry}
                 onChange={(e) => setProfileForm({ ...profileForm, industry: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
-              <label className="block text-xs font-medium mb-1">Primary contact</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Primary contact</label>
               <input
                 type="text"
                 value={profileForm.primaryContact}
                 onChange={(e) => setProfileForm({ ...profileForm, primaryContact: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Website</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Website</label>
               <input
                 type="text"
                 value={profileForm.website}
                 onChange={(e) => setProfileForm({ ...profileForm, website: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
               />
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium mb-1">Lead data retention policy (days)</label>
-            <input
-              type="number"
-              min={30}
-              max={3650}
-              value={profileForm.retentionDays}
-              onChange={(e) =>
-                setProfileForm({ ...profileForm, retentionDays: Number(e.target.value) || 365 })
-              }
-              className="w-40 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm font-mono-tabular"
-            />
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0B1324]/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <label htmlFor="retention-days" className="block text-sm font-semibold text-slate-900 dark:text-white">Lead data retention</label>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Automatically retain visitor records for the selected compliance period.</p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <input
+                id="retention-days"
+                type="number"
+                min={30}
+                max={3650}
+                value={profileForm.retentionDays}
+                onChange={(e) =>
+                  setProfileForm({ ...profileForm, retentionDays: Number(e.target.value) || 365 })
+                }
+                className="w-24 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm font-mono-tabular text-right outline-none focus:ring-2 focus:ring-[#2563EB]/30"
+              />
+              <span className="text-xs font-medium text-slate-500">days</span>
+            </div>
           </div>
 
-          <div className="pt-2">
+          <div className="pt-1 flex justify-end">
             <button
               type="submit"
-              className="px-4 py-2.5 rounded-lg bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1D4ED8]"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] shadow-sm shadow-blue-900/20"
             >
+              <Check className="w-4 h-4" />
               Save Business Profile
             </button>
+          </div>
           </div>
         </form>
       )}
@@ -764,6 +835,9 @@ export function SettingsWorkspace({
           </div>
         </div>
       )}
+
+        </div>
+      </div>
 
       <Modal
         open={inviteOpen}

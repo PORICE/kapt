@@ -1160,100 +1160,89 @@ export default function App() {
   return (
     <ErrorBoundary>
       <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-[#0B1324] text-[#111827] dark:text-[#F1F5F9]">
-        {/* Desktop Unified Top Navigation */}
-        <header className="hidden md:block sticky top-0 z-30 bg-white/95 dark:bg-[#151E32]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 no-print">
-          {/* Top Utility Strip */}
-          <div className="border-b border-slate-200/70 dark:border-slate-800 bg-slate-50/90 dark:bg-[#0B1324]/80">
-            <div className="max-w-[1300px] mx-auto px-6 h-10 flex items-center justify-between gap-6 text-xs">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="font-semibold text-slate-900 dark:text-white truncate max-w-[240px]">
-                  {workspace.name}
-                </span>
-                <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">
-                  /
-                </span>
-                <span className="text-slate-600 dark:text-slate-300 truncate max-w-[300px]">
-                  {activeEvent?.name || 'All Events'}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-3 shrink-0 text-slate-600 dark:text-slate-300">
-                <button
-                  type="button"
-                  onClick={() => setCommandOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#151E32] hover:border-slate-300 dark:hover:border-slate-600 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap"
-                >
-                  <Search className="w-3.5 h-3.5" />
-                  <span>Quick Search</span>
-                  <kbd className="text-[10px] font-mono-tabular text-slate-400 dark:text-slate-400 ml-0.5">
-                    ⌘K
-                  </kbd>
-                </button>
-                <span aria-hidden="true" className="h-3.5 w-px bg-slate-200 dark:bg-slate-800" />
-                <button
-                  type="button"
-                  onClick={() => setDark(!dark)}
-                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap"
-                >
-                  {dark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-                  <span>{dark ? 'Light theme' : 'Dark theme'}</span>
-                </button>
-                <span aria-hidden="true" className="h-3.5 w-px bg-slate-200 dark:bg-slate-800" />
-                <button
-                  type="button"
-                  onClick={() => signOut(auth)}
-                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 dark:hover:text-red-400 transition-colors whitespace-nowrap"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Sign out</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Primary Navigation Row */}
-          <div className="max-w-[1300px] mx-auto px-6 h-14 flex items-center justify-between gap-8">
+        {/* Desktop app navigation */}
+        <header className="hidden md:block sticky top-0 z-30 bg-white/90 dark:bg-[#10192B]/92 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800 no-print">
+          <div className="max-w-[1400px] mx-auto px-4 lg:px-6 h-[68px] flex items-center gap-4 lg:gap-6">
             <button
               type="button"
               onClick={() => setSection('overview')}
-              className="flex items-center gap-2.5 whitespace-nowrap shrink-0"
+              className="flex items-center gap-2.5 whitespace-nowrap shrink-0 min-w-0 lg:w-[175px]"
             >
               <div
-                className="w-7 h-7 rounded-md bg-[#0B1324] dark:bg-[#2563EB] text-white flex items-center justify-center"
+                className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#2563EB] to-indigo-600 text-white flex items-center justify-center shadow-sm shadow-blue-900/20 shrink-0"
                 aria-label="Kapt"
               >
-                <QrCode className="w-4 h-4" />
+                <QrCode className="w-[18px] h-[18px]" />
               </div>
-              <span className="font-display text-lg font-semibold text-slate-900 dark:text-white">
-                Kapt
+              <span className="min-w-0 text-left">
+                <span className="block font-display text-lg font-semibold leading-5 text-slate-950 dark:text-white">Kapt</span>
+                <span className="hidden lg:block text-[10px] leading-4 text-slate-500 dark:text-slate-400 truncate max-w-[120px]">
+                  {workspace.name}
+                </span>
               </span>
             </button>
 
-            <nav className="flex items-center gap-6 overflow-x-auto">
-              {NAV_ITEMS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setSection(item.id)}
-                  className={`py-1.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                    section === item.id
-                      ? 'border-[#2563EB] text-[#2563EB] dark:text-white'
-                      : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
+            <nav className="flex-1 min-w-0 flex items-center justify-center gap-1 overflow-x-auto rounded-xl bg-slate-100/80 dark:bg-[#0B1324]/80 p-1" aria-label="Main navigation">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = section === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSection(item.id)}
+                    title={item.label}
+                    aria-current={active ? 'page' : undefined}
+                    className={`inline-flex items-center justify-center gap-1.5 px-2.5 xl:px-3 py-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'bg-white dark:bg-[#1B2740] text-[#2563EB] dark:text-white shadow-sm ring-1 ring-slate-200/70 dark:ring-slate-700'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#2563EB] dark:text-blue-400' : ''}`} />
+                    <span className={active ? 'inline' : 'hidden xl:inline'}>{item.label}</span>
+                  </button>
+                );
+              })}
             </nav>
 
-            <button
-              type="button"
-              onClick={() => setCaptureOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] whitespace-nowrap shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Capture Lead
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setCommandOpen(true)}
+                aria-label="Quick search"
+                title="Quick search (⌘K)"
+                className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors"
+              >
+                <Search className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setDark(!dark)}
+                aria-label={dark ? 'Use light theme' : 'Use dark theme'}
+                title={dark ? 'Use light theme' : 'Use dark theme'}
+                className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              >
+                {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCaptureOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] shadow-sm shadow-blue-900/20 whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span className="hidden lg:inline">New lead</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => signOut(auth)}
+                aria-label="Sign out"
+                title="Sign out"
+                className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-300 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </header>
 
