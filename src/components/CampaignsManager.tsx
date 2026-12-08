@@ -127,7 +127,7 @@ export function CampaignsManager({
         <button
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1D4ED8] whitespace-nowrap self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-medium hover:bg-[var(--brand-hover)] whitespace-nowrap self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           New QR Campaign
@@ -158,8 +158,8 @@ export function CampaignsManager({
                   onClick={() => setSelectedCampaignId(camp.id)}
                   className={`rounded-xl border p-5 cursor-pointer transition-colors ${
                     isSelected
-                      ? 'border-[#2563EB] bg-blue-50/70 dark:bg-[#151E32] ring-2 ring-blue-500/20 shadow-sm'
-                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] hover:border-slate-300 dark:hover:border-slate-700'
+                      ? 'border-[var(--border-default)] bg-[var(--brand-soft)] dark:bg-[var(--dark-surface)] shadow-[var(--shadow-xs)]'
+                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] hover:border-slate-300 dark:hover:border-slate-700'
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -238,7 +238,7 @@ export function CampaignsManager({
                       <button
                         type="button"
                         onClick={() => onOpenPublicSlug(camp.slug)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-[#2563EB] text-white text-xs font-medium"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         Open
@@ -267,7 +267,7 @@ export function CampaignsManager({
                     </div>
                     <div>
                       <span className="text-slate-500 dark:text-slate-400">Conversion</span>
-                      <p className="font-mono-tabular font-semibold text-[#2563EB] mt-0.5">{conv}%</p>
+                      <p className="font-mono-tabular font-semibold text-[var(--brand)] mt-0.5">{conv}%</p>
                     </div>
                   </div>
                 </div>
@@ -277,7 +277,7 @@ export function CampaignsManager({
 
           {/* Right: Interactive QR Studio */}
           {activeCampaign && (
-            <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-6 h-fit lg:sticky lg:top-24">
+            <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6 h-fit lg:sticky lg:top-24">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <div>
                   <div className="flex items-center gap-2">
@@ -311,7 +311,7 @@ export function CampaignsManager({
                     onClick={() => onSimulateScan(activeCampaign)}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
-                    <Smartphone className="w-3.5 h-3.5 text-[#2563EB]" />
+                    <Smartphone className="w-3.5 h-3.5 text-[var(--brand)]" />
                     Simulate Scan
                   </button>
                 </div>
@@ -406,7 +406,7 @@ export function CampaignsManager({
                       htmlFor="campaign-expiry-picker"
                       className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400"
                     >
-                      <CalendarClock className="w-3.5 h-3.5 text-[#2563EB]" />
+                      <CalendarClock className="w-3.5 h-3.5 text-[var(--brand)]" />
                       Automatic Expiration Date
                     </label>
                     {activeCampaign.expiryDate && (
@@ -420,7 +420,7 @@ export function CampaignsManager({
                             ...(canReactivate ? { status: 'active' } : {}),
                           });
                         }}
-                        className="text-[11px] text-[#2563EB] hover:underline"
+                        className="text-[11px] text-[var(--brand)] hover:underline"
                       >
                         Clear date
                       </button>
@@ -446,7 +446,7 @@ export function CampaignsManager({
                         status: nextStatus,
                       });
                     }}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs font-mono-tabular"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-xs font-mono-tabular"
                   />
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                     {activeCampEvent?.endDate
@@ -484,7 +484,7 @@ export function CampaignsManager({
               value={newCamp.name}
               onChange={(e) => setNewCamp({ ...newCamp, name: e.target.value })}
               placeholder="e.g. Hall C Reception Desk Plaque"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -521,7 +521,7 @@ export function CampaignsManager({
               type="date"
               value={newCamp.expiryDate}
               onChange={(e) => setNewCamp({ ...newCamp, expiryDate: e.target.value })}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm font-mono-tabular"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm font-mono-tabular"
             />
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               QR codes also expire automatically once their linked event&apos;s end date passes.
@@ -533,7 +533,7 @@ export function CampaignsManager({
               type="text"
               value={newCamp.offer}
               onChange={(e) => setNewCamp({ ...newCamp, offer: e.target.value })}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
             />
           </div>
           <div>
@@ -543,7 +543,7 @@ export function CampaignsManager({
               value={newCamp.description}
               onChange={(e) => setNewCamp({ ...newCamp, description: e.target.value })}
               placeholder="Where this QR will be printed or worn..."
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -556,7 +556,7 @@ export function CampaignsManager({
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-lg bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1D4ED8]"
+              className="px-4 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-medium hover:bg-[var(--brand-hover)]"
             >
               Create QR Campaign
             </button>

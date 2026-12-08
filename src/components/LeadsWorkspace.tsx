@@ -534,9 +534,9 @@ export function LeadsWorkspace({
   return (
     <div className="space-y-5">
       {/* Leads command centre */}
-      <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] shadow-sm">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] shadow-sm">
         <div className="relative px-5 py-5 sm:px-6 sm:py-6 border-b border-slate-200 dark:border-slate-800">
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#2563EB] via-indigo-500 to-cyan-400" />
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[var(--brand)] via-indigo-500 to-cyan-400" />
           <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">
             <div className="max-w-2xl">
               <div className="flex items-center gap-2 mb-2">
@@ -563,7 +563,7 @@ export function LeadsWorkspace({
                 className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${
                   isOfflineMode
                     ? 'border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300'
-                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#151E32] text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-slate-600 dark:text-slate-300 hover:border-slate-300'
                 }`}
               >
                 <span className={`w-2 h-2 rounded-full ${isOfflineMode ? 'bg-amber-500' : 'bg-emerald-500'}`} />
@@ -573,7 +573,7 @@ export function LeadsWorkspace({
               <button
                 type="button"
                 onClick={handleExportSelected}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#151E32] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5" />
                 Export {selectedIds.length > 0 ? selectedIds.length : filteredLeads.length}
@@ -582,7 +582,7 @@ export function LeadsWorkspace({
               <button
                 type="button"
                 onClick={onOpenCaptureModal}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] shadow-sm shadow-blue-900/20 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-semibold hover:bg-[var(--brand-hover)] shadow-sm shadow-blue-900/20 whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 Capture lead
@@ -646,14 +646,14 @@ export function LeadsWorkspace({
       </section>
 
       {/* View and filter controls */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] p-3.5 sm:p-4 shadow-sm space-y-3.5">
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] p-3.5 sm:p-4 shadow-sm space-y-3.5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">
               View
             </span>
           <div
-            className="inline-flex rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#151E32] p-0.5"
+            className="inline-flex rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] p-0.5"
             role="group"
             aria-label="Leads view mode"
           >
@@ -663,7 +663,7 @@ export function LeadsWorkspace({
               aria-pressed={viewMode === 'table'}
               className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                 viewMode === 'table'
-                  ? 'bg-[#2563EB] text-white'
+                  ? 'bg-[var(--brand)] text-[var(--brand-foreground)]'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
@@ -676,7 +676,7 @@ export function LeadsWorkspace({
               aria-pressed={viewMode === 'board'}
               className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                 viewMode === 'board'
-                  ? 'bg-[#2563EB] text-white'
+                  ? 'bg-[var(--brand)] text-[var(--brand-foreground)]'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
@@ -721,7 +721,7 @@ export function LeadsWorkspace({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search name, company, phone, interest..."
-              className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-[#0B1324] text-sm outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+              className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-[var(--dark-page)] text-sm outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)]"
             />
           </div>
           <div className="lg:col-span-2"><Select ariaLabel="Filter by event" value={eventFilter} onChange={setEventFilter} size="sm" options={[{ value: 'all', label: 'All Events' }, ...events.map((e) => ({ value: e.id, label: e.name }))]} /></div>
@@ -761,7 +761,7 @@ export function LeadsWorkspace({
                   setDeliveryFilter('all');
                   setCampaignFilter('all');
                 }}
-                className="text-[#2563EB] hover:underline ml-1"
+                className="text-[var(--brand)] hover:underline ml-1"
               >
                 Reset filters
               </button>
@@ -800,7 +800,7 @@ export function LeadsWorkspace({
 
       {/* Bulk Action Bar */}
       {selectedIds.length > 0 && (
-        <div className="rounded-lg bg-[#0B1324] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-lg bg-[var(--dark-page)] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="text-xs font-medium font-mono-tabular">
               {selectedIds.length} lead(s) selected
@@ -883,10 +883,10 @@ export function LeadsWorkspace({
 
       {/* Leads Kanban Board or Data Table */}
       {filteredLeads.length === 0 ? (
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] px-6 py-10 sm:px-10 sm:py-12 text-center shadow-sm">
+        <div className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] px-6 py-10 sm:px-10 sm:py-12 text-center shadow-sm">
           <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-blue-50/80 to-transparent dark:from-blue-950/20 pointer-events-none" />
           <div className="relative max-w-2xl mx-auto">
-            <div className="mx-auto w-12 h-12 rounded-2xl bg-[#2563EB] text-white inline-flex items-center justify-center shadow-lg shadow-blue-900/20">
+            <div className="mx-auto w-12 h-12 rounded-xl bg-[var(--brand)] text-[var(--brand-foreground)] inline-flex items-center justify-center shadow-[var(--shadow-xs)]">
               <MessageSquare className="w-5 h-5" />
             </div>
             <h2 className="font-display text-2xl font-semibold text-slate-950 dark:text-white mt-4">
@@ -905,8 +905,8 @@ export function LeadsWorkspace({
                   ['02', 'Qualify', 'Score intent and assign an owner.'],
                   ['03', 'Follow up', 'Send resources and book the next step.'],
                 ].map(([step, title, description]) => (
-                  <div key={step} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0B1324]/60 p-3.5">
-                    <span className="text-[10px] font-bold tracking-[0.14em] text-[#2563EB]">{step}</span>
+                  <div key={step} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[var(--dark-page)]/60 p-3.5">
+                    <span className="text-[10px] font-bold tracking-[0.14em] text-[var(--brand)]">{step}</span>
                     <p className="text-sm font-semibold text-slate-900 dark:text-white mt-1">{title}</p>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-5">{description}</p>
                   </div>
@@ -934,7 +934,7 @@ export function LeadsWorkspace({
               <button
                 type="button"
                 onClick={onOpenCaptureModal}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] shadow-sm shadow-blue-900/20"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-semibold hover:bg-[var(--brand-hover)] shadow-sm shadow-blue-900/20"
               >
                 <Plus className="w-4 h-4" />
                 Capture first lead
@@ -953,7 +953,7 @@ export function LeadsWorkspace({
                 <button
                   type="button"
                   onClick={toggleSelectAll}
-                  className="text-[#2563EB] font-medium hover:underline"
+                  className="text-[var(--brand)] font-medium hover:underline"
                 >
                   {selectedIds.length === filteredLeads.length ? 'Deselect all' : `Select all (${filteredLeads.length})`}
                 </button>
@@ -962,7 +962,7 @@ export function LeadsWorkspace({
                 <button
                   type="button"
                   onClick={() => setStageFilter('all')}
-                  className="text-[#2563EB] font-medium hover:underline"
+                  className="text-[var(--brand)] font-medium hover:underline"
                 >
                   Filtered to {STAGE_META[stageFilter as LeadStage]?.label || stageFilter} · Show all stages
                 </button>
@@ -1003,8 +1003,8 @@ export function LeadsWorkspace({
                   }}
                   className={`w-[292px] shrink-0 rounded-xl border border-t-4 ${meta.borderTop} flex flex-col max-h-[calc(100vh-290px)] min-h-[380px] transition-all ${
                     isDropTarget
-                      ? 'border-[#2563EB] bg-blue-50/60 dark:bg-blue-950/25 ring-2 ring-[#2563EB]/25'
-                      : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0B1324]/70'
+                      ? 'border-[var(--border-default)] bg-[var(--brand-soft)] dark:bg-blue-950/25 shadow-[var(--shadow-xs)]'
+                      : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[var(--dark-page)]/70'
                   }`}
                 >
                   {/* Column Header */}
@@ -1022,7 +1022,7 @@ export function LeadsWorkspace({
                         </p>
                       )}
                     </div>
-                    <span className="px-2 py-0.5 rounded-md bg-white dark:bg-[#151E32] border border-slate-200 dark:border-slate-700 text-xs font-semibold font-mono-tabular text-slate-700 dark:text-slate-200">
+                    <span className="px-2 py-0.5 rounded-md bg-white dark:bg-[var(--dark-surface)] border border-slate-200 dark:border-slate-700 text-xs font-semibold font-mono-tabular text-slate-700 dark:text-slate-200">
                       {columnLeads.length}
                     </span>
                   </div>
@@ -1033,7 +1033,7 @@ export function LeadsWorkspace({
                       <div
                         className={`h-24 rounded-lg border border-dashed flex items-center justify-center text-xs transition-colors ${
                           isDropTarget
-                            ? 'border-[#2563EB] text-[#2563EB] bg-white/70 dark:bg-[#151E32]/70 font-medium'
+                            ? 'border-[var(--brand)] text-[var(--brand)] bg-white/70 dark:bg-[var(--dark-surface)]/70 font-medium'
                             : 'border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-500'
                         }`}
                       >
@@ -1061,11 +1061,11 @@ export function LeadsWorkspace({
                               setAiDraft(null);
                               onSelectLead(lead);
                             }}
-                            className={`group rounded-lg border bg-white dark:bg-[#151E32] p-3 cursor-grab active:cursor-grabbing transition-all select-none ${
+                            className={`group rounded-lg border bg-white dark:bg-[var(--dark-surface)] p-3 cursor-grab active:cursor-grabbing transition-all select-none ${
                               isDragging
-                                ? 'opacity-45 border-[#2563EB] scale-[0.98]'
+                                ? 'opacity-45 border-[var(--brand)] scale-[0.98]'
                                 : isSelected
-                                ? 'border-[#2563EB] ring-1 ring-[#2563EB]/30'
+                                ? 'border-[var(--brand)] ring-1 ring-[var(--brand)]/30'
                                 : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs'
                             }`}
                           >
@@ -1152,11 +1152,11 @@ export function LeadsWorkspace({
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] overflow-hidden">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] overflow-hidden">
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-[#0B1324]/40">
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-[var(--dark-page)]/40">
                   <th className="py-3 pl-4 pr-2 w-10">
                     <input
                       type="checkbox"
@@ -1259,7 +1259,7 @@ export function LeadsWorkspace({
 
           {/* Mobile Cards */}
           <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
-            <div className="px-4 py-2.5 bg-slate-50/70 dark:bg-[#0B1324]/40 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+            <div className="px-4 py-2.5 bg-slate-50/70 dark:bg-[var(--dark-page)]/40 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
               <label className="inline-flex items-center gap-2 font-medium cursor-pointer">
                 <input
                   type="checkbox"
@@ -1270,7 +1270,7 @@ export function LeadsWorkspace({
                 Select all ({filteredLeads.length})
               </label>
               {selectedIds.length > 0 && (
-                <span className="font-mono-tabular text-[#2563EB] font-semibold">
+                <span className="font-mono-tabular text-[var(--brand)] font-semibold">
                   {selectedIds.length} selected
                 </span>
               )}
@@ -1307,7 +1307,7 @@ export function LeadsWorkspace({
                     </button>
                   </div>
                   <div className="text-right font-mono-tabular shrink-0">
-                    <span className="text-base font-bold text-[#2563EB]">{lead.score}</span>
+                    <span className="text-base font-bold text-[var(--brand)]">{lead.score}</span>
                     <span className="block text-[10px] uppercase text-slate-500">{lead.scoreCategory}</span>
                   </div>
                 </div>
@@ -1329,7 +1329,7 @@ export function LeadsWorkspace({
                     <button
                       type="button"
                       onClick={() => onSelectLead(lead)}
-                      className="min-h-[40px] px-3 rounded-lg bg-[#2563EB] text-white font-medium"
+                      className="min-h-[40px] px-3 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] font-medium"
                     >
                       Open
                     </button>
@@ -1351,15 +1351,15 @@ export function LeadsWorkspace({
         >
           <div
             ref={drawerRef}
-            className="w-full max-w-2xl bg-white dark:bg-[#151E32] h-full overflow-y-auto border-l border-slate-200 dark:border-slate-800 flex flex-col"
+            className="w-full max-w-2xl bg-white dark:bg-[var(--dark-surface)] h-full overflow-y-auto border-l border-slate-200 dark:border-slate-800 flex flex-col"
           >
             {/* Drawer Header */}
-            <div className="sticky top-0 z-10 bg-white dark:bg-[#151E32] border-b border-slate-200 dark:border-slate-800 px-6 py-4 flex items-start justify-between gap-4">
+            <div className="sticky top-0 z-10 bg-white dark:bg-[var(--dark-surface)] border-b border-slate-200 dark:border-slate-800 px-6 py-4 flex items-start justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2 text-xs font-mono-tabular text-slate-500 dark:text-slate-400">
                   <span>{selectedLead.referenceCode}</span>
                   <span>·</span>
-                  <span className="uppercase font-semibold text-[#2563EB]">
+                  <span className="uppercase font-semibold text-[var(--brand)]">
                     Score {selectedLead.score} ({selectedLead.scoreCategory})
                   </span>
                   <span>·</span>
@@ -1396,7 +1396,7 @@ export function LeadsWorkspace({
                   type="button"
                   onClick={() => handleAiDraftMessage(selectedLead, 'whatsapp')}
                   disabled={aiLoading}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-[#2563EB] text-white text-xs font-medium hover:bg-[#1D4ED8] disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium hover:bg-[var(--brand-hover)] disabled:opacity-60"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
                   WhatsApp
@@ -1417,7 +1417,7 @@ export function LeadsWorkspace({
                   }}
                   className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800"
                 >
-                  <Calendar className="w-3.5 h-3.5 text-[#2563EB]" />
+                  <Calendar className="w-3.5 h-3.5 text-[var(--brand)]" />
                   Meeting
                 </button>
                 <button
@@ -1447,9 +1447,9 @@ export function LeadsWorkspace({
 
               {/* AI Draft Requiring Human Approval */}
               {aiDraft && (
-                <div className="rounded-xl border border-[#2563EB]/40 bg-blue-50/60 dark:bg-blue-950/20 p-4 space-y-3">
+                <div className="rounded-xl border border-[var(--brand)]/40 bg-blue-50/60 dark:bg-blue-950/20 p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#2563EB] dark:text-[#93C5FD]">
+                    <span className="text-xs font-semibold text-[var(--brand)] dark:text-[var(--brand-light)]">
                       AI Draft ({aiDraft.channel.toUpperCase()}) · Human Approval Required
                     </span>
                     <button
@@ -1464,19 +1464,19 @@ export function LeadsWorkspace({
                     type="text"
                     value={aiDraft.subject}
                     onChange={(e) => setAiDraft({ ...aiDraft, subject: e.target.value })}
-                    className="w-full px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs font-medium"
+                    className="w-full px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-xs font-medium"
                   />
                   <textarea
                     rows={4}
                     value={aiDraft.message}
                     onChange={(e) => setAiDraft({ ...aiDraft, message: e.target.value })}
-                    className="w-full px-3 py-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                    className="w-full px-3 py-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
                   />
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
                       onClick={handleApproveAndSendDraft}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-medium hover:bg-[#1D4ED8]"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium hover:bg-[var(--brand-hover)]"
                     >
                       <Check className="w-3.5 h-3.5" />
                       Approve & Send
@@ -1589,7 +1589,7 @@ export function LeadsWorkspace({
                 );
 
                 return (
-                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0B1324] p-4 space-y-4">
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[var(--dark-page)] p-4 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <p className="text-xs font-semibold text-slate-900 dark:text-white">
@@ -1607,7 +1607,7 @@ export function LeadsWorkspace({
                             selectedLead.interactionDurationSeconds
                           )
                         }
-                        className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#151E32] text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
+                        className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
                       >
                         Recalculate ({liveCalc.score})
                       </button>
@@ -1617,7 +1617,7 @@ export function LeadsWorkspace({
                       {breakdownItems.map((item, idx) => (
                         <span
                           key={idx}
-                          className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#151E32] text-[11px] text-slate-700 dark:text-slate-300"
+                          className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-[11px] text-slate-700 dark:text-slate-300"
                         >
                           {item}
                         </span>
@@ -1630,7 +1630,7 @@ export function LeadsWorkspace({
                           <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
                             Interaction Duration
                           </span>
-                          <span className="text-xs font-mono-tabular font-semibold text-[#2563EB]">
+                          <span className="text-xs font-mono-tabular font-semibold text-[var(--brand)]">
                             {formatDuration(selectedLead.interactionDurationSeconds)}
                           </span>
                         </div>
@@ -1651,8 +1651,8 @@ export function LeadsWorkspace({
                                 }
                                 className={`px-2.5 py-1 rounded border text-xs font-mono-tabular ${
                                   active
-                                    ? 'border-[#2563EB] bg-[#2563EB] text-white'
-                                    : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#151E32] text-slate-700 dark:text-slate-300'
+                                    ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-foreground)]'
+                                    : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-slate-700 dark:text-slate-300'
                                 }`}
                               >
                                 {p.label}
@@ -1734,18 +1734,18 @@ export function LeadsWorkspace({
                       value={noteText}
                       onChange={(e) => setNoteText(e.target.value)}
                       placeholder="Add stand note..."
-                      className="flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs"
+                      className="flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-xs"
                     />
                     <button
                       type="submit"
-                      className="px-3 py-2 rounded-lg bg-slate-900 dark:bg-[#2563EB] text-white text-xs font-medium"
+                      className="px-3 py-2 rounded-lg bg-slate-900 dark:bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium"
                     >
                       Save
                     </button>
                   </form>
                   <div className="space-y-2">
                     {(selectedLead.notes || []).map((n) => (
-                      <div key={n.id} className="p-3 rounded-lg bg-slate-50 dark:bg-[#0B1324] text-xs">
+                      <div key={n.id} className="p-3 rounded-lg bg-slate-50 dark:bg-[var(--dark-page)] text-xs">
                         <p className="text-slate-800 dark:text-slate-200">{n.text}</p>
                         <p className="text-slate-500 mt-1">
                           {n.author} · {n.createdAt}
@@ -1763,11 +1763,11 @@ export function LeadsWorkspace({
                       value={taskTitle}
                       onChange={(e) => setTaskTitle(e.target.value)}
                       placeholder="Schedule task..."
-                      className="flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs"
+                      className="flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-xs"
                     />
                     <button
                       type="submit"
-                      className="px-3 py-2 rounded-lg bg-slate-900 dark:bg-[#2563EB] text-white text-xs font-medium"
+                      className="px-3 py-2 rounded-lg bg-slate-900 dark:bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium"
                     >
                       Add
                     </button>
@@ -1802,12 +1802,12 @@ export function LeadsWorkspace({
               {/* Exhibition Meetings & Calendar Sync */}
               <div
                 ref={meetingSectionRef}
-                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0B1324] p-4 space-y-4"
+                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[var(--dark-page)] p-4 space-y-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <Calendar className="w-4 h-4 text-[#2563EB]" />
+                      <Calendar className="w-4 h-4 text-[var(--brand)]" />
                       Exhibition Meetings & Calendar Sync
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -1827,7 +1827,7 @@ export function LeadsWorkspace({
                       <button
                         type="button"
                         onClick={onOpenCalendarSettings}
-                        className="text-[#2563EB] font-medium hover:underline"
+                        className="text-[var(--brand)] font-medium hover:underline"
                       >
                         Settings
                       </button>
@@ -1854,7 +1854,7 @@ export function LeadsWorkspace({
                         value={meetingForm.title}
                         onChange={(e) => setMeetingForm({ ...meetingForm, title: e.target.value })}
                         placeholder="Booth demo or follow-up call"
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#151E32] text-xs"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-xs"
                       />
                     </div>
 
@@ -1867,7 +1867,7 @@ export function LeadsWorkspace({
                         required
                         value={meetingForm.date}
                         onChange={(e) => setMeetingForm({ ...meetingForm, date: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#151E32] text-xs font-mono-tabular"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-xs font-mono-tabular"
                       />
                     </div>
 
@@ -1881,7 +1881,7 @@ export function LeadsWorkspace({
                           required
                           value={meetingForm.time}
                           onChange={(e) => setMeetingForm({ ...meetingForm, time: e.target.value })}
-                          className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#151E32] text-xs font-mono-tabular"
+                          className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-xs font-mono-tabular"
                         />
                       </div>
                       <div>
@@ -1916,7 +1916,7 @@ export function LeadsWorkspace({
                           value={meetingForm.location}
                           onChange={(e) => setMeetingForm({ ...meetingForm, location: e.target.value })}
                           placeholder="Booth B-14 or Video Call"
-                          className="w-full pl-8 pr-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#151E32] text-xs"
+                          className="w-full pl-8 pr-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-xs"
                         />
                       </div>
                     </div>
@@ -1955,7 +1955,7 @@ export function LeadsWorkspace({
                       value={meetingForm.notes}
                       onChange={(e) => setMeetingForm({ ...meetingForm, notes: e.target.value })}
                       placeholder="Product demo, pricing walkthrough, decision-maker intro..."
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#151E32] text-xs"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-xs"
                     />
                   </div>
 
@@ -1966,7 +1966,7 @@ export function LeadsWorkspace({
                     <button
                       type="submit"
                       disabled={calendarSyncBusy}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-medium hover:bg-[#1D4ED8] disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium hover:bg-[var(--brand-hover)] disabled:opacity-60"
                     >
                       <Calendar className="w-3.5 h-3.5" />
                       Schedule & Sync Meeting
@@ -1983,7 +1983,7 @@ export function LeadsWorkspace({
                     {(selectedLead.meetings || []).map((mtg) => (
                       <div
                         key={mtg.id}
-                        className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-3 space-y-2 text-xs"
+                        className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-3 space-y-2 text-xs"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
@@ -2022,7 +2022,7 @@ export function LeadsWorkspace({
                               href={mtg.externalEventUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[#2563EB] font-medium hover:underline"
+                              className="inline-flex items-center gap-1 text-[var(--brand)] font-medium hover:underline"
                             >
                               Open in Google Calendar
                               <ExternalLink className="w-3 h-3" />
@@ -2052,7 +2052,7 @@ export function LeadsWorkspace({
                                 calendarUrl: mtgCalUrl,
                               });
                             }}
-                            className="inline-flex items-center gap-1 text-[#2563EB] font-medium hover:underline"
+                            className="inline-flex items-center gap-1 text-[var(--brand)] font-medium hover:underline"
                           >
                             <Mail className="w-3 h-3" />
                             Open in Gmail / Phone App
@@ -2257,7 +2257,7 @@ export function LeadsWorkspace({
 
           return (
             <div className="space-y-4">
-              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B1324] p-4 space-y-2 text-xs">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[var(--dark-page)] p-4 space-y-2 text-xs">
                 <p className="text-sm font-semibold text-slate-900 dark:text-white">
                   {meetingForm.title}
                 </p>
@@ -2275,7 +2275,7 @@ export function LeadsWorkspace({
                   {selectedLead.email ? ` (${selectedLead.email})` : ' (No email invite will be sent)'}
                 </p>
                 <p className="text-slate-600 dark:text-slate-300">
-                  Destination: <span className="font-semibold text-[#2563EB]">{targetLabel}</span>
+                  Destination: <span className="font-semibold text-[var(--brand)]">{targetLabel}</span>
                 </p>
               </div>
 
@@ -2417,7 +2417,7 @@ export function LeadsWorkspace({
                       setCalendarSyncBusy(false);
                     }
                   }}
-                  className="px-4 py-2 rounded-lg bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1D4ED8] disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-medium hover:bg-[var(--brand-hover)] disabled:opacity-50"
                 >
                   {calendarSyncBusy ? 'Syncing...' : 'Confirm & Sync Meeting'}
                 </button>

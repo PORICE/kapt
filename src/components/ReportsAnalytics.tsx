@@ -135,7 +135,7 @@ export function ReportsAnalytics({
               exportLeadsToCsv(eventLeads, 'kapt-report.csv');
               onToast('Report exported as CSV', 'success');
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#151E32] text-xs font-medium"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-xs font-medium"
           >
             <Download className="w-3.5 h-3.5" />
             Export CSV
@@ -143,7 +143,7 @@ export function ReportsAnalytics({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[#2563EB] text-white text-xs font-medium hover:bg-[#1D4ED8]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium hover:bg-[var(--brand-hover)]"
           >
             <Printer className="w-3.5 h-3.5" />
             Print / PDF Report
@@ -153,28 +153,28 @@ export function ReportsAnalytics({
 
       {/* ROI Summary Cards */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-5">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-5">
           <p className="text-xs text-slate-500 dark:text-slate-400">Stand & Event Budget</p>
           <p className="font-mono-tabular text-2xl font-semibold text-slate-900 dark:text-white mt-1">
             ${boothCost.toLocaleString()}
           </p>
           <p className="text-xs text-slate-500 mt-1">{events.length} total event(s)</p>
         </div>
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-5">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-5">
           <p className="text-xs text-slate-500 dark:text-slate-400">Pipeline Generated</p>
-          <p className="font-mono-tabular text-2xl font-semibold text-[#2563EB] mt-1">
+          <p className="font-mono-tabular text-2xl font-semibold text-[var(--brand)] mt-1">
             ${pipelineValue.toLocaleString()}
           </p>
           <p className="text-xs text-slate-500 mt-1">Across {formsCompleted} captured leads</p>
         </div>
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-5">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-5">
           <p className="text-xs text-slate-500 dark:text-slate-400">Cost Per Captured Lead</p>
           <p className="font-mono-tabular text-2xl font-semibold text-slate-900 dark:text-white mt-1">
             ${costPerLead.toLocaleString()}
           </p>
           <p className="text-xs text-slate-500 mt-1">Qualified rate: {formsCompleted > 0 ? Math.round((qualified / formsCompleted) * 100) : 0}%</p>
         </div>
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-5">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-5">
           <p className="text-xs text-slate-500 dark:text-slate-400">Closed-Won ROI</p>
           <p className="font-mono-tabular text-2xl font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
             {roiPct >= 0 ? `+${roiPct}%` : `${roiPct}%`}
@@ -185,7 +185,7 @@ export function ReportsAnalytics({
 
       {/* Funnel + Interest Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-6">
+        <section className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6">
           <div className="flex items-center justify-between mb-5">
             <div>
               <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
@@ -215,7 +215,7 @@ export function ReportsAnalytics({
                   </div>
                   <div className="h-2.5 w-full rounded bg-slate-100 dark:bg-slate-800 overflow-hidden">
                     <div
-                      className="h-full rounded bg-[#2563EB]"
+                      className="h-full rounded bg-[var(--brand)]"
                       style={{ width: `${widthPct}%`, opacity: 1 - idx * 0.08 }}
                     />
                   </div>
@@ -225,7 +225,7 @@ export function ReportsAnalytics({
           </div>
         </section>
 
-        <section className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-6 space-y-6">
+        <section className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6 space-y-6">
           <div>
             <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
               Interest Breakdown
@@ -260,18 +260,18 @@ export function ReportsAnalytics({
                 value={aiQuestion}
                 onChange={(e) => setAiQuestion(e.target.value)}
                 placeholder="Ask e.g. Which placement converts best?"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1324] text-xs"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[var(--dark-page)] text-xs"
               />
               <button
                 type="submit"
                 disabled={aiLoading}
-                className="w-full py-2 rounded-lg bg-[#0B1324] dark:bg-[#2563EB] text-white text-xs font-medium hover:opacity-90 disabled:opacity-60"
+                className="w-full py-2 rounded-lg bg-[var(--dark-page)] dark:bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium hover:opacity-90 disabled:opacity-60"
               >
                 {aiLoading ? 'Analyzing Exhibition Metrics...' : 'Generate Executive Summary'}
               </button>
             </form>
             {aiAnswer && (
-              <div className="mt-3 p-3.5 rounded-lg bg-slate-50 dark:bg-[#0B1324] border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+              <div className="mt-3 p-3.5 rounded-lg bg-slate-50 dark:bg-[var(--dark-page)] border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
                 {aiAnswer}
               </div>
             )}
@@ -280,7 +280,7 @@ export function ReportsAnalytics({
       </div>
 
       {/* Comparison Matrix */}
-      <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-6">
+      <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
           <div>
             <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
@@ -290,7 +290,7 @@ export function ReportsAnalytics({
               Benchmark campaigns, physical placements, and sales representative velocity
             </p>
           </div>
-          <div className="inline-flex p-1 rounded-lg bg-slate-100 dark:bg-[#0B1324] self-start">
+          <div className="inline-flex p-1 rounded-lg bg-slate-100 dark:bg-[var(--dark-page)] self-start">
             {(['campaigns', 'placements', 'salespeople'] as const).map((tab) => (
               <button
                 key={tab}
@@ -298,7 +298,7 @@ export function ReportsAnalytics({
                 onClick={() => setCompareMode(tab)}
                 className={`px-3 py-1.5 rounded-md text-xs font-medium capitalize transition-colors ${
                   compareMode === tab
-                    ? 'bg-[#2563EB] text-white dark:bg-[#151E32] dark:text-white shadow-sm'
+                    ? 'bg-[var(--brand-soft)] text-[var(--brand)] dark:bg-[var(--dark-surface)] dark:text-white'
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
@@ -329,7 +329,7 @@ export function ReportsAnalytics({
                     <td className="py-3 pr-4 text-right font-mono-tabular">{c.scans}</td>
                     <td className="py-3 pr-4 text-right font-mono-tabular">{c.formStarts}</td>
                     <td className="py-3 pr-4 text-right font-mono-tabular">{c.leadsCount}</td>
-                    <td className="py-3 text-right font-mono-tabular text-[#2563EB] font-semibold">
+                    <td className="py-3 text-right font-mono-tabular text-[var(--brand)] font-semibold">
                       {c.uniqueScans > 0 ? Math.round((c.leadsCount / c.uniqueScans) * 100) : 0}%
                     </td>
                   </tr>
@@ -344,7 +344,7 @@ export function ReportsAnalytics({
             {eventCampaigns.map((c) => (
               <div key={c.id} className="p-4 rounded-lg border border-slate-200 dark:border-slate-800">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-medium text-[#2563EB]">{c.placement}</span>
+                  <span className="text-xs font-medium text-[var(--brand)]">{c.placement}</span>
                   <TrendingUp className="w-3.5 h-3.5 text-slate-400" />
                 </div>
                 <p className="font-mono-tabular text-2xl font-semibold text-slate-900 dark:text-white">

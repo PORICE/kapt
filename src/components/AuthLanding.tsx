@@ -30,12 +30,12 @@ export function AuthLanding({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-[#0B1324] text-[#111827] dark:text-[#F1F5F9]">
+    <div className="min-h-screen flex flex-col bg-[var(--bg-page)] dark:bg-[var(--dark-page)] text-[var(--text-primary)] dark:text-[var(--dark-text)]">
       {/* Clean 3-zone top bar */}
-      <header className="w-full border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-[#0B1324]/90 backdrop-blur-md">
+      <header className="w-full border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-[var(--dark-page)]/90 backdrop-blur-md">
         <div className="max-w-[1300px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
           <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-[#0B1324] dark:bg-[#2563EB] text-white flex items-center justify-center" aria-label="Kapt">
+            <div className="w-8 h-8 rounded-lg bg-[var(--dark-page)] dark:bg-[var(--brand)] text-[var(--brand-foreground)] flex items-center justify-center" aria-label="Kapt">
               <QrCode className="w-4 h-4" />
             </div>
             <span className="font-display text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
@@ -64,7 +64,7 @@ export function AuthLanding({
             type="button"
             onClick={handleSignIn}
             disabled={signingIn}
-            className="px-4 py-2.5 rounded-lg bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1D4ED8] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+            className="px-4 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-medium hover:bg-[var(--brand-hover)] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
           >
             {signingIn ? 'Signing in...' : 'Sign in with Google'}
           </button>
@@ -75,7 +75,7 @@ export function AuthLanding({
       <main className="flex-1 max-w-[1300px] w-full mx-auto px-6 py-10 lg:py-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-center">
-            <p className="text-sm font-medium text-[#2563EB] dark:text-[#818CF8] mb-3">
+            <p className="text-sm font-medium text-[var(--brand)] dark:text-[var(--brand-lavender)] mb-3">
               Turn every visit into a lead.
             </p>
             <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight text-slate-900 dark:text-white leading-[1.12] mb-5 text-balance">
@@ -96,7 +96,7 @@ export function AuthLanding({
                 type="button"
                 onClick={handleSignIn}
                 disabled={signingIn}
-                className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-lg bg-[#0B1324] dark:bg-[#2563EB] text-white text-sm font-semibold hover:bg-slate-800 dark:hover:bg-[#1D4ED8] transition-colors shadow-sm disabled:opacity-60"
+                className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-lg bg-[var(--dark-page)] dark:bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-semibold hover:bg-slate-800 dark:hover:bg-[var(--brand-hover)] transition-colors shadow-sm disabled:opacity-60"
               >
                 <span>{signingIn ? 'Connecting Workspace...' : 'Continue with Google'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -104,9 +104,9 @@ export function AuthLanding({
               <button
                 type="button"
                 onClick={onOpenSampleVisitor}
-                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#151E32] text-sm font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-sm font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
               >
-                <Smartphone className="w-4 h-4 text-[#2563EB]" />
+                <Smartphone className="w-4 h-4 text-[var(--brand)]" />
                 <span>Preview Visitor Capture Flow</span>
               </button>
             </div>
@@ -114,7 +114,7 @@ export function AuthLanding({
             <div id="workflow" className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-slate-200 dark:border-slate-800">
               <div>
                 <div className="flex items-center gap-2 text-slate-900 dark:text-white font-medium text-sm mb-1">
-                  <QrCode className="w-4 h-4 text-[#2563EB]" />
+                  <QrCode className="w-4 h-4 text-[var(--brand)]" />
                   <span>Placement Tracking</span>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -123,7 +123,7 @@ export function AuthLanding({
               </div>
               <div>
                 <div className="flex items-center gap-2 text-slate-900 dark:text-white font-medium text-sm mb-1">
-                  <ShieldCheck className="w-4 h-4 text-[#2563EB]" />
+                  <ShieldCheck className="w-4 h-4 text-[var(--brand)]" />
                   <span>Verified Consent</span>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -132,7 +132,7 @@ export function AuthLanding({
               </div>
               <div>
                 <div className="flex items-center gap-2 text-slate-900 dark:text-white font-medium text-sm mb-1">
-                  <BarChart3 className="w-4 h-4 text-[#2563EB]" />
+                  <BarChart3 className="w-4 h-4 text-[var(--brand)]" />
                   <span>Commercial ROI</span>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -143,16 +143,16 @@ export function AuthLanding({
           </div>
 
           <div className="lg:col-span-6">
-            <div className="relative h-72 sm:h-96 lg:h-full min-h-[380px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-[#0B1324]">
+            <div className="relative h-72 sm:h-96 lg:h-full min-h-[380px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-[var(--dark-page)]">
               <img
                 src={ASSET_IMAGES.heroBooth}
                 alt="Modern trade exhibition stand capturing visitor leads"
                 className="w-full h-full object-cover"
                 referrerPolicy="no-referrer"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0B1324]/90 via-[#0B1324]/30 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[var(--dark-page)]/90 via-[var(--dark-page)]/30 to-transparent" />
               <div className="absolute bottom-6 left-6 right-6 text-white">
-                <p className="text-xs font-mono-tabular text-[#A5B4FC] mb-1">
+                <p className="text-xs font-mono-tabular text-[var(--brand-muted)] mb-1">
                   Live Stand Capture · Under 60 Seconds
                 </p>
                 <p className="font-display text-xl font-medium leading-snug">

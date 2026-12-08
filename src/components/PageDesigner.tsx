@@ -307,9 +307,9 @@ export function PageDesigner({
   return (
     <div className="space-y-4">
       {/* Designer Top Bar */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#111A2D]/95 backdrop-blur px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 sticky top-[76px] z-20 shadow-sm">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[var(--dark-panel)]/95 backdrop-blur px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 sticky top-[76px] z-20 shadow-sm">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[#2563EB] dark:text-blue-400 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[var(--brand)] dark:text-blue-400 flex items-center justify-center">
             <LayoutTemplate className="w-4.5 h-4.5" />
           </div>
           <div>
@@ -324,12 +324,12 @@ export function PageDesigner({
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Mobile Edit / Preview Switch */}
-          <div className="lg:hidden inline-flex p-1 rounded-lg bg-slate-100 dark:bg-[#0B1324]">
+          <div className="lg:hidden inline-flex p-1 rounded-lg bg-slate-100 dark:bg-[var(--dark-page)]">
             <button
               type="button"
               onClick={() => setMobileMode('edit')}
               className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-medium ${
-                mobileMode === 'edit' ? 'bg-white dark:bg-[#151E32] shadow-xs' : ''
+                mobileMode === 'edit' ? 'bg-white dark:bg-[var(--dark-surface)] shadow-xs' : ''
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -339,7 +339,7 @@ export function PageDesigner({
               type="button"
               onClick={() => setMobileMode('preview')}
               className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-medium ${
-                mobileMode === 'preview' ? 'bg-white dark:bg-[#151E32] shadow-xs' : ''
+                mobileMode === 'preview' ? 'bg-white dark:bg-[var(--dark-surface)] shadow-xs' : ''
               }`}
             >
               <Eye className="w-3.5 h-3.5" />
@@ -395,7 +395,7 @@ export function PageDesigner({
             type="button"
             onClick={() => handleSave(true)}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-semibold hover:bg-[var(--brand-hover)] disabled:opacity-60"
           >
             <Check className="w-3.5 h-3.5" />
             {saving ? 'Publishing...' : 'Publish Live'}
@@ -407,17 +407,17 @@ export function PageDesigner({
       <div className="grid grid-cols-1 lg:grid-cols-[420px_minmax(0,1fr)] gap-5 items-start">
         {/* Left Controls */}
         <div
-          className={`rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] overflow-hidden shadow-sm lg:max-h-[calc(100vh-164px)] lg:overflow-y-auto ${
+          className={`rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] overflow-hidden shadow-sm lg:max-h-[calc(100vh-164px)] lg:overflow-y-auto ${
             mobileMode === 'preview' ? 'hidden lg:block' : 'block'
           }`}
         >
           {/* Simple section picker */}
-          <div className="border-b border-slate-200 dark:border-slate-800 p-4 bg-slate-50/70 dark:bg-[#0B1324]/35">
+          <div className="border-b border-slate-200 dark:border-slate-800 p-4 bg-slate-50/70 dark:bg-[var(--dark-page)]/35">
             <label className="block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400 mb-2">
               Edit section
             </label>
             <div className="flex items-center gap-3">
-              <span className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[#2563EB] dark:text-blue-400 inline-flex items-center justify-center shrink-0">
+              <span className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[var(--brand)] dark:text-blue-400 inline-flex items-center justify-center shrink-0">
                 <ActiveDesignerIcon className="w-4.5 h-4.5" />
               </span>
               <div className="min-w-0 flex-1">
@@ -455,30 +455,30 @@ export function PageDesigner({
                   </label>
                 </div>
 
-                <div className="rounded-xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1324]/35 overflow-hidden">
+                <div className="rounded-xl border border-[var(--border-default)] dark:border-slate-800 bg-[var(--bg-surface)] dark:bg-[var(--dark-page)] overflow-hidden shadow-[var(--shadow-xs)]">
                   <div className="flex gap-3 p-4 border-b border-slate-200 dark:border-slate-800">
-                    <span className="w-7 h-7 rounded-full bg-[#2563EB] text-white text-xs font-bold flex items-center justify-center shrink-0">1</span>
+                    <span className="w-7 h-7 rounded-full bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-bold flex items-center justify-center shrink-0">1</span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-slate-950 dark:text-white">When is your stand open?</p>
                       <p className="text-[11px] text-slate-500 mt-0.5">{schedule.eventStartDate} → {schedule.eventEndDate} · Nairobi time</p>
                       <div className="grid grid-cols-2 gap-3 mt-3">
                         <div>
                           <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Opens</label>
-                          <input type="time" value={schedule.dailyStartTime} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, dailyStartTime: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm" />
+                          <input type="time" value={schedule.dailyStartTime} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, dailyStartTime: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm" />
                         </div>
                         <div>
                           <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Closes</label>
-                          <input type="time" value={schedule.dailyEndTime} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, dailyEndTime: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm" />
+                          <input type="time" value={schedule.dailyEndTime} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, dailyEndTime: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm" />
                         </div>
                       </div>
-                      <button type="button" onClick={() => setShowAdvancedSchedule((value) => !value)} className="mt-3 text-[11px] font-semibold text-[#2563EB] hover:underline">
+                      <button type="button" onClick={() => setShowAdvancedSchedule((value) => !value)} className="mt-3 text-[11px] font-semibold text-[var(--brand)] hover:underline">
                         {showAdvancedSchedule ? 'Hide dates and timezone' : 'Change dates or timezone'}
                       </button>
                       {showAdvancedSchedule && (
                         <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
                           <div className="grid grid-cols-2 gap-3">
-                            <input aria-label="Event starts" type="date" value={schedule.eventStartDate} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, eventStartDate: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs" />
-                            <input aria-label="Event ends" type="date" min={schedule.eventStartDate} value={schedule.eventEndDate} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, eventEndDate: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs" />
+                            <input aria-label="Event starts" type="date" value={schedule.eventStartDate} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, eventStartDate: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-xs" />
+                            <input aria-label="Event ends" type="date" min={schedule.eventStartDate} value={schedule.eventEndDate} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, eventEndDate: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-xs" />
                           </div>
                           <Select ariaLabel="Event timezone" value={schedule.timezone} size="sm" onChange={(value) => commitDraft({ ...draft, schedule: { ...schedule, timezone: value } })} options={[
                             { value: 'Africa/Nairobi', label: 'Nairobi · EAT (UTC+3)' }, { value: 'Europe/London', label: 'London' }, { value: 'Europe/Berlin', label: 'Berlin' }, { value: 'Asia/Dubai', label: 'Dubai' }, { value: 'Africa/Johannesburg', label: 'Johannesburg' },
@@ -489,31 +489,31 @@ export function PageDesigner({
                   </div>
 
                   <div className="flex gap-3 p-4 border-b border-slate-200 dark:border-slate-800">
-                    <span className="w-7 h-7 rounded-full bg-[#2563EB] text-white text-xs font-bold flex items-center justify-center shrink-0">2</span>
+                    <span className="w-7 h-7 rounded-full bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-bold flex items-center justify-center shrink-0">2</span>
                     <div className="min-w-0 flex-1">
                       <label className="block text-sm font-semibold text-slate-950 dark:text-white mb-2">Where should visitors book?</label>
-                      <input type="url" value={draft.thankYou.bookingUrl} onChange={(event) => commitDraft({ ...draft, thankYou: { ...draft.thankYou, bookingUrl: event.target.value } })} placeholder="Paste your Cal.com or Calendly link" className="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm" />
-                      <button type="button" onClick={() => setShowMeetingCopy((value) => !value)} className="mt-3 text-[11px] font-semibold text-[#2563EB] hover:underline">
+                      <input type="url" value={draft.thankYou.bookingUrl} onChange={(event) => commitDraft({ ...draft, thankYou: { ...draft.thankYou, bookingUrl: event.target.value } })} placeholder="Paste your Cal.com or Calendly link" className="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm" />
+                      <button type="button" onClick={() => setShowMeetingCopy((value) => !value)} className="mt-3 text-[11px] font-semibold text-[var(--brand)] hover:underline">
                         {showMeetingCopy ? 'Hide page wording' : 'Customize meeting page wording'}
                       </button>
                       {showMeetingCopy && (
                         <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
-                          <input aria-label="Meeting headline" type="text" value={schedule.meetingHeadline} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, meetingHeadline: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm" />
-                          <textarea aria-label="Meeting description" rows={3} value={schedule.meetingDescription} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, meetingDescription: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm" />
-                          <input aria-label="Booking button text" type="text" value={schedule.meetingButtonText} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, meetingButtonText: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm" />
+                          <input aria-label="Meeting headline" type="text" value={schedule.meetingHeadline} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, meetingHeadline: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm" />
+                          <textarea aria-label="Meeting description" rows={3} value={schedule.meetingDescription} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, meetingDescription: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm" />
+                          <input aria-label="Booking button text" type="text" value={schedule.meetingButtonText} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, meetingButtonText: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm" />
                         </div>
                       )}
                     </div>
                   </div>
 
-                  <div className="flex gap-3 p-4 bg-slate-50 dark:bg-[#0B1324]/70">
+                  <div className="flex gap-3 p-4 bg-slate-50 dark:bg-[var(--dark-page)]/70">
                     <span className="w-7 h-7 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0">3</span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-slate-950 dark:text-white">Share one link</p>
                       <p className="text-[11px] text-slate-500 mt-0.5 mb-2">It switches automatically—nothing else to manage.</p>
                       <div className="flex items-center gap-2">
-                        <input readOnly value={publicLink} className="min-w-0 flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111A2D] text-[11px] text-slate-700 dark:text-slate-300" />
-                        <button type="button" onClick={async () => { await navigator.clipboard.writeText(publicLink); onToast('Smart event link copied', 'success'); }} className="p-2 rounded-lg bg-[#2563EB] text-white" aria-label="Copy smart event link">
+                        <input readOnly value={publicLink} className="min-w-0 flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-panel)] text-[11px] text-slate-700 dark:text-slate-300" />
+                        <button type="button" onClick={async () => { await navigator.clipboard.writeText(publicLink); onToast('Smart event link copied', 'success'); }} className="p-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)]" aria-label="Copy smart event link">
                           <Copy className="w-4 h-4" />
                         </button>
                       </div>
@@ -571,7 +571,7 @@ export function PageDesigner({
                         }}
                         className={`p-4 rounded-xl border text-left transition-colors ${
                           selected
-                            ? 'border-[#2563EB] bg-[#2563EB]/5'
+                            ? 'border-[var(--brand)] bg-[var(--brand)]/5'
                             : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
                         } ${!isAllowed ? 'opacity-75' : ''}`}
                       >
@@ -685,7 +685,7 @@ export function PageDesigner({
                           branding: { ...draft.branding, logoInitials: e.target.value },
                         })
                       }
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs uppercase"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-xs uppercase"
                     />
                   </div>
                 </div>
@@ -721,7 +721,7 @@ export function PageDesigner({
                           content: { ...draft.content, companyName: e.target.value },
                         })
                       }
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
                     />
                   </div>
                   <div>
@@ -735,7 +735,7 @@ export function PageDesigner({
                           content: { ...draft.content, boothNumber: e.target.value },
                         })
                       }
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
                     />
                   </div>
                 </div>
@@ -751,7 +751,7 @@ export function PageDesigner({
                         content: { ...draft.content, offerLabel: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
                   />
                 </div>
 
@@ -766,7 +766,7 @@ export function PageDesigner({
                         content: { ...draft.content, headline: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
                   />
                 </div>
 
@@ -781,7 +781,7 @@ export function PageDesigner({
                         content: { ...draft.content, description: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
                   />
                 </div>
 
@@ -797,7 +797,7 @@ export function PageDesigner({
                           content: { ...draft.content, buttonText: e.target.value },
                         })
                       }
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
                     />
                   </div>
                   <div>
@@ -811,7 +811,7 @@ export function PageDesigner({
                           content: { ...draft.content, privacyNotice: e.target.value },
                         })
                       }
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
                     />
                   </div>
                 </div>
@@ -826,7 +826,7 @@ export function PageDesigner({
                     value={newFieldLabel}
                     onChange={(e) => setNewFieldLabel(e.target.value)}
                     placeholder="Add qualifying question or field..."
-                    className="flex-1 min-w-[180px] px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs"
+                    className="flex-1 min-w-[180px] px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-xs"
                   />
                   <Select
                     ariaLabel="New field type"
@@ -841,7 +841,7 @@ export function PageDesigner({
                   />
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-medium"
+                    className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Add Field
@@ -857,7 +857,7 @@ export function PageDesigner({
                           aria-label={`Label for ${fld.label}`}
                           value={fld.label}
                           onChange={(e) => commitDraft({ ...draft, fields: draft.fields.map((f) => f.id === fld.id ? { ...f, label: e.target.value } : f) })}
-                          className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs font-medium outline-none focus:ring-2 focus:ring-[#2563EB]/25"
+                          className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-xs font-medium outline-none focus:ring-2 focus:ring-[var(--brand)]/25"
                         />
                         <div className="flex items-center gap-2">
                           <Select
@@ -929,7 +929,7 @@ export function PageDesigner({
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Give visitors brochures, catalogues, price lists, videos, or booking links after they submit.</p>
                 </div>
 
-                <label className="group block rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#2563EB] bg-slate-50/70 dark:bg-[#0B1324]/50 p-5 text-center cursor-pointer transition-colors">
+                <label className="group block rounded-xl border border-dashed border-[var(--border-strong)] dark:border-slate-700 hover:border-[var(--brand)] bg-[var(--bg-subtle)] dark:bg-[var(--dark-page)] p-5 text-center cursor-pointer transition-colors">
                   <input
                     type="file"
                     accept=".pdf,.png,.jpg,.jpeg,.webp,.txt"
@@ -939,7 +939,7 @@ export function PageDesigner({
                       e.currentTarget.value = '';
                     }}
                   />
-                  <span className="mx-auto w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[#2563EB] dark:text-blue-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <span className="mx-auto w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[var(--brand)] dark:text-blue-400 flex items-center justify-center group-hover:scale-105 transition-transform">
                     <Upload className="w-4.5 h-4.5" />
                   </span>
                   <span className="block text-sm font-semibold text-slate-900 dark:text-white mt-2">Upload a company file</span>
@@ -961,7 +961,7 @@ export function PageDesigner({
                         value={newResLabel}
                         onChange={(e) => setNewResLabel(e.target.value)}
                         placeholder="Technical specification sheet"
-                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs outline-none focus:ring-2 focus:ring-[#2563EB]/30"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-xs outline-none focus:ring-2 focus:ring-[var(--brand)]/30"
                       />
                     </div>
                     <div>
@@ -993,11 +993,11 @@ export function PageDesigner({
                         value={newResUrl}
                         onChange={(e) => setNewResUrl(e.target.value)}
                         placeholder="https://company.com/resources/catalogue.pdf"
-                        className="w-full pl-8 pr-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs outline-none focus:ring-2 focus:ring-[#2563EB]/30"
+                        className="w-full pl-8 pr-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-xs outline-none focus:ring-2 focus:ring-[var(--brand)]/30"
                       />
                     </div>
                   </div>
-                  <button type="submit" className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8]">
+                  <button type="submit" className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-semibold hover:bg-[var(--brand-hover)]">
                     <Plus className="w-3.5 h-3.5" />
                     Add resource link
                   </button>
@@ -1007,7 +1007,7 @@ export function PageDesigner({
                   {draft.resources.map((res) => (
                     <div
                       key={res.id}
-                      className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-[#0B1324]/35 flex items-center justify-between gap-3"
+                      className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-[var(--dark-page)]/35 flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
@@ -1083,7 +1083,7 @@ export function PageDesigner({
                         content: { ...draft.content, thankYouMessage: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
                   />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1098,7 +1098,7 @@ export function PageDesigner({
                           thankYou: { ...draft.thankYou, contactPhone: e.target.value },
                         })
                       }
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
                     />
                   </div>
                   <div>
@@ -1112,7 +1112,7 @@ export function PageDesigner({
                           thankYou: { ...draft.thankYou, bookingUrl: e.target.value },
                         })
                       }
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
                     />
                   </div>
                 </div>
@@ -1127,8 +1127,8 @@ export function PageDesigner({
             mobileMode === 'edit' ? 'hidden lg:flex' : 'flex'
           }`}
         >
-          <div className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] shadow-sm overflow-hidden">
-            <div className="h-14 px-4 flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[#0B1324]/55">
+          <div className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] shadow-sm overflow-hidden">
+            <div className="h-14 px-4 flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[var(--dark-page)]/55">
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-slate-900 dark:text-white">Live iPhone preview</p>
                 <p className="text-[10px] text-slate-500 truncate">Every edit appears instantly</p>
@@ -1138,26 +1138,26 @@ export function PageDesigner({
                   <button
                     type="button"
                     onClick={() => setPreviewMode('meetings')}
-                    className={`px-2 py-1 rounded-md text-[10px] font-semibold ${previewMode === 'meetings' ? 'bg-[#2563EB] text-white dark:bg-[#111A2D] dark:text-blue-400 shadow-xs' : 'text-slate-500'}`}
+                    className={`px-2 py-1 rounded-md text-[10px] font-semibold ${previewMode === 'meetings' ? 'bg-[var(--brand-soft)] text-[var(--brand)] dark:bg-[var(--dark-panel)] dark:text-blue-400' : 'text-slate-500'}`}
                   >
                     Meetings
                   </button>
                   <button
                     type="button"
                     onClick={() => setPreviewMode('visitor')}
-                    className={`px-2 py-1 rounded-md text-[10px] font-semibold ${previewMode === 'visitor' ? 'bg-[#2563EB] text-white dark:bg-[#111A2D] dark:text-blue-400 shadow-xs' : 'text-slate-500'}`}
+                    className={`px-2 py-1 rounded-md text-[10px] font-semibold ${previewMode === 'visitor' ? 'bg-[var(--brand-soft)] text-[var(--brand)] dark:bg-[var(--dark-panel)] dark:text-blue-400' : 'text-slate-500'}`}
                   >
                     Event live
                   </button>
                 </div>
-                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#111A2D] border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[var(--dark-panel)] border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
                   <Smartphone className="w-3 h-3" />
                   Pro Max
                 </span>
               </div>
             </div>
-            <div className="h-[calc(100vh-230px)] min-h-[610px] overflow-y-auto bg-[radial-gradient(circle_at_top,_#dbeafe_0,_#f1f5f9_42%,_#e2e8f0_100%)] dark:bg-[radial-gradient(circle_at_top,_#172554_0,_#070D19_48%,_#020617_100%)] p-5 sm:p-7">
-              <div className="relative mx-auto w-full max-w-[430px] rounded-[54px] bg-[#09090B] p-[10px] shadow-[0_28px_80px_rgba(15,23,42,0.35)] ring-1 ring-white/15">
+            <div className="h-[calc(100vh-230px)] min-h-[610px] overflow-y-auto bg-[var(--bg-muted)] dark:bg-[var(--dark-page)] p-5 sm:p-7">
+              <div className="relative mx-auto w-full max-w-[430px] rounded-[54px] bg-[var(--device-frame)] p-[10px] shadow-[0_28px_80px_rgba(15,23,42,0.35)] ring-1 ring-white/15">
                 <span className="absolute -left-[13px] top-28 h-14 w-[4px] rounded-l bg-slate-700" aria-hidden="true" />
                 <span className="absolute -left-[13px] top-48 h-20 w-[4px] rounded-l bg-slate-700" aria-hidden="true" />
                 <span className="absolute -right-[13px] top-44 h-24 w-[4px] rounded-r bg-slate-700" aria-hidden="true" />
@@ -1208,7 +1208,7 @@ export function PageDesigner({
                   setVersionsOpen(false);
                   onToast(`Restored snapshot #${idx + 1}`, 'info');
                 }}
-                className="px-3 py-1.5 rounded-lg bg-[#2563EB] text-white font-medium"
+                className="px-3 py-1.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] font-medium"
               >
                 Restore
               </button>

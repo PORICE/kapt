@@ -20,6 +20,7 @@ import type {
   WorkspaceMember,
 } from '../types/expolead';
 import { formatTimestamp } from '../lib/exportUtils';
+import { THEME_COLORS } from '../lib/theme';
 import { Modal, Select, StatusLabel, scrollPageToTop } from './ui/Primitives';
 
 interface SettingsWorkspaceProps {
@@ -145,11 +146,11 @@ export function SettingsWorkspace({
 
   return (
     <div className="space-y-5">
-      <section className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] px-5 py-5 sm:px-6 sm:py-6 shadow-sm">
+      <section className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] px-5 py-5 sm:px-6 sm:py-6 shadow-sm">
         <div className="absolute inset-y-0 right-0 w-72 bg-gradient-to-l from-blue-50/80 to-transparent dark:from-blue-950/20 pointer-events-none" />
         <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#2563EB] dark:text-blue-400">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--brand)] dark:text-blue-400">
               Workspace control centre
             </p>
             <h1 className="font-display text-3xl font-semibold text-slate-950 dark:text-white tracking-tight mt-1">
@@ -159,8 +160,8 @@ export function SettingsWorkspace({
               Configure how {workspace.name} captures, qualifies, and follows up with exhibition leads.
             </p>
           </div>
-          <div className="flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-[#151E32]/80 px-4 py-3 shrink-0">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[#2563EB] dark:text-blue-400 flex items-center justify-center">
+          <div className="flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-[var(--dark-surface)]/80 px-4 py-3 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[var(--brand)] dark:text-blue-400 flex items-center justify-center">
               <ActiveSectionIcon className="w-5 h-5" />
             </div>
             <div>
@@ -172,7 +173,7 @@ export function SettingsWorkspace({
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)] gap-5 items-start">
-        <aside className="lg:sticky lg:top-[88px] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] p-2.5 shadow-sm">
+        <aside className="lg:sticky lg:top-[88px] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] p-2.5 shadow-sm">
           <div
             role="tablist"
             aria-label="Workspace settings sections"
@@ -190,16 +191,16 @@ export function SettingsWorkspace({
                   onClick={() => setTab(item.id)}
                   className={`group flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-all min-w-0 ${
                     active
-                      ? 'bg-[#2563EB] text-white shadow-sm shadow-blue-900/20'
+                      ? 'bg-[var(--brand-soft)] text-[var(--brand)]'
                       : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                   }`}
                 >
-                  <span className={`w-8 h-8 rounded-lg inline-flex items-center justify-center shrink-0 ${active ? 'bg-white/15' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 group-hover:text-[#2563EB]'}`}>
+                  <span className={`w-8 h-8 rounded-lg inline-flex items-center justify-center shrink-0 ${active ? 'bg-white/70 dark:bg-white/15' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 group-hover:text-[var(--brand)]'}`}>
                     <Icon className="w-4 h-4" />
                   </span>
                   <span className="min-w-0 hidden sm:block">
                     <span className="block text-xs font-semibold truncate">{item.label}</span>
-                    <span className={`block text-[10px] mt-0.5 truncate ${active ? 'text-blue-100' : 'text-slate-500 dark:text-slate-500'}`}>
+                    <span className={`block text-[10px] mt-0.5 truncate ${active ? 'text-[var(--text-secondary)] dark:text-blue-100' : 'text-slate-500 dark:text-slate-500'}`}>
                       {item.description}
                     </span>
                   </span>
@@ -211,7 +212,7 @@ export function SettingsWorkspace({
           <div className="hidden lg:block mt-2 pt-3 px-3 pb-2 border-t border-slate-100 dark:border-slate-800">
             <div className="flex items-center justify-between gap-2 text-[11px]">
               <span className="text-slate-500 dark:text-slate-400">Current plan</span>
-              <span className="font-bold uppercase tracking-wide text-[#2563EB] dark:text-blue-400">{workspace.plan}</span>
+              <span className="font-bold uppercase tracking-wide text-[var(--brand)] dark:text-blue-400">{workspace.plan}</span>
             </div>
             <div className="flex items-center gap-2 text-[11px] mt-2 text-slate-500 dark:text-slate-400">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
@@ -225,7 +226,7 @@ export function SettingsWorkspace({
       {tab === 'profile' && (
         <form
           onSubmit={handleSaveProfile}
-          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] shadow-sm overflow-hidden"
+          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] shadow-sm overflow-hidden"
         >
           <div className="px-5 py-5 sm:px-6 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div>
@@ -248,7 +249,7 @@ export function SettingsWorkspace({
                 type="text"
                 value={profileForm.name}
                 onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)]"
               />
             </div>
             <div>
@@ -257,7 +258,7 @@ export function SettingsWorkspace({
                 type="text"
                 value={profileForm.industry}
                 onChange={(e) => setProfileForm({ ...profileForm, industry: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)]"
               />
             </div>
           </div>
@@ -269,7 +270,7 @@ export function SettingsWorkspace({
                 type="text"
                 value={profileForm.primaryContact}
                 onChange={(e) => setProfileForm({ ...profileForm, primaryContact: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)]"
               />
             </div>
             <div>
@@ -278,12 +279,12 @@ export function SettingsWorkspace({
                 type="text"
                 value={profileForm.website}
                 onChange={(e) => setProfileForm({ ...profileForm, website: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)]"
               />
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0B1324]/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[var(--dark-page)]/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <label htmlFor="retention-days" className="block text-sm font-semibold text-slate-900 dark:text-white">Lead data retention</label>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Automatically retain visitor records for the selected compliance period.</p>
@@ -298,7 +299,7 @@ export function SettingsWorkspace({
                 onChange={(e) =>
                   setProfileForm({ ...profileForm, retentionDays: Number(e.target.value) || 365 })
                 }
-                className="w-24 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm font-mono-tabular text-right outline-none focus:ring-2 focus:ring-[#2563EB]/30"
+                className="w-24 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm font-mono-tabular text-right outline-none focus:ring-2 focus:ring-[var(--brand)]/30"
               />
               <span className="text-xs font-medium text-slate-500">days</span>
             </div>
@@ -307,7 +308,7 @@ export function SettingsWorkspace({
           <div className="pt-1 flex justify-end">
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] shadow-sm shadow-blue-900/20"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-semibold hover:bg-[var(--brand-hover)] shadow-sm shadow-blue-900/20"
             >
               <Check className="w-4 h-4" />
               Save Business Profile
@@ -326,14 +327,14 @@ export function SettingsWorkspace({
             <button
               type="button"
               onClick={() => setInviteOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-medium hover:bg-[#1D4ED8]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium hover:bg-[var(--brand-hover)]"
             >
               <Plus className="w-4 h-4" />
               Invite Member
             </button>
           </div>
 
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] overflow-x-auto">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
@@ -382,7 +383,7 @@ export function SettingsWorkspace({
       )}
 
       {tab === 'scoring' && (
-        <div className="max-w-2xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-6 space-y-5">
+        <div className="max-w-2xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
@@ -396,14 +397,14 @@ export function SettingsWorkspace({
               <button
                 type="button"
                 onClick={onRecalculateAllScores}
-                className="px-3.5 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-medium hover:bg-[#1D4ED8]"
+                className="px-3.5 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium hover:bg-[var(--brand-hover)]"
               >
                 Recalculate Existing Leads
               </button>
             )}
           </div>
 
-          <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B1324] cursor-pointer">
+          <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[var(--dark-page)] cursor-pointer">
             <div>
               <p className="text-sm font-medium text-slate-900 dark:text-white">
                 Enable Smart Lead Scoring
@@ -455,7 +456,7 @@ export function SettingsWorkspace({
                       },
                     })
                   }
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] font-mono-tabular"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] font-mono-tabular"
                 />
               </div>
             ))}
@@ -480,7 +481,7 @@ export function SettingsWorkspace({
           <div className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               {/* Google Calendar Card */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-6 flex flex-col justify-between gap-5">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6 flex flex-col justify-between gap-5">
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
@@ -532,13 +533,13 @@ export function SettingsWorkspace({
                         setCalendarBusy(false);
                       }
                     }}
-                    className="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-60"
+                    className="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-60"
                   >
                     <svg viewBox="0 0 48 48" className="w-4 h-4 shrink-0" aria-hidden="true">
-                      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-                      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-                      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-                      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+                      <path fill={THEME_COLORS.googleRed} d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                      <path fill={THEME_COLORS.googleBlue} d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                      <path fill={THEME_COLORS.googleYellow} d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                      <path fill={THEME_COLORS.googleGreen} d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
                     </svg>
                     <span>
                       {calendarBusy
@@ -571,7 +572,7 @@ export function SettingsWorkspace({
                     href="https://calendar.google.com"
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] hover:underline ml-auto"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[var(--brand)] hover:underline ml-auto"
                   >
                     Open Google Calendar
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -580,7 +581,7 @@ export function SettingsWorkspace({
               </div>
 
               {/* Gmail & Mobile Device App Handoff Card */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-6 flex flex-col justify-between gap-5">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6 flex flex-col justify-between gap-5">
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
@@ -594,15 +595,15 @@ export function SettingsWorkspace({
                     <StatusLabel tone="success" label="Ready" />
                   </div>
 
-                  <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B1324] p-3 space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                  <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[var(--dark-page)] p-3 space-y-2 text-xs text-slate-600 dark:text-slate-300">
                     <div className="flex items-start gap-2">
-                      <Mail className="w-3.5 h-3.5 text-[#2563EB] mt-0.5 shrink-0" />
+                      <Mail className="w-3.5 h-3.5 text-[var(--brand)] mt-0.5 shrink-0" />
                       <p>
                         <strong>Desktop:</strong> Opens Gmail directly with the lead’s email, meeting summary, time, and Google Calendar link pre-filled.
                       </p>
                     </div>
                     <div className="flex items-start gap-2">
-                      <Smartphone className="w-3.5 h-3.5 text-[#2563EB] mt-0.5 shrink-0" />
+                      <Smartphone className="w-3.5 h-3.5 text-[var(--brand)] mt-0.5 shrink-0" />
                       <p>
                         <strong>Phone / Tablet:</strong> Triggers the device popup asking which app you want to open (Gmail, Mail, Calendar, or Messaging).
                       </p>
@@ -615,9 +616,9 @@ export function SettingsWorkspace({
                     href="https://mail.google.com"
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                   >
-                    <Mail className="w-4 h-4 text-[#EA4335]" />
+                    <Mail className="w-4 h-4 text-[var(--danger)]" />
                     Open Gmail
                     <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
                   </a>
@@ -626,7 +627,7 @@ export function SettingsWorkspace({
             </div>
 
             {/* Staff Meeting Sync Preferences */}
-            <div className="max-w-2xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-6 space-y-4">
+            <div className="max-w-2xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6 space-y-4">
               <div>
                 <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
                   Default Exhibition Meeting Preferences
@@ -691,7 +692,7 @@ export function SettingsWorkspace({
                 </div>
               </div>
 
-              <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B1324] cursor-pointer">
+              <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[var(--dark-page)] cursor-pointer">
                 <div>
                   <p className="text-sm font-medium text-slate-900 dark:text-white">
                     Auto-fill exhibition booth & venue location
@@ -724,7 +725,7 @@ export function SettingsWorkspace({
       })()}
 
       {tab === 'security' && (
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-6 space-y-4">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6 space-y-4">
           <div>
             <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
               Immutable Compliance & Audit Log
@@ -757,13 +758,13 @@ export function SettingsWorkspace({
             <p className="text-sm text-slate-600 dark:text-slate-400">
               Active plan: <strong className="uppercase text-slate-900 dark:text-white">{workspace.plan}</strong>
             </p>
-            <div className="inline-flex p-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#151E32]">
+            <div className="inline-flex p-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[var(--dark-surface)]">
               <button
                 type="button"
                 onClick={() => setAnnualBilling(false)}
                 className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
                   !annualBilling
-                    ? 'bg-white dark:bg-[#2563EB] text-slate-900 dark:text-white shadow-xs'
+                    ? 'bg-white dark:bg-[var(--brand)] text-slate-900 dark:text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -774,7 +775,7 @@ export function SettingsWorkspace({
                 onClick={() => setAnnualBilling(true)}
                 className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
                   annualBilling
-                    ? 'bg-white dark:bg-[#2563EB] text-slate-900 dark:text-white shadow-xs'
+                    ? 'bg-white dark:bg-[var(--brand)] text-slate-900 dark:text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -789,8 +790,8 @@ export function SettingsWorkspace({
               return (
                 <div
                   key={p.id}
-                  className={`rounded-xl border p-5 flex flex-col justify-between gap-4 bg-white dark:bg-[#151E32] ${
-                    current ? 'border-[#2563EB]' : 'border-slate-200 dark:border-slate-800'
+                  className={`rounded-xl border p-5 flex flex-col justify-between gap-4 bg-white dark:bg-[var(--dark-surface)] ${
+                    current ? 'border-[var(--brand)]' : 'border-slate-200 dark:border-slate-800'
                   }`}
                 >
                   <div>
@@ -807,7 +808,7 @@ export function SettingsWorkspace({
                     <ul className="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
                       {p.limits.map((lim) => (
                         <li key={lim} className="flex items-center gap-2">
-                          <Check className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
+                          <Check className="w-3.5 h-3.5 text-[var(--brand)] shrink-0" />
                           <span>{lim}</span>
                         </li>
                       ))}
@@ -824,7 +825,7 @@ export function SettingsWorkspace({
                     className={`w-full py-2 rounded-lg text-xs font-medium ${
                       current
                         ? 'bg-slate-100 dark:bg-slate-800 text-slate-500'
-                        : 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]'
+                        : 'bg-[var(--brand)] text-[var(--brand-foreground)] hover:bg-[var(--brand-hover)]'
                     }`}
                   >
                     {current ? 'Current Plan' : `Select ${p.name}`}
@@ -853,7 +854,7 @@ export function SettingsWorkspace({
               required
               value={invite.name}
               onChange={(e) => setInvite({ ...invite, name: e.target.value })}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
             />
           </div>
           <div>
@@ -863,7 +864,7 @@ export function SettingsWorkspace({
               required
               value={invite.email}
               onChange={(e) => setInvite({ ...invite, email: e.target.value })}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
             />
           </div>
           <div>
@@ -891,7 +892,7 @@ export function SettingsWorkspace({
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-lg bg-[#2563EB] text-white text-sm font-medium"
+              className="px-4 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-medium"
             >
               Send Invitation
             </button>

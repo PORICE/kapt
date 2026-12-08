@@ -43,13 +43,13 @@ export function ToastStack({
           ) : t.kind === 'warning' ? (
             <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
           ) : (
-            <Info className="w-4 h-4 text-[#2563EB] dark:text-[#818CF8] shrink-0" />
+            <Info className="w-4 h-4 text-[var(--brand)] dark:text-[var(--brand-lavender)] shrink-0" />
           );
 
         return (
           <div
             key={t.id}
-            className="pointer-events-auto flex items-start gap-3 bg-white dark:bg-[#151E32] border border-slate-200 dark:border-slate-700 rounded-lg p-3.5 shadow-lg"
+            className="pointer-events-auto flex items-start gap-3 bg-white dark:bg-[var(--dark-surface)] border border-slate-200 dark:border-slate-700 rounded-lg p-3.5 shadow-[var(--shadow-md)]"
           >
             <div className="mt-0.5">{icon}</div>
             <div className="flex-1 min-w-0">
@@ -87,7 +87,7 @@ export function StatusLabel({
     success: 'text-emerald-700 dark:text-emerald-400',
     warning: 'text-amber-700 dark:text-amber-400',
     error: 'text-red-700 dark:text-red-400',
-    info: 'text-[#2563EB] dark:text-[#93C5FD]',
+    info: 'text-[var(--brand)] dark:text-[var(--brand-light)]',
     automation: 'text-violet-700 dark:text-violet-400',
     neutral: 'text-slate-600 dark:text-slate-400',
   }[tone];
@@ -127,7 +127,7 @@ export function EmptyState({
   onAction?: () => void;
 }) {
   return (
-    <div className="border border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-10 text-center bg-white/60 dark:bg-[#151E32]/60">
+    <div className="border border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-10 text-center bg-white/60 dark:bg-[var(--dark-surface)]/60">
       <div className="w-11 h-11 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center mx-auto mb-4">
         {icon}
       </div>
@@ -141,7 +141,7 @@ export function EmptyState({
         <button
           type="button"
           onClick={onAction}
-          className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1D4ED8] transition-colors"
+          className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-medium hover:bg-[var(--brand-hover)] transition-colors"
         >
           {actionLabel}
         </button>
@@ -173,7 +173,7 @@ export function Modal({
       aria-modal="true"
     >
       <div
-        className={`w-full ${maxWidth} bg-white dark:bg-[#151E32] border border-slate-200 dark:border-slate-800 rounded-t-2xl md:rounded-xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden`}
+        className={`w-full ${maxWidth} bg-white dark:bg-[var(--dark-surface)] border border-slate-200 dark:border-slate-800 rounded-t-2xl md:rounded-xl shadow-[var(--shadow-lg)] max-h-[90vh] flex flex-col overflow-hidden`}
       >
         <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-200 dark:border-slate-800">
           <div>
@@ -310,14 +310,14 @@ export function Select({
       ? 'border-slate-700 bg-slate-800 text-white hover:border-slate-500'
       : variant === 'light'
       ? 'border-slate-300 bg-white text-slate-900 hover:border-slate-400'
-      : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-slate-900 dark:text-slate-100 hover:border-slate-400 dark:hover:border-slate-600';
+      : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-slate-900 dark:text-slate-100 hover:border-slate-400 dark:hover:border-slate-600';
 
   const menuVariantClasses =
     variant === 'dark'
-      ? 'border-slate-700 bg-[#0F172A] text-slate-100'
+      ? 'border-slate-700 bg-[var(--text-primary)] text-slate-100'
       : variant === 'light'
       ? 'border-slate-200 bg-white text-slate-900'
-      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#151E32] text-slate-900 dark:text-slate-100';
+      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-slate-900 dark:text-slate-100';
 
   return (
     <div className={`relative ${className}`}>
@@ -332,7 +332,7 @@ export function Select({
         onClick={() => {
           if (!disabled) setOpen((prev) => !prev);
         }}
-        className={`w-full border flex items-center justify-between gap-2 text-left font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB] disabled:opacity-50 disabled:cursor-not-allowed ${sizeClasses} ${triggerVariantClasses}`}
+        className={`w-full border flex items-center justify-between gap-2 text-left font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)] disabled:opacity-50 disabled:cursor-not-allowed ${sizeClasses} ${triggerVariantClasses}`}
       >
         <span className={`truncate ${!selectedOption ? 'text-slate-400 font-normal' : ''}`}>
           {selectedOption ? selectedOption.label : placeholder}
@@ -340,7 +340,7 @@ export function Select({
         <ChevronDown
           className={`w-4 h-4 shrink-0 transition-transform duration-150 ${
             variant === 'dark' ? 'text-slate-300' : 'text-slate-400'
-          } ${open ? 'rotate-180 text-[#2563EB]' : ''}`}
+          } ${open ? 'rotate-180 text-[var(--brand)]' : ''}`}
         />
       </button>
 
@@ -360,7 +360,7 @@ export function Select({
               maxWidth: Math.min(360, window.innerWidth - 16),
               zIndex: 120,
             }}
-            className={`rounded-xl border shadow-xl py-1.5 max-h-64 overflow-y-auto ${menuVariantClasses}`}
+            className={`rounded-xl border shadow-[var(--shadow-md)] py-1.5 max-h-64 overflow-y-auto ${menuVariantClasses}`}
           >
             {options.map((opt) => {
               const isSelected = opt.value === value;
@@ -380,10 +380,10 @@ export function Select({
                   className={`w-full px-3 py-2 text-left flex items-center justify-between gap-3 text-xs sm:text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                     isSelected
                       ? variant === 'dark'
-                        ? 'bg-[#2563EB]/25 text-white font-semibold'
+                        ? 'bg-[var(--brand)]/25 text-white font-semibold'
                         : variant === 'light'
-                        ? 'bg-[#2563EB]/10 text-[#2563EB] font-semibold'
-                        : 'bg-[#2563EB]/10 text-[#2563EB] dark:text-[#93C5FD] font-semibold'
+                        ? 'bg-[var(--brand)]/10 text-[var(--brand)] font-semibold'
+                        : 'bg-[var(--brand)]/10 text-[var(--brand)] dark:text-[var(--brand-light)] font-semibold'
                       : variant === 'dark'
                       ? 'hover:bg-slate-800 text-slate-200'
                       : variant === 'light'
@@ -392,7 +392,7 @@ export function Select({
                   }`}
                 >
                   <span className="truncate">{opt.label}</span>
-                  {isSelected && <Check className="w-3.5 h-3.5 shrink-0 text-[#2563EB]" />}
+                  {isSelected && <Check className="w-3.5 h-3.5 shrink-0 text-[var(--brand)]" />}
                 </button>
               );
             })}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, ArrowLeft, Check, Building2, Users, Sparkles } from 'lucide-react';
 import type { OnboardingInput } from '../lib/seedData';
+import { THEME_COLORS } from '../lib/theme';
 import { Select, scrollPageToTop } from './ui/Primitives';
 
 interface OnboardingWizardProps {
@@ -36,8 +37,8 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
     expectedEvents: '4-8 events / year',
     teamSize: '5-15 people',
     primaryChannel: 'both',
-    primaryColor: '#0B1324',
-    accentColor: '#2563EB',
+    primaryColor: THEME_COLORS.darkPage,
+    accentColor: THEME_COLORS.brand,
     firstEventName: '',
     firstEventVenue: '',
     firstEventBooth: '',
@@ -62,11 +63,11 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1324] text-[#111827] dark:text-[#F1F5F9] py-12 px-4 sm:px-6 flex items-center justify-center">
-      <div className="max-w-2xl w-full bg-white dark:bg-[#151E32] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm">
+    <div className="min-h-screen bg-[var(--bg-page)] dark:bg-[var(--dark-page)] text-[var(--text-primary)] dark:text-[var(--dark-text)] py-12 px-4 sm:px-6 flex items-center justify-center">
+      <div className="max-w-2xl w-full bg-white dark:bg-[var(--dark-surface)] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm">
         <div className="flex items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800 mb-6">
           <div>
-            <p className="text-xs font-medium text-[#2563EB] dark:text-[#818CF8]">
+            <p className="text-xs font-medium text-[var(--brand)] dark:text-[var(--brand-lavender)]">
               Workspace Setup · Step {step} of 3
             </p>
             <h1 className="font-display text-2xl font-semibold text-slate-900 dark:text-white mt-1">
@@ -78,7 +79,7 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
               <div
                 key={idx}
                 className={`h-2 w-8 rounded-full transition-colors ${
-                  idx <= step ? 'bg-[#2563EB]' : 'bg-slate-200 dark:bg-slate-700'
+                  idx <= step ? 'bg-[var(--brand)]' : 'bg-slate-200 dark:bg-slate-700'
                 }`}
               />
             ))}
@@ -95,7 +96,7 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
           {step === 1 && (
             <div className="space-y-4">
               <div className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                <Building2 className="w-4 h-4 text-[#2563EB]" />
+                <Building2 className="w-4 h-4 text-[var(--brand)]" />
                 <span>Company Identity</span>
               </div>
 
@@ -109,7 +110,7 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
                   value={form.companyName}
                   onChange={(e) => setForm({ ...form, companyName: e.target.value })}
                   placeholder="e.g. Horizon Industrial Ltd"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--brand)]"
                 />
               </div>
 
@@ -135,7 +136,7 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
                     value={form.primaryContact}
                     onChange={(e) => setForm({ ...form, primaryContact: e.target.value })}
                     placeholder="Full name"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--brand)]"
                   />
                 </div>
               </div>
@@ -149,7 +150,7 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
                   value={form.website}
                   onChange={(e) => setForm({ ...form, website: e.target.value })}
                   placeholder="https://yourcompany.com"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--brand)]"
                 />
               </div>
             </div>
@@ -158,7 +159,7 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
           {step === 2 && (
             <div className="space-y-4">
               <div className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                <Users className="w-4 h-4 text-[#2563EB]" />
+                <Users className="w-4 h-4 text-[var(--brand)]" />
                 <span>Team & Follow-Up Preferences</span>
               </div>
 
@@ -216,7 +217,7 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
                       }
                       className={`px-3.5 py-3 rounded-lg border text-sm font-medium text-left transition-colors ${
                         form.primaryChannel === opt.id
-                          ? 'border-[#2563EB] bg-[#2563EB]/10 text-[#2563EB] dark:text-[#93C5FD]'
+                          ? 'border-[var(--brand)] bg-[var(--brand)]/10 text-[var(--brand)] dark:text-[var(--brand-light)]'
                           : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >
@@ -266,7 +267,7 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
           {step === 3 && (
             <div className="space-y-4">
               <div className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                <Sparkles className="w-4 h-4 text-[#2563EB]" />
+                <Sparkles className="w-4 h-4 text-[var(--brand)]" />
                 <span>First Exhibition & Starter Kit</span>
               </div>
 
@@ -280,7 +281,7 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
                   value={form.firstEventName}
                   onChange={(e) => setForm({ ...form, firstEventName: e.target.value })}
                   placeholder="e.g. Africa Build & PropTech Expo 2026"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
               </div>
 
@@ -294,7 +295,7 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
                     value={form.firstEventVenue}
                     onChange={(e) => setForm({ ...form, firstEventVenue: e.target.value })}
                     placeholder="e.g. KICC Exhibition Centre, Nairobi"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500"
                   />
                 </div>
                 <div>
@@ -306,7 +307,7 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
                     value={form.firstEventBooth}
                     onChange={(e) => setForm({ ...form, firstEventBooth: e.target.value })}
                     placeholder="e.g. Hall A · Booth B-14"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500"
                   />
                 </div>
               </div>
@@ -331,7 +332,7 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
                             : prev.firstEventEndDate,
                       }));
                     }}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm font-mono-tabular"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm font-mono-tabular"
                   />
                 </div>
                 <div>
@@ -344,12 +345,12 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
                     min={form.firstEventStartDate}
                     value={form.firstEventEndDate}
                     onChange={(e) => setForm({ ...form, firstEventEndDate: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm font-mono-tabular"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm font-mono-tabular"
                   />
                 </div>
               </div>
 
-              <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1324] p-4">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[var(--dark-page)] p-4">
                 <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 mb-2">
                   Kapt will automatically provision:
                 </p>
@@ -381,7 +382,7 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
               <button
                 type="button"
                 onClick={() => setStep(step + 1)}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1D4ED8]"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-medium hover:bg-[var(--brand-hover)]"
               >
                 Continue
                 <ArrowRight className="w-4 h-4" />
@@ -390,7 +391,7 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] disabled:opacity-60"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-semibold hover:bg-[var(--brand-hover)] disabled:opacity-60"
               >
                 <Check className="w-4 h-4" />
                 {submitting ? 'Provisioning Workspace...' : 'Launch Kapt Workspace'}

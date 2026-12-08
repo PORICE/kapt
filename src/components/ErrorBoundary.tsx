@@ -29,8 +29,8 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
       }
 
       return (
-        <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] dark:bg-[#0B1324] p-6">
-          <div className="max-w-lg w-full bg-white dark:bg-[#151E32] border border-slate-200 dark:border-slate-800 rounded-xl p-8">
+        <div className="min-h-screen flex items-center justify-center bg-[var(--bg-page)] dark:bg-[var(--dark-page)] p-6">
+          <div className="max-w-lg w-full bg-white dark:bg-[var(--dark-surface)] border border-slate-200 dark:border-slate-800 rounded-xl p-8">
             <div className="flex items-center gap-3 text-red-600 dark:text-red-400 mb-3">
               <AlertTriangle className="w-5 h-5 shrink-0" />
               <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
@@ -43,7 +43,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1D4ED8] transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-medium hover:bg-[var(--brand-hover)] transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
               Reload Workspace

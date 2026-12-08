@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
+import { THEME_COLORS } from '../lib/theme';
 import { Download, Printer, Copy, ExternalLink, Check } from 'lucide-react';
 
 interface QrCodePreviewProps {
@@ -20,8 +21,8 @@ export function QrCodePreview({
   url,
   label,
   sublabel,
-  fgColor = '#0B1324',
-  bgColor = '#FFFFFF',
+  fgColor = THEME_COLORS.darkPage,
+  bgColor = THEME_COLORS.surface,
   errorLevel = 'M',
   showLabel = true,
   initials = 'EX',
@@ -93,13 +94,13 @@ export function QrCodePreview({
         <head>
           <title>${label} — Print QR Poster</title>
           <style>
-            body { font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: #fff; color: #0B1324; }
-            .card { border: 2px solid #0B1324; border-radius: 16px; padding: 48px; text-align: center; max-width: 440px; }
+            body { font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: ${THEME_COLORS.surface}; color: ${THEME_COLORS.darkPage}; }
+            .card { border: 2px solid var(--dark-page); border-radius: 16px; padding: 48px; text-align: center; max-width: 440px; }
             h1 { font-size: 26px; margin: 0 0 8px; }
-            p { font-size: 15px; color: #475569; margin: 0 0 28px; }
+            p { font-size: 15px; color: var(--text-secondary); margin: 0 0 28px; }
             .qr { width: 280px; height: 280px; margin: 0 auto 24px; }
             .qr svg { width: 100%; height: 100%; }
-            .foot { font-size: 12px; color: #64748B; letter-spacing: 0.04em; }
+            .foot { font-size: 12px; color: var(--text-tertiary); letter-spacing: 0.04em; }
           </style>
         </head>
         <body>
@@ -149,7 +150,7 @@ export function QrCodePreview({
           )}
           {initials && errorLevel !== 'L' && (
             <div
-              className="absolute w-10 h-10 rounded-lg flex items-center justify-center text-xs font-bold shadow-sm border-2 border-white"
+              className="absolute w-10 h-10 rounded-lg flex items-center justify-center text-xs font-bold shadow-[var(--shadow-xs)] border border-white"
               style={{ backgroundColor: fgColor, color: bgColor }}
             >
               {initials.slice(0, 2).toUpperCase()}
@@ -174,7 +175,7 @@ export function QrCodePreview({
         <button
           type="button"
           onClick={handleDownloadPng}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#151E32] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
         >
           <Download className="w-3.5 h-3.5" />
           PNG
@@ -182,7 +183,7 @@ export function QrCodePreview({
         <button
           type="button"
           onClick={handleDownloadSvg}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#151E32] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
         >
           <Download className="w-3.5 h-3.5" />
           SVG
@@ -190,7 +191,7 @@ export function QrCodePreview({
         <button
           type="button"
           onClick={handlePrintPdf}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#151E32] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
         >
           <Printer className="w-3.5 h-3.5" />
           Print PDF
@@ -198,7 +199,7 @@ export function QrCodePreview({
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#151E32] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
         >
           {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
           {copied ? 'Copied' : 'Copy Link'}
@@ -207,7 +208,7 @@ export function QrCodePreview({
           <button
             type="button"
             onClick={onOpenPublic}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-medium hover:bg-[#1D4ED8] whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium hover:bg-[var(--brand-hover)] whitespace-nowrap"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             Test Visitor Page

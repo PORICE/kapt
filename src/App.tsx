@@ -44,6 +44,7 @@ import {
 } from './lib/firebase';
 import { provisionWorkspaceWithSampleData, type OnboardingInput } from './lib/seedData';
 import { createDemoDataset } from './lib/demoData';
+import { THEME_COLORS } from './lib/theme';
 import { calculateLeadScore, DEFAULT_SCORING_RULES } from './lib/scoring';
 import { ASSET_IMAGES, DEFAULT_FORM_FIELDS, DEFAULT_RESOURCES } from './lib/templates';
 import type {
@@ -85,11 +86,11 @@ const DEMO_PUBLIC_PAGE: PublicPage = {
   templateId: 'signal',
   status: 'active',
   branding: {
-    primaryColor: '#0B1324',
-    accentColor: '#2563EB',
-    pageBackground: '#F8FAFC',
-    cardBackground: '#FFFFFF',
-    textColor: '#111827',
+    primaryColor: THEME_COLORS.darkPage,
+    accentColor: THEME_COLORS.brand,
+    pageBackground: THEME_COLORS.page,
+    cardBackground: THEME_COLORS.surface,
+    textColor: THEME_COLORS.text,
     headingFont: 'Fraunces',
     bodyFont: 'Plus Jakarta Sans',
     buttonStyle: 'rounded',
@@ -149,11 +150,16 @@ const USE_LOCAL_DEMO_DATA =
 export default function App() {
   const [dark, setDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    return (localStorage.getItem('kapt_theme') || localStorage.getItem('expolead_theme')) === 'dark';
+    const stored = localStorage.getItem('kapt_theme') || localStorage.getItem('expolead_theme');
+    if (stored) return stored === 'dark';
+    return Boolean(window.matchMedia('(prefers-color-scheme: dark)').matches);
   });
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark);
+    const root = document.documentElement;
+    root.classList.toggle('dark', dark);
+    root.setAttribute('data-theme', dark ? 'dark' : 'light');
+    root.style.colorScheme = dark ? 'dark' : 'light';
     localStorage.setItem('kapt_theme', dark ? 'dark' : 'light');
   }, [dark]);
 
@@ -536,11 +542,11 @@ export default function App() {
       templateId: 'signal',
       status: 'draft',
       branding: {
-        primaryColor: workspace.primaryColor || '#0B1324',
-        accentColor: workspace.accentColor || '#2563EB',
-        pageBackground: '#F8FAFC',
-        cardBackground: '#FFFFFF',
-        textColor: '#111827',
+        primaryColor: workspace.primaryColor || THEME_COLORS.darkPage,
+        accentColor: workspace.accentColor || THEME_COLORS.brand,
+        pageBackground: THEME_COLORS.page,
+        cardBackground: THEME_COLORS.surface,
+        textColor: THEME_COLORS.text,
         headingFont: 'Fraunces',
         bodyFont: 'Plus Jakarta Sans',
         buttonStyle: 'rounded',
@@ -650,8 +656,8 @@ export default function App() {
       teamSize: input.teamSize || '5-15 people',
       primaryChannel: input.primaryChannel || 'both',
       plan: 'pro',
-      primaryColor: input.primaryColor || '#0B1324',
-      accentColor: input.accentColor || '#2563EB',
+      primaryColor: input.primaryColor || THEME_COLORS.darkPage,
+      accentColor: input.accentColor || THEME_COLORS.brand,
       whatsappConnected: true,
       whatsappNumber: '+254 711 840 220',
       emailSender: 'events@company.com',
@@ -1046,8 +1052,8 @@ export default function App() {
         description: input.description,
         status: initialStatus,
         expiryDate: cleanExpiry,
-        qrColor: workspace.primaryColor || '#0B1324',
-        qrBgColor: '#FFFFFF',
+        qrColor: workspace.primaryColor || THEME_COLORS.darkPage,
+        qrBgColor: THEME_COLORS.surface,
         errorLevel: 'M',
         showLabel: true,
         scans: 0,
@@ -1076,8 +1082,8 @@ export default function App() {
         description: input.description,
         status: initialStatus,
         expiryDate: cleanExpiry,
-        qrColor: workspace.primaryColor || '#0B1324',
-        qrBgColor: '#FFFFFF',
+        qrColor: workspace.primaryColor || THEME_COLORS.darkPage,
+        qrBgColor: THEME_COLORS.surface,
         errorLevel: 'M',
         showLabel: true,
         scans: 0,
@@ -1298,7 +1304,7 @@ export default function App() {
   if (publicSlug) {
     if (loadingPublicPage) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
+        <div className="min-h-screen flex items-center justify-center bg-[var(--bg-page)]">
           <p className="text-sm text-slate-600">Loading exhibition pack...</p>
         </div>
       );
@@ -1321,9 +1327,9 @@ export default function App() {
 
   if (!authReady || loadingWorkspace) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] dark:bg-[#0B1324]">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-page)] dark:bg-[var(--dark-page)]">
         <div className="space-y-3 text-center">
-          <div className="w-8 h-8 border-2 border-[#2563EB] border-t-transparent rounded-full animate-spin mx-auto" />
+          <div className="w-8 h-8 border border-[var(--brand)] border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-sm text-slate-600 dark:text-slate-400">Loading Kapt workspace...</p>
         </div>
       </div>
@@ -1395,9 +1401,9 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen flex flex-col bg-[#EEF2F7] dark:bg-[#0B1324] text-[#111827] dark:text-[#F1F5F9]">
+      <div className="min-h-screen flex flex-col bg-[var(--bg-page)] dark:bg-[var(--dark-page)] text-[var(--text-primary)] dark:text-[var(--dark-text)]">
         {/* Desktop app navigation */}
-        <header className="hidden md:block sticky top-0 z-30 bg-white/95 dark:bg-[#10192B]/92 backdrop-blur-xl border-b border-slate-300 dark:border-slate-800 shadow-[0_1px_5px_rgba(15,23,42,0.08)] dark:shadow-none no-print">
+        <header className="hidden md:block sticky top-0 z-30 bg-[var(--bg-surface)] dark:bg-[var(--dark-header)] border-b border-[var(--border-default)] dark:border-slate-800 no-print">
           <div className="max-w-[1400px] mx-auto px-4 lg:px-6 h-[68px] flex items-center gap-4 lg:gap-6">
             <button
               type="button"
@@ -1405,7 +1411,7 @@ export default function App() {
               className="flex items-center gap-2.5 whitespace-nowrap shrink-0 min-w-0 lg:w-[175px]"
             >
               <div
-                className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#2563EB] to-indigo-600 text-white flex items-center justify-center shadow-sm shadow-blue-900/20 shrink-0"
+                className="w-9 h-9 rounded-xl bg-[var(--brand)] text-[var(--brand-foreground)] flex items-center justify-center shadow-[var(--shadow-xs)] shrink-0"
                 aria-label="Kapt"
               >
                 <QrCode className="w-[18px] h-[18px]" />
@@ -1418,7 +1424,7 @@ export default function App() {
               </span>
             </button>
 
-            <nav className="flex-1 min-w-0 flex items-center justify-center gap-0.5 overflow-x-auto rounded-xl bg-slate-100 dark:bg-[#0B1324]/80 border border-slate-300 dark:border-slate-800 p-1" aria-label="Main navigation">
+            <nav className="flex-1 min-w-0 flex items-center justify-center gap-0.5 overflow-x-auto rounded-xl bg-[var(--bg-subtle)] dark:bg-[var(--dark-page)] border border-[var(--border-default)] dark:border-slate-800 p-1" aria-label="Main navigation">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active = section === item.id;
@@ -1431,11 +1437,11 @@ export default function App() {
                     aria-current={active ? 'page' : undefined}
                     className={`inline-flex items-center justify-center gap-1.5 px-2 lg:px-2.5 xl:px-3 py-2 rounded-lg text-[11px] xl:text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
                       active
-                        ? 'bg-[#2563EB] dark:bg-[#1B2740] text-white dark:text-white shadow-sm ring-1 ring-blue-600 dark:ring-slate-700'
+                        ? 'bg-[var(--brand-soft)] dark:bg-[var(--dark-active)] text-[var(--brand)] dark:text-white'
                         : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-800/60'
                     }`}
                   >
-                    <Icon className={`hidden xl:block w-3.5 h-3.5 ${active ? 'text-white dark:text-blue-400' : ''}`} />
+                    <Icon className={`hidden xl:block w-3.5 h-3.5 ${active ? 'text-[var(--brand)] dark:text-blue-400' : ''}`} />
                     <span>{item.label}</span>
                   </button>
                 );
@@ -1464,7 +1470,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setCaptureOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] shadow-sm shadow-blue-900/20 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-semibold hover:bg-[var(--brand-hover)] shadow-[var(--shadow-xs)] whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span className="hidden lg:inline">New lead</span>
@@ -1483,9 +1489,9 @@ export default function App() {
         </header>
 
         {/* Mobile Compact Top Bar */}
-        <header className="md:hidden sticky top-0 z-30 h-14 px-4 bg-white/95 dark:bg-[#151E32]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 no-print">
+        <header className="md:hidden sticky top-0 z-30 h-14 px-4 bg-white/95 dark:bg-[var(--dark-surface)]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 no-print">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-md bg-[#0B1324] dark:bg-[#2563EB] text-white flex items-center justify-center shrink-0" aria-label="Kapt">
+            <div className="w-7 h-7 rounded-md bg-[var(--dark-page)] dark:bg-[var(--brand)] text-[var(--brand-foreground)] flex items-center justify-center shrink-0" aria-label="Kapt">
               <QrCode className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -1517,7 +1523,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setCaptureOpen(true)}
-              className="px-3 py-1.5 rounded-lg bg-[#2563EB] text-white text-xs font-semibold whitespace-nowrap"
+              className="px-3 py-1.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-semibold whitespace-nowrap"
             >
               + Lead
             </button>
@@ -1874,7 +1880,7 @@ export default function App() {
         </main>
 
         {/* Mobile Bottom Navigation Bar */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#151E32]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center no-print">
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[var(--dark-surface)]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center no-print">
           {[
             { id: 'overview', label: 'Overview', icon: LayoutDashboard },
             { id: 'leads', label: 'Leads', icon: Users },
@@ -1892,7 +1898,7 @@ export default function App() {
                   setMobileMoreOpen(false);
                 }}
                 className={`flex flex-col items-center justify-center h-full min-h-[44px] ${
-                  active ? 'text-[#2563EB]' : 'text-slate-500 dark:text-slate-400'
+                  active ? 'text-[var(--brand)]' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 <Icon className="w-5 h-5" />
@@ -1905,7 +1911,7 @@ export default function App() {
             onClick={() => setMobileMoreOpen(true)}
             className={`flex flex-col items-center justify-center h-full min-h-[44px] ${
               ['designer', 'automations', 'settings'].includes(section)
-                ? 'text-[#2563EB]'
+                ? 'text-[var(--brand)]'
                 : 'text-slate-500 dark:text-slate-400'
             }`}
           >
@@ -1917,7 +1923,7 @@ export default function App() {
         {/* Mobile "More" Bottom Sheet */}
         {mobileMoreOpen && (
           <div className="md:hidden fixed inset-0 z-50 bg-slate-950/50 flex items-end">
-            <div className="w-full bg-white dark:bg-[#151E32] rounded-t-3xl p-6 space-y-3 border-t border-slate-200 dark:border-slate-800">
+            <div className="w-full bg-white dark:bg-[var(--dark-surface)] rounded-t-3xl p-6 space-y-3 border-t border-slate-200 dark:border-slate-800">
               <div className="flex items-center justify-between pb-2">
                 <span className="font-display text-lg font-semibold">Workspace Tools</span>
                 <button
@@ -1945,7 +1951,7 @@ export default function App() {
                     }}
                     className="w-full min-h-[48px] px-4 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center gap-3 text-sm font-medium"
                   >
-                    <Icon className="w-4 h-4 text-[#2563EB]" />
+                    <Icon className="w-4 h-4 text-[var(--brand)]" />
                     <span>{item.label}</span>
                   </button>
                 );
@@ -1976,7 +1982,7 @@ export default function App() {
               value={commandQuery}
               onChange={(e) => setCommandQuery(e.target.value)}
               placeholder="Search leads, companies, or sections..."
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1324] text-sm"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[var(--dark-page)] text-sm"
             />
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {commandResults.map((res, idx) => (

@@ -277,7 +277,7 @@ export function PublicVisitorPage({
     >
       {/* Top Exit bar only when viewing live public test from workspace */}
       {!isPreview && onExitPublic && (
-        <div className="bg-[#0B1324] text-white px-4 py-2.5 flex items-center justify-between text-xs">
+        <div className="bg-[var(--dark-page)] text-white px-4 py-2.5 flex items-center justify-between text-xs">
           <button
             type="button"
             onClick={onExitPublic}
@@ -286,7 +286,7 @@ export function PublicVisitorPage({
             <ArrowLeft className="w-3.5 h-3.5" />
             Return to Workspace
           </button>
-          <span className="font-mono-tabular text-[#A5B4FC]">
+          <span className="font-mono-tabular text-[var(--brand-muted)]">
             Public QR Destination · /{page.slug}
           </span>
         </div>
@@ -298,7 +298,7 @@ export function PublicVisitorPage({
           <div className="flex items-center gap-3 min-w-0">
             <div
               className="w-11 h-11 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 shadow-xs"
-              style={{ backgroundColor: branding.primaryColor, color: '#FFFFFF' }}
+              style={{ backgroundColor: branding.primaryColor, color: 'var(--bg-surface)' }}
             >
               {branding.logoInitials || content.companyName.slice(0, 2).toUpperCase()}
             </div>
@@ -689,7 +689,7 @@ export function PublicVisitorPage({
                             ? {
                                 backgroundColor: branding.accentColor,
                                 borderColor: branding.accentColor,
-                                color: '#FFFFFF',
+                                color: 'var(--bg-surface)',
                               }
                             : { borderColor: 'rgba(148,163,184,0.45)' }
                         }

@@ -122,7 +122,7 @@ export function AutomationsCenter({
           </p>
         </div>
 
-        <div className="inline-flex p-1 rounded-lg bg-slate-200/70 dark:bg-[#151E32] self-start">
+        <div className="inline-flex p-1 rounded-lg bg-slate-200/70 dark:bg-[var(--dark-surface)] self-start">
           {[
             { id: 'rules', label: 'Automation Rules' },
             { id: 'whatsapp', label: 'WhatsApp & Email' },
@@ -134,7 +134,7 @@ export function AutomationsCenter({
               onClick={() => setTab(t.id as typeof tab)}
               className={`px-3.5 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                 tab === t.id
-                  ? 'bg-[#2563EB] text-white dark:bg-[#2563EB] dark:text-white shadow-sm'
+                  ? 'bg-[var(--brand-soft)] text-[var(--brand)] dark:bg-[var(--brand)] dark:text-white'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -150,7 +150,7 @@ export function AutomationsCenter({
             <button
               type="button"
               onClick={() => setNewRuleOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1D4ED8]"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-medium hover:bg-[var(--brand-hover)]"
             >
               <Plus className="w-4 h-4" />
               New Automation Rule
@@ -161,7 +161,7 @@ export function AutomationsCenter({
             {automations.map((rule) => (
               <div
                 key={rule.id}
-                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-5 flex flex-col justify-between gap-4"
+                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-5 flex flex-col justify-between gap-4"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-3">
@@ -184,7 +184,7 @@ export function AutomationsCenter({
                     </button>
                   </div>
 
-                  <div className="text-xs space-y-1 text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-[#0B1324] rounded-lg p-3">
+                  <div className="text-xs space-y-1 text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-[var(--dark-page)] rounded-lg p-3">
                     <p>
                       <span className="font-medium text-slate-900 dark:text-white">Trigger:</span>{' '}
                       {rule.trigger}
@@ -209,7 +209,7 @@ export function AutomationsCenter({
                   <button
                     type="button"
                     onClick={() => onTestRule(rule)}
-                    className="inline-flex items-center gap-1 text-[#2563EB] font-medium hover:underline"
+                    className="inline-flex items-center gap-1 text-[var(--brand)] font-medium hover:underline"
                   >
                     <Play className="w-3.5 h-3.5" />
                     Test Rule
@@ -224,10 +224,10 @@ export function AutomationsCenter({
       {tab === 'whatsapp' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-6 space-y-6">
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-6 space-y-5">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6 space-y-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <MessageSquare className="w-5 h-5 text-[#2563EB]" />
+                  <MessageSquare className="w-5 h-5 text-[var(--brand)]" />
                   <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
                     WhatsApp Business Sender
                   </h2>
@@ -247,7 +247,7 @@ export function AutomationsCenter({
                     type="text"
                     value={workspace.whatsappNumber || '+254 711 840 220'}
                     onChange={(e) => onUpdateWorkspace({ whatsappNumber: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1324] font-mono-tabular text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[var(--dark-page)] font-mono-tabular text-sm"
                   />
                 </div>
 
@@ -260,13 +260,13 @@ export function AutomationsCenter({
                       type="tel"
                       value={testPhone}
                       onChange={(e) => setTestPhone(e.target.value)}
-                      className="flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm font-mono-tabular"
+                      className="flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm font-mono-tabular"
                     />
                     <button
                       type="button"
                       onClick={handleSendTestWhatsapp}
                       disabled={testSending}
-                      className="px-4 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-medium hover:bg-[#1D4ED8] disabled:opacity-60"
+                      className="px-4 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium hover:bg-[var(--brand-hover)] disabled:opacity-60"
                     >
                       {testSending ? 'Sending...' : 'Send Test'}
                     </button>
@@ -275,10 +275,10 @@ export function AutomationsCenter({
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-6 space-y-5">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6 space-y-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <Mail className="w-5 h-5 text-[#2563EB]" />
+                  <Mail className="w-5 h-5 text-[var(--brand)]" />
                   <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
                     Email Delivery & Fallback
                   </h2>
@@ -295,7 +295,7 @@ export function AutomationsCenter({
                     type="email"
                     value={workspace.emailSender || 'events@company.com'}
                     onChange={(e) => onUpdateWorkspace({ emailSender: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1324] text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[var(--dark-page)] text-sm"
                   />
                 </div>
 
@@ -323,7 +323,7 @@ export function AutomationsCenter({
             </div>
           </div>
 
-          <div className="lg:col-span-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-6 space-y-5">
+          <div className="lg:col-span-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6 space-y-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <MessageSquare className="w-5 h-5 text-emerald-600" />
@@ -343,7 +343,7 @@ export function AutomationsCenter({
                   rows={5}
                   value={whatsappTemplate}
                   onChange={(e) => setWhatsappTemplate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1324] text-sm font-sans leading-relaxed"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[var(--dark-page)] text-sm font-sans leading-relaxed"
                 />
               </div>
 
@@ -370,11 +370,11 @@ export function AutomationsCenter({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B1324] p-4 space-y-2">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[var(--dark-page)] p-4 space-y-2">
                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Live Preview (Sample Lead):
                 </p>
-                <p className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed italic bg-white dark:bg-[#151E32] p-3 rounded border border-slate-200/60 dark:border-slate-800">
+                <p className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed italic bg-white dark:bg-[var(--dark-surface)] p-3 rounded border border-slate-200/60 dark:border-slate-800">
                   &ldquo;{renderedPreview}&rdquo;
                 </p>
               </div>
@@ -382,7 +382,7 @@ export function AutomationsCenter({
               <div className="flex justify-end pt-2">
                 <button
                   type="submit"
-                  className="px-4 py-2.5 rounded-lg bg-[#2563EB] text-white text-xs font-medium hover:bg-[#1D4ED8]"
+                  className="px-4 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium hover:bg-[var(--brand-hover)]"
                 >
                   Save WhatsApp Template
                 </button>
@@ -399,7 +399,7 @@ export function AutomationsCenter({
             return (
               <div
                 key={item.id}
-                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-5 flex flex-col justify-between gap-4"
+                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-5 flex flex-col justify-between gap-4"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -410,7 +410,7 @@ export function AutomationsCenter({
                     />
                   </div>
                   <div className="flex items-center gap-2 mb-1">
-                    <Plug className="w-4 h-4 text-[#2563EB]" />
+                    <Plug className="w-4 h-4 text-[var(--brand)]" />
                     <h3 className="font-semibold text-sm text-slate-900 dark:text-white">
                       {item.name}
                     </h3>
@@ -440,7 +440,7 @@ export function AutomationsCenter({
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
                       state.connected
                         ? 'border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300'
-                        : 'bg-[#2563EB] text-white'
+                        : 'bg-[var(--brand)] text-[var(--brand-foreground)]'
                     }`}
                   >
                     {state.connected ? 'Disconnect' : 'Connect'}
@@ -449,7 +449,7 @@ export function AutomationsCenter({
                     <button
                       type="button"
                       onClick={() => onToast(`${item.name} test sync completed (0 errors)`, 'success')}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--brand)] hover:underline"
                     >
                       <RefreshCw className="w-3 h-3" />
                       Test Sync
@@ -477,7 +477,7 @@ export function AutomationsCenter({
               value={ruleForm.name}
               onChange={(e) => setRuleForm({ ...ruleForm, name: e.target.value })}
               placeholder="e.g. Escalate VIP demo requests immediately"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
             />
           </div>
           <div>
@@ -501,7 +501,7 @@ export function AutomationsCenter({
               type="text"
               value={ruleForm.condition}
               onChange={(e) => setRuleForm({ ...ruleForm, condition: e.target.value })}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
             />
           </div>
           <div>
@@ -511,7 +511,7 @@ export function AutomationsCenter({
               required
               value={ruleForm.action}
               onChange={(e) => setRuleForm({ ...ruleForm, action: e.target.value })}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
             />
           </div>
           <div className="grid grid-cols-2 gap-3 items-center">
@@ -522,7 +522,7 @@ export function AutomationsCenter({
                 min={0}
                 value={ruleForm.delayMinutes}
                 onChange={(e) => setRuleForm({ ...ruleForm, delayMinutes: Number(e.target.value) || 0 })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
               />
             </div>
             <label className="flex items-center gap-2 text-xs pt-5">
@@ -544,7 +544,7 @@ export function AutomationsCenter({
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-lg bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1D4ED8]"
+              className="px-4 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-medium hover:bg-[var(--brand-hover)]"
             >
               Create Rule
             </button>

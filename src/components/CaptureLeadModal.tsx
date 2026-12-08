@@ -147,7 +147,7 @@ export function CaptureLeadModal({
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="e.g. Grace Mwangi"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
             />
           </div>
           <div>
@@ -157,7 +157,7 @@ export function CaptureLeadModal({
               value={company}
               onChange={(e) => setCompany(e.target.value)}
               placeholder="Organization"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
             />
           </div>
         </div>
@@ -170,7 +170,7 @@ export function CaptureLeadModal({
               value={position}
               onChange={(e) => setPosition(e.target.value)}
               placeholder="e.g. Procurement Director"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
             />
           </div>
           <div>
@@ -180,7 +180,7 @@ export function CaptureLeadModal({
                 type="text"
                 value={countryCode}
                 onChange={(e) => setCountryCode(e.target.value)}
-                className="w-16 px-2 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs font-mono-tabular"
+                className="w-16 px-2 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-xs font-mono-tabular"
               />
               <input
                 type="tel"
@@ -188,7 +188,7 @@ export function CaptureLeadModal({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="712 345 678"
-                className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
               />
             </div>
           </div>
@@ -202,7 +202,7 @@ export function CaptureLeadModal({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@company.com"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
             />
           </div>
           <div>
@@ -236,7 +236,7 @@ export function CaptureLeadModal({
                   }
                   className={`px-3 py-1.5 rounded-lg border text-xs font-medium ${
                     active
-                      ? 'border-[#2563EB] bg-[#2563EB] text-white'
+                      ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-foreground)]'
                       : 'border-slate-300 dark:border-slate-700'
                   }`}
                 >
@@ -278,7 +278,7 @@ export function CaptureLeadModal({
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className="text-xs font-medium">Booth interaction duration</label>
-            <span className="text-xs font-mono-tabular text-[#2563EB]">
+            <span className="text-xs font-mono-tabular text-[var(--brand)]">
               {formatDuration(interactionDurationSeconds)}
             </span>
           </div>
@@ -292,7 +292,7 @@ export function CaptureLeadModal({
                   onClick={() => setInteractionDurationSeconds(preset.seconds)}
                   className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium ${
                     active
-                      ? 'border-[#2563EB] bg-[#2563EB] text-white'
+                      ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-foreground)]'
                       : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                   }`}
                 >
@@ -304,7 +304,7 @@ export function CaptureLeadModal({
         </div>
 
         {/* Live Smart Score Readout */}
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B1324] px-3.5 py-2.5 flex items-center justify-between text-xs">
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[var(--dark-page)] px-3.5 py-2.5 flex items-center justify-between text-xs">
           <span className="text-slate-600 dark:text-slate-400">
             Smart Lead Score preview ({liveSmartScore.breakdown.length} signals)
           </span>
@@ -337,7 +337,7 @@ export function CaptureLeadModal({
           <button
             type="submit"
             disabled={submitting}
-            className="px-4 py-2.5 rounded-lg bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1D4ED8] disabled:opacity-60"
+            className="px-4 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-medium hover:bg-[var(--brand-hover)] disabled:opacity-60"
           >
             {submitting ? 'Saving...' : isOfflineMode ? 'Queue Offline' : 'Save & Deliver'}
           </button>
