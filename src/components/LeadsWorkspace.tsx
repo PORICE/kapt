@@ -3,7 +3,6 @@ import {
   Search,
   Download,
   Plus,
-  WifiOff,
   RefreshCw,
   Phone,
   Mail,
@@ -46,7 +45,7 @@ import { getGoogleCalendarToken } from '../lib/firebase';
 import { exportLeadsToCsv } from '../lib/exportUtils';
 import { calculateLeadScore, DEFAULT_SCORING_RULES, formatDuration } from '../lib/scoring';
 import { DEFAULT_RESOURCES } from '../lib/templates';
-import { EmptyState, Modal, Select, StatusLabel } from './ui/Primitives';
+import { Modal, Select, StatusLabel } from './ui/Primitives';
 
 interface LeadsWorkspaceProps {
   leads: Lead[];
@@ -245,6 +244,26 @@ export function LeadsWorkspace({
 
     return list;
   }, [leads, eventFilter, campaignFilter, stageFilter, tierFilter, deliveryFilter, search, sortBy]);
+
+  const leadSummary = useMemo(() => {
+    const hot = leads.filter((lead) => lead.scoreCategory === 'hot').length;
+    const awaitingFollowUp = leads.filter(
+      (lead) => lead.stage === 'new' || lead.stage === 'assigned'
+    ).length;
+    const qualified = leads.filter((lead) =>
+      ['qualified', 'proposal_sent', 'won'].includes(lead.stage)
+    ).length;
+    const deliveryIssues = leads.filter((lead) => lead.deliveryStatus === 'failed').length;
+
+    return {
+      total: leads.length,
+      hot,
+      awaitingFollowUp,
+      qualified,
+      deliveryIssues,
+      qualificationRate: leads.length > 0 ? Math.round((qualified / leads.length) * 100) : 0,
+    };
+  }, [leads]);
 
   const toggleSelectAll = () => {
     if (selectedIds.length === filteredLeads.length) {
@@ -513,19 +532,126 @@ export function LeadsWorkspace({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header & Offline Controls */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
-            Leads & Follow-Up
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Search, qualify, assign, and deliver exhibition packs with consent traceability.
-          </p>
+    <div className="space-y-5">
+      {/* Leads command centre */}
+      <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] shadow-sm">
+        <div className="relative px-5 py-5 sm:px-6 sm:py-6 border-b border-slate-200 dark:border-slate-800">
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#2563EB] via-indigo-500 to-cyan-400" />
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">
+            <div className="max-w-2xl">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-blue-700 dark:text-blue-300">
+                  <Sparkles className="w-3 h-3" />
+                  Lead command centre
+                </span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  {activeEvent?.name || 'All exhibitions'}
+                </span>
+              </div>
+              <h1 className="font-display text-3xl font-semibold text-slate-950 dark:text-white tracking-tight">
+                Leads & Follow-Up
+              </h1>
+              <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5 max-w-xl leading-6">
+                Move every visitor from first scan to the next sales conversation—without losing context.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onToggleOfflineMode}
+                className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${
+                  isOfflineMode
+                    ? 'border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#151E32] text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                }`}
+              >
+                <span className={`w-2 h-2 rounded-full ${isOfflineMode ? 'bg-amber-500' : 'bg-emerald-500'}`} />
+                {isOfflineMode ? 'Venue mode offline' : 'Live sync active'}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportSelected}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#151E32] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Export {selectedIds.length > 0 ? selectedIds.length : filteredLeads.length}
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenCaptureModal}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] shadow-sm shadow-blue-900/20 whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4" />
+                Capture lead
+              </button>
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-slate-200 dark:divide-slate-800">
+          {[
+            {
+              label: 'Total leads',
+              value: leadSummary.total,
+              detail: `${filteredLeads.length} in current view`,
+              icon: <MessageSquare className="w-4 h-4" />,
+              tone: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40',
+            },
+            {
+              label: 'Hot opportunities',
+              value: leadSummary.hot,
+              detail: 'Prioritise today',
+              icon: <Sparkles className="w-4 h-4" />,
+              tone: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40',
+            },
+            {
+              label: 'Awaiting follow-up',
+              value: leadSummary.awaitingFollowUp,
+              detail: 'New or unassigned',
+              icon: <Clock className="w-4 h-4" />,
+              tone: 'text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-950/40',
+            },
+            {
+              label: 'Qualified pipeline',
+              value: `${leadSummary.qualificationRate}%`,
+              detail:
+                leadSummary.deliveryIssues > 0
+                  ? `${leadSummary.deliveryIssues} delivery issue${leadSummary.deliveryIssues === 1 ? '' : 's'}`
+                  : `${leadSummary.qualified} sales-ready`,
+              icon: <CheckCircle2 className="w-4 h-4" />,
+              tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40',
+            },
+          ].map((metric) => (
+            <div key={metric.label} className="px-4 py-4 sm:px-5 flex items-center gap-3 min-w-0">
+              <span className={`w-9 h-9 rounded-lg inline-flex items-center justify-center shrink-0 ${metric.tone}`}>
+                {metric.icon}
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-baseline gap-2">
+                  <span className="text-xl font-semibold font-mono-tabular text-slate-950 dark:text-white">
+                    {metric.value}
+                  </span>
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
+                    {metric.label}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-500 truncate">{metric.detail}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* View and filter controls */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] p-3.5 sm:p-4 shadow-sm space-y-3.5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">
+              View
+            </span>
           <div
             className="inline-flex rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#151E32] p-0.5"
             role="group"
@@ -558,39 +684,11 @@ export function LeadsWorkspace({
               Board
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={onToggleOfflineMode}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border text-xs font-medium whitespace-nowrap ${
-              isOfflineMode
-                ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300'
-                : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#151E32] text-slate-700 dark:text-slate-200'
-            }`}
-          >
-            <WifiOff className="w-3.5 h-3.5" />
-            {isOfflineMode ? 'Offline Venue Mode On' : 'Simulate Offline Venue'}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportSelected}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#151E32] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Export CSV ({selectedIds.length > 0 ? selectedIds.length : filteredLeads.length})
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenCaptureModal}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1D4ED8] whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" />
-            Capture Lead
-          </button>
+          </div>
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            Showing <strong className="text-slate-800 dark:text-slate-200">{filteredLeads.length}</strong> of {leads.length} leads
+          </span>
         </div>
-      </div>
 
       {/* Offline Sync Queue Banner */}
       {offlineQueue.length > 0 && (
@@ -615,67 +713,21 @@ export function LeadsWorkspace({
         </div>
       )}
 
-      {/* Search & Filter Toolbar */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-4 space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-          <div className="lg:col-span-2 relative">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
+          <div className="sm:col-span-2 lg:col-span-4 relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search name, company, phone, interest..."
-              className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1324] text-sm"
+              className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-[#0B1324] text-sm outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
             />
           </div>
-
-          <Select
-            ariaLabel="Filter by event"
-            value={eventFilter}
-            onChange={setEventFilter}
-            size="sm"
-            options={[
-              { value: 'all', label: 'All Events' },
-              ...events.map((e) => ({ value: e.id, label: e.name })),
-            ]}
-          />
-
-          <Select
-            ariaLabel="Filter by stage"
-            value={stageFilter}
-            onChange={setStageFilter}
-            size="sm"
-            options={[
-              { value: 'all', label: 'All Stages' },
-              ...STAGES.map((st) => ({ value: st, label: STAGE_META[st].label })),
-            ]}
-          />
-
-          <Select
-            ariaLabel="Filter by score tier"
-            value={tierFilter}
-            onChange={setTierFilter}
-            size="sm"
-            options={[
-              { value: 'all', label: 'All Scores' },
-              { value: 'hot', label: 'Hot (75+)' },
-              { value: 'warm', label: 'Warm (45-74)' },
-              { value: 'cold', label: 'Cold (<45)' },
-            ]}
-          />
-
-          <Select
-            ariaLabel="Sort leads"
-            value={sortBy}
-            onChange={(val) => setSortBy(val as typeof sortBy)}
-            size="sm"
-            options={[
-              { value: 'newest', label: 'Sort: Newest' },
-              { value: 'hottest', label: 'Sort: Hottest Score' },
-              { value: 'uncontacted', label: 'Sort: Uncontacted First' },
-              { value: 'oldest', label: 'Sort: Oldest' },
-            ]}
-          />
+          <div className="lg:col-span-2"><Select ariaLabel="Filter by event" value={eventFilter} onChange={setEventFilter} size="sm" options={[{ value: 'all', label: 'All Events' }, ...events.map((e) => ({ value: e.id, label: e.name }))]} /></div>
+          <div className="lg:col-span-2"><Select ariaLabel="Filter by stage" value={stageFilter} onChange={setStageFilter} size="sm" options={[{ value: 'all', label: 'All Stages' }, ...STAGES.map((st) => ({ value: st, label: STAGE_META[st].label }))]} /></div>
+          <div className="lg:col-span-2"><Select ariaLabel="Filter by score tier" value={tierFilter} onChange={setTierFilter} size="sm" options={[{ value: 'all', label: 'All Scores' }, { value: 'hot', label: 'Hot (75+)' }, { value: 'warm', label: 'Warm (45-74)' }, { value: 'cold', label: 'Cold (<45)' }]} /></div>
+          <div className="lg:col-span-2"><Select ariaLabel="Sort leads" value={sortBy} onChange={(val) => setSortBy(val as typeof sortBy)} size="sm" options={[{ value: 'newest', label: 'Newest first' }, { value: 'hottest', label: 'Hottest score' }, { value: 'uncontacted', label: 'Uncontacted first' }, { value: 'oldest', label: 'Oldest first' }]} /></div>
         </div>
 
         {/* Saved Filter Presets & Secondary Filters */}
@@ -831,13 +883,65 @@ export function LeadsWorkspace({
 
       {/* Leads Kanban Board or Data Table */}
       {filteredLeads.length === 0 ? (
-        <EmptyState
-          icon={<Search className="w-5 h-5" />}
-          title="No matching leads found"
-          description="Adjust your filters or capture a new exhibition visitor manually."
-          actionLabel="Capture New Lead"
-          onAction={onOpenCaptureModal}
-        />
+        <div className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] px-6 py-10 sm:px-10 sm:py-12 text-center shadow-sm">
+          <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-blue-50/80 to-transparent dark:from-blue-950/20 pointer-events-none" />
+          <div className="relative max-w-2xl mx-auto">
+            <div className="mx-auto w-12 h-12 rounded-2xl bg-[#2563EB] text-white inline-flex items-center justify-center shadow-lg shadow-blue-900/20">
+              <MessageSquare className="w-5 h-5" />
+            </div>
+            <h2 className="font-display text-2xl font-semibold text-slate-950 dark:text-white mt-4">
+              {leads.length === 0 ? 'Your lead inbox is ready' : 'No leads match this view'}
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-2 max-w-lg mx-auto leading-6">
+              {leads.length === 0
+                ? 'Capture your first exhibition visitor and Kapt will organise qualification, resource delivery, and follow-up in one place.'
+                : 'Try another saved view or clear the active filters to return to your full lead list.'}
+            </p>
+
+            {leads.length === 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-7 text-left">
+                {[
+                  ['01', 'Capture', 'Record the visitor and their interest.'],
+                  ['02', 'Qualify', 'Score intent and assign an owner.'],
+                  ['03', 'Follow up', 'Send resources and book the next step.'],
+                ].map(([step, title, description]) => (
+                  <div key={step} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0B1324]/60 p-3.5">
+                    <span className="text-[10px] font-bold tracking-[0.14em] text-[#2563EB]">{step}</span>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white mt-1">{title}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-5">{description}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="flex flex-wrap justify-center gap-2.5 mt-7">
+              {leads.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setStageFilter('all');
+                    setTierFilter('all');
+                    setDeliveryFilter('all');
+                    setCampaignFilter('all');
+                    setEventFilter('all');
+                  }}
+                  className="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                >
+                  Clear filters
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onOpenCaptureModal}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] shadow-sm shadow-blue-900/20"
+              >
+                <Plus className="w-4 h-4" />
+                Capture first lead
+              </button>
+            </div>
+          </div>
+        </div>
       ) : viewMode === 'board' ? (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
