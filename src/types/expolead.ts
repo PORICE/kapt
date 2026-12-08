@@ -223,6 +223,18 @@ export interface PageContent {
   thankYouMessage: string;
 }
 
+export interface PageSchedule {
+  enabled: boolean;
+  timezone: string;
+  eventStartDate: string;
+  eventEndDate: string;
+  dailyStartTime: string;
+  dailyEndTime: string;
+  meetingHeadline: string;
+  meetingDescription: string;
+  meetingButtonText: string;
+}
+
 export interface VisitorPage {
   id: string;
   workspaceId: string;
@@ -239,6 +251,7 @@ export interface VisitorPage {
     instagram?: string;
     whatsapp?: string;
   };
+  schedule?: PageSchedule;
   thankYou: {
     showReference: boolean;
     showMaskedDelivery: boolean;
@@ -273,6 +286,7 @@ export interface PublicPage {
   fields: FormField[];
   resources: ResourceLink[];
   socialLinks?: Record<string, string>;
+  schedule?: PageSchedule;
   thankYou: VisitorPage['thankYou'];
   updatedAt?: unknown;
 }

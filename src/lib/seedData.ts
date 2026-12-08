@@ -193,6 +193,17 @@ export async function provisionWorkspaceWithSampleData(
         fields: DEFAULT_FORM_FIELDS,
         resources: DEFAULT_RESOURCES,
         socialLinks: { website: safeWebsite },
+        schedule: {
+          enabled: true,
+          timezone: 'Africa/Nairobi',
+          eventStartDate: safeEventStartDate,
+          eventEndDate: safeEventEndDate,
+          dailyStartTime: '09:00',
+          dailyEndTime: '17:00',
+          meetingHeadline: `Meet ${safeCompanyName} at ${safeEventName}`,
+          meetingDescription: `Reserve a convenient time before the exhibition. We will confirm your meeting at ${safeEventBooth}.`,
+          meetingButtonText: 'Choose a meeting time',
+        },
         thankYou: {
           showReference: true,
           showMaskedDelivery: true,

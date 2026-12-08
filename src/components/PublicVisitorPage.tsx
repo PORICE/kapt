@@ -10,15 +10,19 @@ import {
   ExternalLink,
   UserPlus,
   Globe,
+  Clock3,
+  MapPin,
 } from 'lucide-react';
 import type { PublicPage } from '../types/expolead';
 import { downloadVCard } from '../lib/exportUtils';
+import { formatScheduleDateRange, getPublicPageMode, type PublicPageMode } from '../lib/pageSchedule';
 import { calculateLeadScore } from '../lib/scoring';
 import { Select, scrollPageToTop } from './ui/Primitives';
 
 interface PublicVisitorPageProps {
   page: PublicPage;
   isPreview?: boolean;
+  modeOverride?: PublicPageMode;
   onExitPublic?: () => void;
   onSubmitVisitorLead?: (payload: {
     fullName: string;
@@ -72,6 +76,7 @@ const LANGUAGES: Record<string, { submit: string; consentPrefix: string; resourc
 export function PublicVisitorPage({
   page,
   isPreview = false,
+  modeOverride,
   onExitPublic,
   onSubmitVisitorLead,
 }: PublicVisitorPageProps) {
@@ -146,6 +151,7 @@ export function PublicVisitorPage({
 
   const branding = page.branding;
   const content = page.content;
+  const pageMode = modeOverride || getPublicPageMode(page.schedule);
   const visibleResources = page.resources.filter((r) => r.visible);
   const interestField = page.fields.find((f) => f.type === 'multiple_choice' || f.type === 'checkboxes');
   const interestOptions = interestField?.options || [
@@ -322,6 +328,76 @@ export function PublicVisitorPage({
           </div>
         </header>
 
+        {pageMode === 'meetings' && page.schedule ? (
+          <div
+            className={`${radiusClass} p-6 shadow-sm border border-black/10 space-y-5`}
+            style={{ backgroundColor: branding.cardBackground }}
+          >
+            <div className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold bg-blue-50 text-blue-700">
+              <Calendar className="w-3.5 h-3.5" />
+              Meetings are open
+            </div>
+
+            <div>
+              <h1
+                className="text-2xl font-semibold leading-tight mb-2"
+                style={{ fontFamily: branding.headingFont }}
+              >
+                {page.schedule.meetingHeadline}
+              </h1>
+              <p className="text-sm opacity-80 leading-relaxed">
+                {page.schedule.meetingDescription}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-black/10 bg-black/[0.025] divide-y divide-black/10">
+              <div className="flex items-start gap-3 p-3.5">
+                <Calendar className="w-4 h-4 mt-0.5 shrink-0" style={{ color: branding.accentColor }} />
+                <div>
+                  <p className="text-xs font-semibold">{formatScheduleDateRange(page.schedule)}</p>
+                  <p className="text-[11px] opacity-65 mt-0.5">{content.eventName}</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 p-3.5">
+                <Clock3 className="w-4 h-4 mt-0.5 shrink-0" style={{ color: branding.accentColor }} />
+                <div>
+                  <p className="text-xs font-semibold">
+                    {page.schedule.dailyStartTime} – {page.schedule.dailyEndTime}
+                  </p>
+                  <p className="text-[11px] opacity-65 mt-0.5">
+                    Stand hours · {page.schedule.timezone.replace(/_/g, ' ')}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 p-3.5">
+                <MapPin className="w-4 h-4 mt-0.5 shrink-0" style={{ color: branding.accentColor }} />
+                <div>
+                  <p className="text-xs font-semibold">{content.boothNumber}</p>
+                  <p className="text-[11px] opacity-65 mt-0.5">Choose a time and meet the team at the stand</p>
+                </div>
+              </div>
+            </div>
+
+            <a
+              href={page.thankYou.bookingUrl || `mailto:${page.thankYou.contactEmail}`}
+              target="_blank"
+              rel="noreferrer"
+              onClick={(event) => {
+                if (isPreview) event.preventDefault();
+              }}
+              className={`w-full min-h-[50px] px-5 py-3.5 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-sm ${buttonRadius}`}
+              style={{ backgroundColor: branding.accentColor }}
+            >
+              <Calendar className="w-4 h-4" />
+              {page.schedule.meetingButtonText}
+            </a>
+
+            <p className="text-center text-[11px] opacity-65 leading-relaxed">
+              During event hours this same link automatically becomes the visitor check-in and resource page.
+            </p>
+          </div>
+        ) : (
+          <>
         {/* Paused notice */}
         {page.status === 'paused' && (
           <div className="p-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs">
@@ -699,6 +775,8 @@ export function PublicVisitorPage({
               </button>
             </div>
           </form>
+        )}
+          </>
         )}
 
         <footer className="text-center text-[11px] opacity-60 pt-2">

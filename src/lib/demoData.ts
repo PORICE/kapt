@@ -183,6 +183,17 @@ export function createDemoDataset(owner: {
     fields: DEFAULT_FORM_FIELDS,
     resources: DEFAULT_RESOURCES,
     socialLinks: { website: workspace.website, linkedin: 'https://linkedin.com/company/horizon-industrial' },
+    schedule: {
+      enabled: true,
+      timezone: event.timezone,
+      eventStartDate: event.startDate,
+      eventEndDate: event.endDate,
+      dailyStartTime: index === 1 ? '08:30' : '09:00',
+      dailyEndTime: index === 1 ? '18:00' : '17:00',
+      meetingHeadline: `Meet ${workspace.name} at ${event.name}`,
+      meetingDescription: `Reserve a focused meeting with our team before the event. We will confirm your time and meet you at ${event.boothNumber}.`,
+      meetingButtonText: 'Choose a meeting time',
+    },
     thankYou: {
       showReference: true,
       showMaskedDelivery: true,

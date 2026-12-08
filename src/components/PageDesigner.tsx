@@ -22,6 +22,8 @@ import {
   Smartphone,
   Upload,
   Link2,
+  CalendarClock,
+  Copy,
 } from 'lucide-react';
 import type {
   Campaign,
@@ -47,9 +49,10 @@ interface PageDesignerProps {
   onToast: (title: string, kind?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
-type DesignerSection = 'templates' | 'branding' | 'content' | 'form' | 'resources' | 'thankyou';
+type DesignerSection = 'schedule' | 'templates' | 'branding' | 'content' | 'form' | 'resources' | 'thankyou';
 
 const DESIGNER_SECTIONS: { id: DesignerSection; label: string; description: string; icon: typeof LayoutTemplate }[] = [
+  { id: 'schedule', label: 'Smart link', description: 'Meeting and event-hour switching', icon: CalendarClock },
   { id: 'templates', label: 'Template', description: 'Choose the starting layout', icon: LayoutTemplate },
   { id: 'branding', label: 'Brand', description: 'Colours, type and logo mark', icon: Palette },
   { id: 'content', label: 'Page copy', description: 'Headline, offer and call to action', icon: Type },
@@ -84,11 +87,26 @@ export function PageDesigner({
   onOpenPublicSlug,
   onToast,
 }: PageDesignerProps) {
-  const [draft, setDraft] = useState<VisitorPage>(page);
-  const [history, setHistory] = useState<VisitorPage[]>([page]);
+  const initialPage: VisitorPage = {
+    ...page,
+    schedule: page.schedule || {
+      enabled: true,
+      timezone: activeEvent?.timezone || 'Africa/Nairobi',
+      eventStartDate: activeEvent?.startDate || new Date().toISOString().slice(0, 10),
+      eventEndDate: activeEvent?.endDate || new Date().toISOString().slice(0, 10),
+      dailyStartTime: '09:00',
+      dailyEndTime: '17:00',
+      meetingHeadline: `Meet ${page.content.companyName} at ${page.content.eventName}`,
+      meetingDescription: 'Reserve a convenient time before the exhibition. We will confirm the meeting and welcome you at our stand.',
+      meetingButtonText: 'Choose a meeting time',
+    },
+  };
+  const [draft, setDraft] = useState<VisitorPage>(initialPage);
+  const [history, setHistory] = useState<VisitorPage[]>([initialPage]);
   const [historyIdx, setHistoryIdx] = useState(0);
-  const [section, setSection] = useState<DesignerSection>('templates');
+  const [section, setSection] = useState<DesignerSection>('schedule');
   const [mobileMode, setMobileMode] = useState<'edit' | 'preview'>('edit');
+  const [previewMode, setPreviewMode] = useState<'meetings' | 'visitor'>('meetings');
 
   useEffect(() => {
     scrollPageToTop();
@@ -275,10 +293,14 @@ export function PageDesigner({
     content: draft.content,
     fields: draft.fields,
     resources: draft.resources,
+    socialLinks: draft.socialLinks,
+    schedule: draft.schedule,
     thankYou: draft.thankYou,
   };
   const activeDesignerSection = DESIGNER_SECTIONS.find((item) => item.id === section) || DESIGNER_SECTIONS[0];
   const ActiveDesignerIcon = activeDesignerSection.icon;
+  const schedule = draft.schedule!;
+  const publicLink = `${window.location.origin}/?visit=${previewCampaign?.slug || 'your-campaign'}`;
 
   return (
     <div className="space-y-4">
@@ -413,6 +435,153 @@ export function PageDesigner({
           </div>
 
           <div className="p-4 sm:p-5 space-y-5">
+            {section === 'schedule' && (
+              <div className="space-y-5">
+                <div className="rounded-xl border border-blue-200 dark:border-blue-900/70 bg-blue-50/70 dark:bg-blue-950/25 p-4">
+                  <div className="flex items-start gap-3">
+                    <span className="w-9 h-9 rounded-lg bg-[#2563EB] text-white inline-flex items-center justify-center shrink-0">
+                      <CalendarClock className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white">One link, two automatic experiences</p>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                        Before the show and outside stand hours, visitors book meetings. During the event window, the same link becomes your visitor capture page.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <label className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5">
+                  <span>
+                    <span className="block text-xs font-semibold text-slate-900 dark:text-white">Automatic switching</span>
+                    <span className="block text-[11px] text-slate-500 mt-0.5">Use the event schedule below</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={schedule.enabled}
+                    onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, enabled: event.target.checked } })}
+                    className="w-4 h-4"
+                  />
+                </label>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium mb-1">Event starts</label>
+                    <input
+                      type="date"
+                      value={schedule.eventStartDate}
+                      onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, eventStartDate: event.target.value } })}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium mb-1">Event ends</label>
+                    <input
+                      type="date"
+                      min={schedule.eventStartDate}
+                      value={schedule.eventEndDate}
+                      onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, eventEndDate: event.target.value } })}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium mb-1">Stand opens</label>
+                    <input
+                      type="time"
+                      value={schedule.dailyStartTime}
+                      onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, dailyStartTime: event.target.value } })}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium mb-1">Stand closes</label>
+                    <input
+                      type="time"
+                      value={schedule.dailyEndTime}
+                      onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, dailyEndTime: event.target.value } })}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium mb-1">Event timezone</label>
+                  <Select
+                    ariaLabel="Event timezone"
+                    value={schedule.timezone}
+                    size="sm"
+                    onChange={(value) => commitDraft({ ...draft, schedule: { ...schedule, timezone: value } })}
+                    options={[
+                      { value: 'Africa/Nairobi', label: 'Nairobi · EAT (UTC+3)' },
+                      { value: 'Europe/London', label: 'London' },
+                      { value: 'Europe/Berlin', label: 'Berlin' },
+                      { value: 'Asia/Dubai', label: 'Dubai' },
+                      { value: 'Africa/Johannesburg', label: 'Johannesburg' },
+                    ]}
+                  />
+                </div>
+
+                <div className="space-y-3 pt-1 border-t border-slate-200 dark:border-slate-800">
+                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 pt-3">Meeting page copy</p>
+                  <div>
+                    <label className="block text-xs font-medium mb-1">Headline</label>
+                    <input
+                      type="text"
+                      value={schedule.meetingHeadline}
+                      onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, meetingHeadline: event.target.value } })}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium mb-1">Description</label>
+                    <textarea
+                      rows={3}
+                      value={schedule.meetingDescription}
+                      onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, meetingDescription: event.target.value } })}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium mb-1">Booking button</label>
+                    <input
+                      type="text"
+                      value={schedule.meetingButtonText}
+                      onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, meetingButtonText: event.target.value } })}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium mb-1">Calendar booking URL</label>
+                    <input
+                      type="url"
+                      value={draft.thankYou.bookingUrl}
+                      onChange={(event) => commitDraft({ ...draft, thankYou: { ...draft.thankYou, bookingUrl: event.target.value } })}
+                      placeholder="https://cal.com/your-company/event"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 bg-slate-50/60 dark:bg-[#0B1324]/35">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500 mb-2">Share this link before the event</p>
+                  <div className="flex items-center gap-2">
+                    <input readOnly value={publicLink} className="min-w-0 flex-1 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111A2D] text-[11px] text-slate-600 dark:text-slate-300" />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(publicLink);
+                        onToast('Smart event link copied', 'success');
+                      }}
+                      className="p-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                      aria-label="Copy smart event link"
+                    >
+                      <Copy className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {section === 'templates' && (
               <div className="space-y-4">
                 <div>
@@ -1023,10 +1192,28 @@ export function PageDesigner({
                 <p className="text-xs font-semibold text-slate-900 dark:text-white">Live iPhone preview</p>
                 <p className="text-[10px] text-slate-500 truncate">Every edit appears instantly</p>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#111A2D] border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
-                <Smartphone className="w-3 h-3" />
-                Pro Max
-              </span>
+              <div className="flex items-center gap-2">
+                <div className="inline-flex p-0.5 rounded-lg bg-slate-200/80 dark:bg-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewMode('meetings')}
+                    className={`px-2 py-1 rounded-md text-[10px] font-semibold ${previewMode === 'meetings' ? 'bg-white dark:bg-[#111A2D] shadow-xs text-[#2563EB]' : 'text-slate-500'}`}
+                  >
+                    Meetings
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewMode('visitor')}
+                    className={`px-2 py-1 rounded-md text-[10px] font-semibold ${previewMode === 'visitor' ? 'bg-white dark:bg-[#111A2D] shadow-xs text-[#2563EB]' : 'text-slate-500'}`}
+                  >
+                    Event live
+                  </button>
+                </div>
+                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#111A2D] border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                  <Smartphone className="w-3 h-3" />
+                  Pro Max
+                </span>
+              </div>
             </div>
             <div className="h-[calc(100vh-230px)] min-h-[610px] overflow-y-auto bg-[radial-gradient(circle_at_top,_#dbeafe_0,_#f1f5f9_42%,_#e2e8f0_100%)] dark:bg-[radial-gradient(circle_at_top,_#172554_0,_#070D19_48%,_#020617_100%)] p-5 sm:p-7">
               <div className="relative mx-auto w-full max-w-[430px] rounded-[54px] bg-[#09090B] p-[10px] shadow-[0_28px_80px_rgba(15,23,42,0.35)] ring-1 ring-white/15">
@@ -1040,7 +1227,7 @@ export function PageDesigner({
                     </div>
                   </div>
                   <div className="h-[760px] overflow-y-auto pt-2 bg-white">
-                    <PublicVisitorPage page={previewPublicPage} isPreview />
+                    <PublicVisitorPage page={previewPublicPage} isPreview modeOverride={previewMode} />
                   </div>
                   <div className="pointer-events-none absolute bottom-2 inset-x-0 z-20 flex justify-center">
                     <div className="w-32 h-1.5 rounded-full bg-black/80" />
