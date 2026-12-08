@@ -1,7 +1,25 @@
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from './firebase';
 import { ASSET_IMAGES, DEFAULT_FORM_FIELDS, DEFAULT_RESOURCES } from './templates';
 import { calculateLeadScore, DEFAULT_SCORING_RULES } from './scoring';
+
+const PROVISIONING_WRITE_TIMEOUT_MS = 5000;
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(message)), timeoutMs);
+    promise.then(
+      (value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        window.clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
 
 export interface OnboardingInput {
   companyName: string;
@@ -52,10 +70,13 @@ export async function provisionWorkspaceWithSampleData(
   const safeEventStartDate = (input.firstEventStartDate || todayStr).slice(0, 30);
   const safeEventEndDate = (input.firstEventEndDate || safeEventStartDate).slice(0, 30);
 
-  // 1. Create workspace root and update user profile immediately (fast, non-blocking on failure)
+  // 1. Create the workspace root and point the existing user profile to it.
+  // Firestore writes can remain pending indefinitely while its client is offline, so keep
+  // onboarding bounded and let the local workspace open while sync catches up.
   try {
-    await Promise.all([
-      setDoc(doc(db, 'workspaces', workspaceId), {
+    await withTimeout(
+      Promise.all([
+        setDoc(doc(db, 'workspaces', workspaceId), {
         id: workspaceId,
         ownerId: user.uid,
         name: safeCompanyName,
@@ -85,23 +106,17 @@ export async function provisionWorkspaceWithSampleData(
         },
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-      }),
-      setDoc(
-        doc(db, 'users', user.uid),
-        {
-          uid: user.uid,
-          email: (user.email || 'user@kapt.app').slice(0, 200),
-          displayName: (user.displayName || 'Exhibitor').slice(0, 120),
-          photoURL: (user.photoURL || '').slice(0, 500),
+        }),
+        updateDoc(doc(db, 'users', user.uid), {
           defaultWorkspaceId: workspaceId,
-          createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      ),
-    ]);
+        }),
+      ]),
+      PROVISIONING_WRITE_TIMEOUT_MS,
+      'Workspace sync is taking longer than expected.'
+    );
   } catch (err) {
-    console.warn('Workspace root setDoc notice:', err);
+    console.warn('Workspace sync will continue in the background:', err);
   }
 
   // 2. Run sample data seeding non-blocking in background so UI never freezes

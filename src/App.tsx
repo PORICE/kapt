@@ -516,72 +516,42 @@ export default function App() {
 
   const handleOnboardingComplete = async (input: OnboardingInput) => {
     if (!user) return;
-    try {
-      const newWsId = await provisionWorkspaceWithSampleData(
-        {
-          uid: user.uid,
-          email: user.email || '',
-          displayName: user.displayName || 'Workspace Owner',
-          photoURL: user.photoURL,
-        },
-        input
-      );
-      const snap = await getDoc(doc(db, 'workspaces', newWsId)).catch(() => null);
-      if (snap && snap.exists()) {
-        setWorkspace(snap.data() as Workspace);
-      } else {
-        setWorkspace({
-          id: newWsId,
-          ownerId: user.uid,
-          name: input.companyName.trim() || 'Horizon Industrial Ltd',
-          industry: input.industry || 'Industrial & Manufacturing',
-          website: input.website || '',
-          primaryContact: input.primaryContact || user.displayName || 'Owner',
-          expectedEvents: input.expectedEvents || '4-8 events / year',
-          teamSize: input.teamSize || '5-15 people',
-          primaryChannel: input.primaryChannel || 'both',
-          plan: 'pro',
-          primaryColor: input.primaryColor || '#0B1324',
-          accentColor: input.accentColor || '#2563EB',
-          whatsappConnected: true,
-          whatsappNumber: '+254 711 840 220',
-          emailSender: 'events@company.com',
-          retentionDays: 365,
-          checklistCompleted: [],
-          scoringRules: DEFAULT_SCORING_RULES,
-          pipelineStages: ['new', 'assigned', 'contacted', 'qualified', 'proposal_sent', 'won', 'lost', 'disqualified'],
-          integrations: {},
-        });
-      }
-      setNeedsOnboarding(false);
-      addToast('Workspace provisioned and ready', 'success');
-    } catch (err) {
-      const fallbackId = `ws_fallback_${user.uid.slice(0, 8)}`;
-      setWorkspace({
-        id: fallbackId,
-        ownerId: user.uid,
-        name: input.companyName.trim() || 'Horizon Industrial Ltd',
-        industry: input.industry || 'Industrial & Manufacturing',
-        website: input.website || '',
-        primaryContact: input.primaryContact || user.displayName || 'Owner',
-        expectedEvents: input.expectedEvents || '4-8 events / year',
-        teamSize: input.teamSize || '5-15 people',
-        primaryChannel: input.primaryChannel || 'both',
-        plan: 'pro',
-        primaryColor: input.primaryColor || '#0B1324',
-        accentColor: input.accentColor || '#2563EB',
-        whatsappConnected: true,
-        whatsappNumber: '+254 711 840 220',
-        emailSender: 'events@company.com',
-        retentionDays: 365,
-        checklistCompleted: [],
-        scoringRules: DEFAULT_SCORING_RULES,
-        pipelineStages: ['new', 'assigned', 'contacted', 'qualified', 'proposal_sent', 'won', 'lost', 'disqualified'],
-        integrations: {},
-      });
-      setNeedsOnboarding(false);
-      addToast('Workspace initialized in offline mode', 'success');
-    }
+    const newWsId = await provisionWorkspaceWithSampleData(
+      {
+        uid: user.uid,
+        email: user.email || '',
+        displayName: user.displayName || 'Workspace Owner',
+        photoURL: user.photoURL,
+      },
+      input
+    );
+
+    // Everything needed to open the workspace is already in the onboarding form.
+    // Avoid blocking the UI on a second Firestore round-trip after provisioning.
+    setWorkspace({
+      id: newWsId,
+      ownerId: user.uid,
+      name: input.companyName.trim() || 'Horizon Industrial Ltd',
+      industry: input.industry || 'Industrial & Manufacturing',
+      website: input.website || '',
+      primaryContact: input.primaryContact || user.displayName || 'Owner',
+      expectedEvents: input.expectedEvents || '4-8 events / year',
+      teamSize: input.teamSize || '5-15 people',
+      primaryChannel: input.primaryChannel || 'both',
+      plan: 'pro',
+      primaryColor: input.primaryColor || '#0B1324',
+      accentColor: input.accentColor || '#2563EB',
+      whatsappConnected: true,
+      whatsappNumber: '+254 711 840 220',
+      emailSender: 'events@company.com',
+      retentionDays: 365,
+      checklistCompleted: [],
+      scoringRules: DEFAULT_SCORING_RULES,
+      pipelineStages: ['new', 'assigned', 'contacted', 'qualified', 'proposal_sent', 'won', 'lost', 'disqualified'],
+      integrations: {},
+    });
+    setNeedsOnboarding(false);
+    addToast('Workspace provisioned and ready', 'success');
   };
 
   const handleUpdateWorkspace = async (patch: Partial<Workspace>) => {
