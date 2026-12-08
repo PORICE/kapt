@@ -19,7 +19,6 @@ import {
   ListChecks,
   Files,
   BadgeCheck,
-  Monitor,
   Smartphone,
   Upload,
   Link2,
@@ -50,13 +49,13 @@ interface PageDesignerProps {
 
 type DesignerSection = 'templates' | 'branding' | 'content' | 'form' | 'resources' | 'thankyou';
 
-const DESIGNER_SECTIONS: { id: DesignerSection; label: string; icon: typeof LayoutTemplate }[] = [
-  { id: 'templates', label: 'Template', icon: LayoutTemplate },
-  { id: 'branding', label: 'Brand', icon: Palette },
-  { id: 'content', label: 'Page copy', icon: Type },
-  { id: 'form', label: 'Form fields', icon: ListChecks },
-  { id: 'resources', label: 'Resources', icon: Files },
-  { id: 'thankyou', label: 'Thank you', icon: BadgeCheck },
+const DESIGNER_SECTIONS: { id: DesignerSection; label: string; description: string; icon: typeof LayoutTemplate }[] = [
+  { id: 'templates', label: 'Template', description: 'Choose the starting layout', icon: LayoutTemplate },
+  { id: 'branding', label: 'Brand', description: 'Colours, type and logo mark', icon: Palette },
+  { id: 'content', label: 'Page copy', description: 'Headline, offer and call to action', icon: Type },
+  { id: 'form', label: 'Form fields', description: 'Questions visitors will answer', icon: ListChecks },
+  { id: 'resources', label: 'Resources', description: 'Files and links visitors receive', icon: Files },
+  { id: 'thankyou', label: 'Thank you', description: 'Confirmation and contact details', icon: BadgeCheck },
 ];
 
 const FIELD_TYPES: { type: FormFieldType; label: string }[] = [
@@ -90,7 +89,6 @@ export function PageDesigner({
   const [historyIdx, setHistoryIdx] = useState(0);
   const [section, setSection] = useState<DesignerSection>('templates');
   const [mobileMode, setMobileMode] = useState<'edit' | 'preview'>('edit');
-  const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
 
   useEffect(() => {
     scrollPageToTop();
@@ -279,6 +277,8 @@ export function PageDesigner({
     resources: draft.resources,
     thankYou: draft.thankYou,
   };
+  const activeDesignerSection = DESIGNER_SECTIONS.find((item) => item.id === section) || DESIGNER_SECTIONS[0];
+  const ActiveDesignerIcon = activeDesignerSection.icon;
 
   return (
     <div className="space-y-4">
@@ -387,26 +387,29 @@ export function PageDesigner({
             mobileMode === 'preview' ? 'hidden lg:block' : 'block'
           }`}
         >
-          {/* Section Tabs */}
-          <div className="grid grid-cols-3 gap-1.5 border-b border-slate-200 dark:border-slate-800 p-3 bg-slate-50/70 dark:bg-[#0B1324]/35">
-            {DESIGNER_SECTIONS.map((tab) => {
-              const Icon = tab.icon;
-              return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setSection(tab.id)}
-                className={`inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors ${
-                  section === tab.id
-                    ? 'bg-white dark:bg-[#1B2740] text-[#2563EB] dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-700'
-                    : 'text-slate-500 dark:text-slate-400 hover:bg-white/70 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                {tab.label}
-              </button>
-              );
-            })}
+          {/* Simple section picker */}
+          <div className="border-b border-slate-200 dark:border-slate-800 p-4 bg-slate-50/70 dark:bg-[#0B1324]/35">
+            <label className="block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400 mb-2">
+              Edit section
+            </label>
+            <div className="flex items-center gap-3">
+              <span className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[#2563EB] dark:text-blue-400 inline-flex items-center justify-center shrink-0">
+                <ActiveDesignerIcon className="w-4.5 h-4.5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <Select
+                  ariaLabel="Page section to edit"
+                  value={section}
+                  onChange={(value) => setSection(value as DesignerSection)}
+                  size="sm"
+                  options={DESIGNER_SECTIONS.map((item) => ({ value: item.id, label: item.label }))}
+                />
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1.5 truncate">{activeDesignerSection.description}</p>
+              </div>
+              <span className="text-[10px] font-mono-tabular text-slate-400 shrink-0">
+                {DESIGNER_SECTIONS.findIndex((item) => item.id === section) + 1}/{DESIGNER_SECTIONS.length}
+              </span>
+            </div>
           </div>
 
           <div className="p-4 sm:p-5 space-y-5">
@@ -1015,26 +1018,34 @@ export function PageDesigner({
           }`}
         >
           <div className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] shadow-sm overflow-hidden">
-            <div className="h-12 px-3.5 flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[#0B1324]/55">
+            <div className="h-14 px-4 flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[#0B1324]/55">
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-900 dark:text-white">Live visitor preview</p>
-                <p className="text-[10px] text-slate-500 truncate">Changes appear here instantly</p>
+                <p className="text-xs font-semibold text-slate-900 dark:text-white">Live iPhone preview</p>
+                <p className="text-[10px] text-slate-500 truncate">Every edit appears instantly</p>
               </div>
-              <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111A2D] p-0.5">
-                <button type="button" onClick={() => setPreviewDevice('desktop')} aria-label="Desktop preview" className={`p-1.5 rounded-md ${previewDevice === 'desktop' ? 'bg-[#2563EB] text-white' : 'text-slate-500'}`}>
-                  <Monitor className="w-3.5 h-3.5" />
-                </button>
-                <button type="button" onClick={() => setPreviewDevice('mobile')} aria-label="Mobile preview" className={`p-1.5 rounded-md ${previewDevice === 'mobile' ? 'bg-[#2563EB] text-white' : 'text-slate-500'}`}>
-                  <Smartphone className="w-3.5 h-3.5" />
-                </button>
-              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#111A2D] border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                <Smartphone className="w-3 h-3" />
+                Pro Max
+              </span>
             </div>
-            <div className="h-[calc(100vh-228px)] min-h-[560px] overflow-y-auto bg-slate-100 dark:bg-[#070D19] p-3 sm:p-4">
-              <div className={`mx-auto bg-white shadow-lg overflow-hidden transition-all ${previewDevice === 'mobile' ? 'max-w-[390px] rounded-[28px] border-[7px] border-[#0B1324]' : 'w-full rounded-xl border border-slate-200'}`}>
-                {previewDevice === 'mobile' && (
-                  <div className="h-5 bg-[#0B1324] flex items-center justify-center"><div className="w-16 h-1 rounded-full bg-slate-600" /></div>
-                )}
-                <PublicVisitorPage page={previewPublicPage} isPreview />
+            <div className="h-[calc(100vh-230px)] min-h-[610px] overflow-y-auto bg-[radial-gradient(circle_at_top,_#dbeafe_0,_#f1f5f9_42%,_#e2e8f0_100%)] dark:bg-[radial-gradient(circle_at_top,_#172554_0,_#070D19_48%,_#020617_100%)] p-5 sm:p-7">
+              <div className="relative mx-auto w-full max-w-[430px] rounded-[54px] bg-[#09090B] p-[10px] shadow-[0_28px_80px_rgba(15,23,42,0.35)] ring-1 ring-white/15">
+                <span className="absolute -left-[13px] top-28 h-14 w-[4px] rounded-l bg-slate-700" aria-hidden="true" />
+                <span className="absolute -left-[13px] top-48 h-20 w-[4px] rounded-l bg-slate-700" aria-hidden="true" />
+                <span className="absolute -right-[13px] top-44 h-24 w-[4px] rounded-r bg-slate-700" aria-hidden="true" />
+                <div className="relative overflow-hidden rounded-[44px] bg-white min-h-[760px]">
+                  <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-10 flex items-center justify-center">
+                    <div className="h-[26px] w-[104px] rounded-full bg-black shadow-inner flex items-center justify-end pr-2.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-slate-800 ring-1 ring-slate-700" />
+                    </div>
+                  </div>
+                  <div className="h-[760px] overflow-y-auto pt-2 bg-white">
+                    <PublicVisitorPage page={previewPublicPage} isPreview />
+                  </div>
+                  <div className="pointer-events-none absolute bottom-2 inset-x-0 z-20 flex justify-center">
+                    <div className="w-32 h-1.5 rounded-full bg-black/80" />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
