@@ -171,12 +171,12 @@ export function Modal({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 md:p-4"
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 md:p-4 fade-in"
       role="dialog"
       aria-modal="true"
     >
       <div
-        className={`w-full ${maxWidth} bg-white dark:bg-[var(--dark-surface)] border border-slate-200 dark:border-slate-800 rounded-t-2xl md:rounded-xl shadow-[var(--shadow-lg)] max-h-[90vh] flex flex-col overflow-hidden touch-none`}
+        className={`w-full ${maxWidth} bg-white dark:bg-[var(--dark-surface)] border border-slate-200 dark:border-slate-800 rounded-t-2xl md:rounded-xl shadow-[var(--shadow-lg)] max-h-[90vh] flex flex-col overflow-hidden touch-none sheet-in`}
         style={{
           transform: dragY ? `translateY(${dragY}px)` : undefined,
           transition: dragY ? 'none' : 'transform 260ms cubic-bezier(0.32, 0.72, 0, 1)',
