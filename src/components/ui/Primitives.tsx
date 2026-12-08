@@ -31,7 +31,7 @@ export function ToastStack({
   if (toasts.length === 0) return null;
   return (
     <div
-      className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"
+      className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none toast-in"
       aria-live="polite"
     >
       {toasts.map((t) => {
