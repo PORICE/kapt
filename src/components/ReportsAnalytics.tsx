@@ -3,6 +3,7 @@ import { Download, Printer, Sparkles, TrendingUp, BarChart2 } from 'lucide-react
 import type { Campaign, EventItem, Lead, WorkspaceMember } from '../types/expolead';
 import { exportLeadsToCsv } from '../lib/exportUtils';
 import { DonutChart } from './ui/DonutChart';
+import { LineChart, type LinePoint } from './ui/LineChart';
 
 interface ReportsAnalyticsProps {
   events: EventItem[];
@@ -60,6 +61,45 @@ export function ReportsAnalytics({
   ];
 
   const maxFunnel = Math.max(1, totalScans);
+
+  // Leads captured per day (last 14 days)
+  const createdAtTime = (v: unknown): number | null => {
+    if (!v) return null;
+    if (v instanceof Date) return v.getTime();
+    if (typeof v === 'number') return v;
+    if (typeof v === 'string') {
+      const t = Date.parse(v);
+      return Number.isNaN(t) ? null : t;
+    }
+    if (typeof v === 'object') {
+      const anyV = v as { toDate?: () => Date; seconds?: number };
+      if (typeof anyV.toDate === 'function') {
+        try { return anyV.toDate().getTime(); } catch { return null; }
+      }
+      if (typeof anyV.seconds === 'number') return anyV.seconds * 1000;
+    }
+    return null;
+  };
+
+  const days = 14;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const dayKey = (d: Date) => `${d.getMonth() + 1}/${d.getDate()}`;
+  const leadsOverTime: LinePoint[] = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    leadsOverTime.push({ label: dayKey(d), value: 0 });
+  }
+  const dayIndex = new Map(leadsOverTime.map((s, i) => [s.label, i]));
+  eventLeads.forEach((l) => {
+    const t = createdAtTime(l.createdAt);
+    if (t === null) return;
+    const d = new Date(t);
+    d.setHours(0, 0, 0, 0);
+    const idx = dayIndex.get(dayKey(d));
+    if (idx !== undefined) leadsOverTime[idx].value += 1;
+  });
 
   // Interest breakdown
   const interestMap: Record<string, number> = {};
@@ -182,6 +222,17 @@ export function ReportsAnalytics({
           </p>
           <p className="text-xs text-slate-500 mt-1">${wonValue.toLocaleString()} closed revenue</p>
         </div>
+      </section>
+
+      {/* Leads captured over time */}
+      <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6">
+        <h2 className="font-display text-h2 font-semibold text-slate-900 dark:text-white">
+          Leads Captured Over Time
+        </h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+          Daily captures over the last 14 days
+        </p>
+        <LineChart series={leadsOverTime} height={240} ariaLabel="Leads captured per day" />
       </section>
 
       {/* Funnel + Interest Breakdown */}
