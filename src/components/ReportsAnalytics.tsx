@@ -298,7 +298,7 @@ export function ReportsAnalytics({
                 onClick={() => setCompareMode(tab)}
                 className={`px-3 py-1.5 rounded-md text-xs font-medium capitalize transition-colors ${
                   compareMode === tab
-                    ? 'bg-white dark:bg-[#151E32] text-slate-900 dark:text-white shadow-xs'
+                    ? 'bg-[#2563EB] text-white dark:bg-[#151E32] dark:text-white shadow-sm'
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >

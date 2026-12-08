@@ -158,7 +158,7 @@ export function CampaignsManager({
                   onClick={() => setSelectedCampaignId(camp.id)}
                   className={`rounded-xl border p-5 cursor-pointer transition-colors ${
                     isSelected
-                      ? 'border-[#2563EB] bg-white dark:bg-[#151E32]'
+                      ? 'border-[#2563EB] bg-blue-50/70 dark:bg-[#151E32] ring-2 ring-blue-500/20 shadow-sm'
                       : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] hover:border-slate-300 dark:hover:border-slate-700'
                   }`}
                 >

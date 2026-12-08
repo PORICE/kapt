@@ -107,6 +107,8 @@ export function PageDesigner({
   const [section, setSection] = useState<DesignerSection>('schedule');
   const [mobileMode, setMobileMode] = useState<'edit' | 'preview'>('edit');
   const [previewMode, setPreviewMode] = useState<'meetings' | 'visitor'>('meetings');
+  const [showAdvancedSchedule, setShowAdvancedSchedule] = useState(false);
+  const [showMeetingCopy, setShowMeetingCopy] = useState(false);
 
   useEffect(() => {
     scrollPageToTop();
@@ -436,147 +438,86 @@ export function PageDesigner({
 
           <div className="p-4 sm:p-5 space-y-5">
             {section === 'schedule' && (
-              <div className="space-y-5">
-                <div className="rounded-xl border border-blue-200 dark:border-blue-900/70 bg-blue-50/70 dark:bg-blue-950/25 p-4">
-                  <div className="flex items-start gap-3">
-                    <span className="w-9 h-9 rounded-lg bg-[#2563EB] text-white inline-flex items-center justify-center shrink-0">
-                      <CalendarClock className="w-4 h-4" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white">One link, two automatic experiences</p>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                        Before the show and outside stand hours, visitors book meetings. During the event window, the same link becomes your visitor capture page.
-                      </p>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-base font-semibold text-slate-950 dark:text-white">Smart event link</h2>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Bookings before the show. Visitor capture while your stand is open.</p>
+                  </div>
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={schedule.enabled}
+                      onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, enabled: event.target.checked } })}
+                      className="w-4 h-4"
+                    />
+                    On
+                  </label>
+                </div>
+
+                <div className="rounded-xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1324]/35 overflow-hidden">
+                  <div className="flex gap-3 p-4 border-b border-slate-200 dark:border-slate-800">
+                    <span className="w-7 h-7 rounded-full bg-[#2563EB] text-white text-xs font-bold flex items-center justify-center shrink-0">1</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-slate-950 dark:text-white">When is your stand open?</p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">{schedule.eventStartDate} → {schedule.eventEndDate} · Nairobi time</p>
+                      <div className="grid grid-cols-2 gap-3 mt-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Opens</label>
+                          <input type="time" value={schedule.dailyStartTime} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, dailyStartTime: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm" />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Closes</label>
+                          <input type="time" value={schedule.dailyEndTime} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, dailyEndTime: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm" />
+                        </div>
+                      </div>
+                      <button type="button" onClick={() => setShowAdvancedSchedule((value) => !value)} className="mt-3 text-[11px] font-semibold text-[#2563EB] hover:underline">
+                        {showAdvancedSchedule ? 'Hide dates and timezone' : 'Change dates or timezone'}
+                      </button>
+                      {showAdvancedSchedule && (
+                        <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                          <div className="grid grid-cols-2 gap-3">
+                            <input aria-label="Event starts" type="date" value={schedule.eventStartDate} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, eventStartDate: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs" />
+                            <input aria-label="Event ends" type="date" min={schedule.eventStartDate} value={schedule.eventEndDate} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, eventEndDate: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs" />
+                          </div>
+                          <Select ariaLabel="Event timezone" value={schedule.timezone} size="sm" onChange={(value) => commitDraft({ ...draft, schedule: { ...schedule, timezone: value } })} options={[
+                            { value: 'Africa/Nairobi', label: 'Nairobi · EAT (UTC+3)' }, { value: 'Europe/London', label: 'London' }, { value: 'Europe/Berlin', label: 'Berlin' }, { value: 'Asia/Dubai', label: 'Dubai' }, { value: 'Africa/Johannesburg', label: 'Johannesburg' },
+                          ]} />
+                        </div>
+                      )}
                     </div>
                   </div>
-                </div>
 
-                <label className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5">
-                  <span>
-                    <span className="block text-xs font-semibold text-slate-900 dark:text-white">Automatic switching</span>
-                    <span className="block text-[11px] text-slate-500 mt-0.5">Use the event schedule below</span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={schedule.enabled}
-                    onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, enabled: event.target.checked } })}
-                    className="w-4 h-4"
-                  />
-                </label>
+                  <div className="flex gap-3 p-4 border-b border-slate-200 dark:border-slate-800">
+                    <span className="w-7 h-7 rounded-full bg-[#2563EB] text-white text-xs font-bold flex items-center justify-center shrink-0">2</span>
+                    <div className="min-w-0 flex-1">
+                      <label className="block text-sm font-semibold text-slate-950 dark:text-white mb-2">Where should visitors book?</label>
+                      <input type="url" value={draft.thankYou.bookingUrl} onChange={(event) => commitDraft({ ...draft, thankYou: { ...draft.thankYou, bookingUrl: event.target.value } })} placeholder="Paste your Cal.com or Calendly link" className="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm" />
+                      <button type="button" onClick={() => setShowMeetingCopy((value) => !value)} className="mt-3 text-[11px] font-semibold text-[#2563EB] hover:underline">
+                        {showMeetingCopy ? 'Hide page wording' : 'Customize meeting page wording'}
+                      </button>
+                      {showMeetingCopy && (
+                        <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                          <input aria-label="Meeting headline" type="text" value={schedule.meetingHeadline} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, meetingHeadline: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm" />
+                          <textarea aria-label="Meeting description" rows={3} value={schedule.meetingDescription} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, meetingDescription: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm" />
+                          <input aria-label="Booking button text" type="text" value={schedule.meetingButtonText} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, meetingButtonText: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm" />
+                        </div>
+                      )}
+                    </div>
+                  </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium mb-1">Event starts</label>
-                    <input
-                      type="date"
-                      value={schedule.eventStartDate}
-                      onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, eventStartDate: event.target.value } })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium mb-1">Event ends</label>
-                    <input
-                      type="date"
-                      min={schedule.eventStartDate}
-                      value={schedule.eventEndDate}
-                      onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, eventEndDate: event.target.value } })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium mb-1">Stand opens</label>
-                    <input
-                      type="time"
-                      value={schedule.dailyStartTime}
-                      onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, dailyStartTime: event.target.value } })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium mb-1">Stand closes</label>
-                    <input
-                      type="time"
-                      value={schedule.dailyEndTime}
-                      onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, dailyEndTime: event.target.value } })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium mb-1">Event timezone</label>
-                  <Select
-                    ariaLabel="Event timezone"
-                    value={schedule.timezone}
-                    size="sm"
-                    onChange={(value) => commitDraft({ ...draft, schedule: { ...schedule, timezone: value } })}
-                    options={[
-                      { value: 'Africa/Nairobi', label: 'Nairobi · EAT (UTC+3)' },
-                      { value: 'Europe/London', label: 'London' },
-                      { value: 'Europe/Berlin', label: 'Berlin' },
-                      { value: 'Asia/Dubai', label: 'Dubai' },
-                      { value: 'Africa/Johannesburg', label: 'Johannesburg' },
-                    ]}
-                  />
-                </div>
-
-                <div className="space-y-3 pt-1 border-t border-slate-200 dark:border-slate-800">
-                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 pt-3">Meeting page copy</p>
-                  <div>
-                    <label className="block text-xs font-medium mb-1">Headline</label>
-                    <input
-                      type="text"
-                      value={schedule.meetingHeadline}
-                      onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, meetingHeadline: event.target.value } })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium mb-1">Description</label>
-                    <textarea
-                      rows={3}
-                      value={schedule.meetingDescription}
-                      onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, meetingDescription: event.target.value } })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium mb-1">Booking button</label>
-                    <input
-                      type="text"
-                      value={schedule.meetingButtonText}
-                      onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, meetingButtonText: event.target.value } })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium mb-1">Calendar booking URL</label>
-                    <input
-                      type="url"
-                      value={draft.thankYou.bookingUrl}
-                      onChange={(event) => commitDraft({ ...draft, thankYou: { ...draft.thankYou, bookingUrl: event.target.value } })}
-                      placeholder="https://cal.com/your-company/event"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-sm"
-                    />
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 bg-slate-50/60 dark:bg-[#0B1324]/35">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500 mb-2">Share this link before the event</p>
-                  <div className="flex items-center gap-2">
-                    <input readOnly value={publicLink} className="min-w-0 flex-1 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111A2D] text-[11px] text-slate-600 dark:text-slate-300" />
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await navigator.clipboard.writeText(publicLink);
-                        onToast('Smart event link copied', 'success');
-                      }}
-                      className="p-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300"
-                      aria-label="Copy smart event link"
-                    >
-                      <Copy className="w-4 h-4" />
-                    </button>
+                  <div className="flex gap-3 p-4 bg-slate-50 dark:bg-[#0B1324]/70">
+                    <span className="w-7 h-7 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0">3</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-slate-950 dark:text-white">Share one link</p>
+                      <p className="text-[11px] text-slate-500 mt-0.5 mb-2">It switches automatically—nothing else to manage.</p>
+                      <div className="flex items-center gap-2">
+                        <input readOnly value={publicLink} className="min-w-0 flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111A2D] text-[11px] text-slate-700 dark:text-slate-300" />
+                        <button type="button" onClick={async () => { await navigator.clipboard.writeText(publicLink); onToast('Smart event link copied', 'success'); }} className="p-2 rounded-lg bg-[#2563EB] text-white" aria-label="Copy smart event link">
+                          <Copy className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1197,14 +1138,14 @@ export function PageDesigner({
                   <button
                     type="button"
                     onClick={() => setPreviewMode('meetings')}
-                    className={`px-2 py-1 rounded-md text-[10px] font-semibold ${previewMode === 'meetings' ? 'bg-white dark:bg-[#111A2D] shadow-xs text-[#2563EB]' : 'text-slate-500'}`}
+                    className={`px-2 py-1 rounded-md text-[10px] font-semibold ${previewMode === 'meetings' ? 'bg-[#2563EB] text-white dark:bg-[#111A2D] dark:text-blue-400 shadow-xs' : 'text-slate-500'}`}
                   >
                     Meetings
                   </button>
                   <button
                     type="button"
                     onClick={() => setPreviewMode('visitor')}
-                    className={`px-2 py-1 rounded-md text-[10px] font-semibold ${previewMode === 'visitor' ? 'bg-white dark:bg-[#111A2D] shadow-xs text-[#2563EB]' : 'text-slate-500'}`}
+                    className={`px-2 py-1 rounded-md text-[10px] font-semibold ${previewMode === 'visitor' ? 'bg-[#2563EB] text-white dark:bg-[#111A2D] dark:text-blue-400 shadow-xs' : 'text-slate-500'}`}
                   >
                     Event live
                   </button>

@@ -29,6 +29,57 @@
   h1, h2, .text-balance {
     text-wrap: balance;
   }
+
+  html:not(.dark) body {
+    background: #eef2f7;
+    color: #0f172a;
+  }
+
+  html:not(.dark) [class*="border-slate-200"] {
+    border-color: #cbd5e1 !important;
+  }
+
+  html:not(.dark) [class*="border-slate-300"] {
+    border-color: #94a3b8 !important;
+  }
+
+  html:not(.dark) section[class*="bg-white"][class*="border"],
+  html:not(.dark) div[class*="rounded-xl"][class*="bg-white"][class*="border"],
+  html:not(.dark) div[class*="rounded-2xl"][class*="bg-white"][class*="border"] {
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 6px 18px rgb(15 23 42 / 0.035);
+  }
+
+  html:not(.dark) input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+  html:not(.dark) textarea,
+  html:not(.dark) select {
+    border-color: #94a3b8;
+    box-shadow: inset 0 1px 1px rgb(15 23 42 / 0.035);
+  }
+
+  html:not(.dark) input:focus,
+  html:not(.dark) textarea:focus,
+  html:not(.dark) select:focus,
+  html:not(.dark) button:focus-visible,
+  html:not(.dark) a:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+
+  html:not(.dark) input[type="checkbox"],
+  html:not(.dark) input[type="radio"] {
+    accent-color: #2563eb;
+  }
+
+  html:not(.dark) [aria-current="page"] {
+    background: #2563eb !important;
+    border-color: #2563eb !important;
+    color: #fff !important;
+    box-shadow: 0 2px 8px rgb(37 99 235 / 0.25) !important;
+  }
+
+  html:not(.dark) [aria-current="page"] svg {
+    color: #fff !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

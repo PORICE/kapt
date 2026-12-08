@@ -134,7 +134,7 @@ export function AutomationsCenter({
               onClick={() => setTab(t.id as typeof tab)}
               className={`px-3.5 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                 tab === t.id
-                  ? 'bg-white dark:bg-[#2563EB] text-slate-900 dark:text-white shadow-xs'
+                  ? 'bg-[#2563EB] text-white dark:bg-[#2563EB] dark:text-white shadow-sm'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
