@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   UserPlus,
   RefreshCw,
-  QrCode,
   TrendingUp,
 } from 'lucide-react';
 import type {
@@ -103,16 +102,11 @@ export function OverviewDashboard({
   const qualifiedLeads = eventLeads.filter((l) =>
     ['qualified', 'proposal_sent', 'won'].includes(l.stage)
   ).length;
-  const resourcesDelivered = eventLeads.reduce(
-    (acc, l) => acc + (l.deliveryStatus !== 'failed' ? l.requestedResources.length : 0),
-    0
-  );
   const deliveredOk = eventLeads.filter((l) =>
     ['sent', 'delivered', 'read', 'fallback_sent'].includes(l.deliveryStatus)
   ).length;
   const waRate = leadsCaptured > 0 ? Math.round((deliveredOk / leadsCaptured) * 100) : 100;
   const awaitingFollowup = eventLeads.filter((l) => ['new', 'assigned'].includes(l.stage)).length;
-  const activeCampaignCount = eventCampaigns.filter((c) => c.status === 'active').length;
 
   const unassignedLeads = eventLeads.filter((l) => !l.assignedTo);
   const failedDeliveries = eventLeads.filter((l) => l.deliveryStatus === 'failed');
@@ -153,12 +147,16 @@ export function OverviewDashboard({
   };
 
   const completedChecklistCount = workspace.checklistCompleted?.length || 0;
+  const remainingChecklistItems = CHECKLIST_ITEMS.filter(
+    (item) => !workspace.checklistCompleted?.includes(item.key)
+  );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {/* Event Status Banner */}
-      <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <section className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] p-5 sm:p-6 shadow-sm">
+        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#2563EB] via-indigo-500 to-cyan-400" />
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div>
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400 mb-2">
               <StatusLabel
@@ -179,13 +177,7 @@ export function OverviewDashboard({
             <h1 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
               {activeEvent?.name || workspace.name}
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
-              {activeEvent?.venue} · {activeEvent?.country} · Goal:{' '}
-              <span className="font-mono-tabular font-semibold text-slate-900 dark:text-white">
-                {leadsCaptured} / {activeEvent?.leadGoal || 100}
-              </span>{' '}
-              leads captured
-            </p>
+            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{activeEvent?.venue} · {activeEvent?.country}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -223,32 +215,37 @@ export function OverviewDashboard({
             </button>
           </div>
         </div>
+        <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center gap-4">
+          <div className="flex-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#2563EB]"
+              style={{ width: `${Math.min(100, (leadsCaptured / (activeEvent?.leadGoal || 100)) * 100)}%` }}
+            />
+          </div>
+          <span className="text-xs font-semibold font-mono-tabular text-slate-600 dark:text-slate-300 shrink-0">
+            {leadsCaptured} / {activeEvent?.leadGoal || 100} lead goal
+          </span>
+        </div>
       </section>
 
-      {/* 10 Core Metrics answering: Scans, Leads, Requested, Follow-up */}
+      {/* Four essential event signals */}
       <section aria-label="Exhibition metrics">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { label: 'Total QR Scans', value: totalScans.toLocaleString(), sub: 'Across active placements' },
-            { label: 'Unique Visitors', value: uniqueVisitors.toLocaleString(), sub: 'Deduplicated devices' },
-            { label: 'Leads Captured', value: leadsCaptured.toLocaleString(), sub: 'With verified consent' },
-            { label: 'Conversion Rate', value: `${conversionRate}%`, sub: 'Visitors to leads' },
-            { label: 'Qualified Leads', value: qualifiedLeads.toLocaleString(), sub: 'Qualified, Proposal, Won' },
-            { label: 'Resources Delivered', value: resourcesDelivered.toLocaleString(), sub: 'Catalogues & price guides' },
-            { label: 'Delivery Success', value: `${waRate}%`, sub: 'WhatsApp & email packs' },
-            { label: 'Avg Response Time', value: '18m', sub: 'First sales touch' },
-            { label: 'Awaiting Follow-Up', value: awaitingFollowup.toLocaleString(), sub: 'New or assigned stage' },
-            { label: 'Active Campaigns', value: activeCampaignCount.toLocaleString(), sub: 'Live QR touchpoints' },
+            { label: 'QR scans', value: totalScans.toLocaleString(), sub: `${uniqueVisitors} unique visitors`, tone: 'text-blue-600 dark:text-blue-400' },
+            { label: 'Leads captured', value: leadsCaptured.toLocaleString(), sub: `${qualifiedLeads} qualified`, tone: 'text-indigo-600 dark:text-indigo-400' },
+            { label: 'Conversion', value: `${conversionRate}%`, sub: 'Visitors who became leads', tone: 'text-emerald-600 dark:text-emerald-400' },
+            { label: 'Needs follow-up', value: awaitingFollowup.toLocaleString(), sub: 'New or unassigned', tone: awaitingFollowup > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400' },
           ].map((metric) => (
             <div
               key={metric.label}
-              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-4"
+              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] px-4 py-4 shadow-sm"
             >
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{metric.label}</p>
-              <p className="font-mono-tabular text-2xl font-semibold text-slate-900 dark:text-white mt-1">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">{metric.label}</p>
+              <p className={`font-mono-tabular text-2xl font-semibold mt-1 ${metric.tone}`}>
                 {metric.value}
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">{metric.sub}</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{metric.sub}</p>
             </div>
           ))}
         </div>
@@ -257,15 +254,13 @@ export function OverviewDashboard({
       {/* Action Centre & Campaign Performance Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Action Centre */}
-        <section className="lg:col-span-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-6">
+        <section className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
                 Action Centre
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Immediate tasks requiring stand or manager intervention
-              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Only items that need a decision now</p>
             </div>
             <span className="font-mono-tabular text-xs font-medium text-slate-600 dark:text-slate-300">
               {unassignedLeads.length + failedDeliveries.length + pendingInvites.length} open
@@ -273,7 +268,7 @@ export function OverviewDashboard({
           </div>
 
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {failedDeliveries.map((lead) => (
+            {failedDeliveries.slice(0, 2).map((lead) => (
               <div key={lead.id} className="py-3.5 flex items-center justify-between gap-4">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -297,7 +292,7 @@ export function OverviewDashboard({
               </div>
             ))}
 
-            {unassignedLeads.map((lead) => (
+            {unassignedLeads.slice(0, 2).map((lead) => (
               <div key={lead.id} className="py-3.5 flex items-center justify-between gap-4">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -322,7 +317,7 @@ export function OverviewDashboard({
               </div>
             ))}
 
-            {pendingInvites.map((m) => (
+            {pendingInvites.slice(0, 1).map((m) => (
               <div key={m.id} className="py-3.5 flex items-center justify-between gap-4">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
@@ -356,17 +351,22 @@ export function OverviewDashboard({
                 </div>
               )}
           </div>
+          {unassignedLeads.length + failedDeliveries.length + pendingInvites.length > 5 && (
+            <button type="button" onClick={() => onNavigate('leads')} className="mt-3 text-xs font-semibold text-[#2563EB] hover:underline">
+              View remaining actions
+            </button>
+          )}
         </section>
 
         {/* Campaign Performance */}
-        <section className="lg:col-span-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-6">
+        <section className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
-                Campaign Performance
+                Event Pulse
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Scans and lead conversion by QR placement
+                The event signals worth checking
               </p>
             </div>
             <button
@@ -374,60 +374,28 @@ export function OverviewDashboard({
               onClick={() => onNavigate('campaigns')}
               className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] hover:underline"
             >
-              Manage QR Campaigns
+              Campaigns
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="space-y-4">
-            {eventCampaigns.map((camp) => {
-              const rate = camp.uniqueScans > 0 ? Math.round((camp.leadsCount / camp.uniqueScans) * 100) : 0;
-              return (
-                <div key={camp.id} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-sm">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <QrCode className="w-4 h-4 text-slate-400 shrink-0" />
-                      <span className="font-medium text-slate-900 dark:text-white truncate">
-                        {camp.name}
-                      </span>
-                      <span className="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">
-                        · {camp.placement}
-                      </span>
-                    </div>
-                    <span className="font-mono-tabular text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                      {camp.scans} scans · {camp.leadsCount} leads ({rate}%)
-                    </span>
-                  </div>
-                  <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-[#2563EB]"
-                      style={{ width: `${Math.min(100, Math.max(8, rate * 2))}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div>
-              <span className="text-slate-500 dark:text-slate-400">Best-performing QR</span>
-              <p className="font-medium text-slate-900 dark:text-white mt-0.5 truncate">
-                {bestCampaign ? `${bestCampaign.name} (${bestCampaign.leadsCount} leads)` : '—'}
-              </p>
-            </div>
-            <div>
-              <span className="text-slate-500 dark:text-slate-400">Most requested resource</span>
-              <p className="font-medium text-slate-900 dark:text-white mt-0.5 truncate">
-                {topResource ? `${topResource[0]} (${topResource[1]})` : '—'}
-              </p>
-            </div>
+          <div className="grid grid-cols-2 gap-3 text-xs">
+            {[
+              { label: 'Best QR', value: bestCampaign?.name || 'No campaign data', meta: bestCampaign ? `${bestCampaign.leadsCount} leads` : '—' },
+              { label: 'Top resource', value: topResource?.[0] || 'No requests yet', meta: topResource ? `${topResource[1]} requests` : '—' },
+              { label: 'Delivery health', value: `${waRate}%`, meta: 'Successful sends' },
+              { label: 'Qualified', value: qualifiedLeads.toString(), meta: 'Sales-ready leads' },
+            ].map((item) => (
+              <div key={item.label} className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-[#0B1324]/50 p-3 min-w-0">
+                <span className="text-slate-500 dark:text-slate-400">{item.label}</span>
+                <p className="font-semibold text-slate-900 dark:text-white mt-1 truncate">{item.value}</p>
+                <p className="text-[10px] text-slate-500 mt-0.5 truncate">{item.meta}</p>
+              </div>
+            ))}
             {underperforming.length > 0 && (
-              <div className="sm:col-span-2 flex items-center gap-2 text-amber-700 dark:text-amber-400">
+              <div className="col-span-2 flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-amber-700 dark:text-amber-400">
                 <TrendingUp className="w-3.5 h-3.5 shrink-0" />
-                <span>
-                  Underperforming placement: {underperforming[0].name} has high scans but lower form completion.
-                </span>
+                <span>{underperforming[0].name} has high scans but low conversion.</span>
               </div>
             )}
           </div>
@@ -436,15 +404,13 @@ export function OverviewDashboard({
 
       {/* Recent Leads + Onboarding Checklist */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-8 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-6">
+        <section className="lg:col-span-8 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
                 Recent Leads
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Latest exhibition captures with real-time follow-up status
-              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">The latest people to enter your pipeline</p>
             </div>
             <button
               type="button"
@@ -469,7 +435,7 @@ export function OverviewDashboard({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
-                {eventLeads.slice(0, 5).map((lead) => (
+                {eventLeads.slice(0, 4).map((lead) => (
                   <tr
                     key={lead.id}
                     onClick={() => onOpenLead(lead)}
@@ -512,7 +478,7 @@ export function OverviewDashboard({
 
           {/* Mobile Card List */}
           <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
-            {eventLeads.slice(0, 5).map((lead) => (
+            {eventLeads.slice(0, 4).map((lead) => (
               <button
                 key={lead.id}
                 type="button"
@@ -536,10 +502,10 @@ export function OverviewDashboard({
         </section>
 
         {/* Guided Onboarding Checklist */}
-        <section className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] p-6">
+        <section className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] p-5 shadow-sm">
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
-              Launch Checklist
+              Next Steps
             </h2>
             <span className="font-mono-tabular text-xs font-semibold text-[#2563EB]">
               {completedChecklistCount}/{CHECKLIST_ITEMS.length}
@@ -552,8 +518,8 @@ export function OverviewDashboard({
             />
           </div>
           <div className="space-y-2.5">
-            {CHECKLIST_ITEMS.map((item) => {
-              const done = workspace.checklistCompleted?.includes(item.key);
+            {remainingChecklistItems.slice(0, 3).map((item) => {
+              const done = false;
               return (
                 <div key={item.key} className="flex items-center justify-between gap-2 text-xs">
                   <button
@@ -592,6 +558,11 @@ export function OverviewDashboard({
                 </div>
               );
             })}
+            {remainingChecklistItems.length === 0 && (
+              <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/20 p-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                Setup complete. Your workspace is ready.
+              </div>
+            )}
           </div>
         </section>
       </div>
