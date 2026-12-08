@@ -215,7 +215,7 @@ export function ReportsAnalytics({
                   </div>
                   <div className="h-2.5 w-full rounded bg-slate-100 dark:bg-slate-800 overflow-hidden">
                     <div
-                      className="h-full rounded bg-[var(--brand)]"
+                      className="h-full rounded bg-[var(--brand)] bar-in"
                       style={{ width: `${widthPct}%`, opacity: 1 - idx * 0.08 }}
                     />
                   </div>

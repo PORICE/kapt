@@ -219,7 +219,7 @@ export function OverviewDashboard({
         <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center gap-4">
           <div className="flex-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
             <div
-              className="h-full rounded-full bg-[var(--brand)]"
+              className="h-full rounded-full bg-[var(--brand)] bar-in"
               style={{ width: `${Math.min(100, (leadsCaptured / (activeEvent?.leadGoal || 100)) * 100)}%` }}
             />
           </div>
@@ -516,7 +516,7 @@ export function OverviewDashboard({
           </div>
           <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 mb-4 overflow-hidden">
             <div
-              className="h-full bg-[var(--brand)] transition-all"
+              className="h-full bg-[var(--brand)] transition-all bar-in"
               style={{ width: `${(completedChecklistCount / CHECKLIST_ITEMS.length) * 100}%` }}
             />
           </div>

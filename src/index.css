@@ -449,6 +449,74 @@
   to { transform: translate3d(0, 60px, 0); }
 }
 
+@keyframes check-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+.check-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: check-draw 300ms ease-out forwards;
+}
+
+@keyframes error-slide-down {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.error-slide-down {
+  animation: error-slide-down 180ms ease-out both;
+}
+
+@keyframes lead-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.lead-row-in {
+  animation: lead-in 240ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@keyframes drawer-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+.drawer-in {
+  animation: drawer-in 280ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@keyframes bar-in {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.bar-in {
+  transform-origin: left;
+  animation: bar-in 800ms ease-out both;
+}
+
+@keyframes shimmer {
+  from { background-position: -150% 0; }
+  to { background-position: 150% 0; }
+}
+
+.skeleton {
+  background-color: var(--bg-muted);
+  background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.08), transparent);
+  background-size: 150% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+
+.fade-out {
+  animation: fade-out 300ms ease-out both;
+  animation-delay: 900ms;
+}
+
 @keyframes toast-in {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
@@ -467,6 +535,7 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

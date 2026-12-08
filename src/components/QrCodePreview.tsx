@@ -146,7 +146,7 @@ export function QrCodePreview({
               referrerPolicy="no-referrer"
             />
           ) : (
-            <div className="w-full h-full bg-slate-100 animate-pulse rounded-md" />
+            <div className="w-full h-full skeleton rounded-md" />
           )}
           {initials && errorLevel !== 'L' && (
             <div

@@ -73,6 +73,7 @@ import { AutomationsCenter } from './components/AutomationsCenter';
 import { SettingsWorkspace } from './components/SettingsWorkspace';
 import { CaptureLeadModal } from './components/CaptureLeadModal';
 import { Modal, scrollPageToTop, ToastStack, type ToastItem, type ToastKind } from './components/ui/Primitives';
+import { Tooltip } from './components/ui/Tooltip';
 
 const DEMO_PUBLIC_PAGE: PublicPage = {
   slug: 'demo',
@@ -1457,24 +1458,26 @@ export default function App() {
             </nav>
 
             <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setCommandOpen(true)}
-                aria-label="Quick search"
-                title="Quick search (⌘K)"
-                className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors"
-              >
-                <Search className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setDark(!dark)}
-                aria-label={dark ? 'Use light theme' : 'Use dark theme'}
-                title={dark ? 'Use light theme' : 'Use dark theme'}
-                className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              >
-                {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              </button>
+              <Tooltip content="Quick search (⌘K)">
+                <button
+                  type="button"
+                  onClick={() => setCommandOpen(true)}
+                  aria-label="Quick search"
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors"
+                >
+                  <Search className="w-4 h-4" />
+                </button>
+              </Tooltip>
+              <Tooltip content={dark ? 'Use light theme' : 'Use dark theme'}>
+                <button
+                  type="button"
+                  onClick={() => setDark(!dark)}
+                  aria-label={dark ? 'Use light theme' : 'Use dark theme'}
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                </button>
+              </Tooltip>
               <button
                 type="button"
                 onClick={() => setCaptureOpen(true)}

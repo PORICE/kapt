@@ -145,6 +145,8 @@ export function LeadsWorkspace({
   });
   const [draggedLeadId, setDraggedLeadId] = useState<string | null>(null);
   const [dragOverStage, setDragOverStage] = useState<LeadStage | null>(null);
+  const [offlineSyncing, setOfflineSyncing] = useState(false);
+  const [offlineSynced, setOfflineSynced] = useState(false);
   const [optimisticStages, setOptimisticStages] = useState<Record<string, LeadStage>>({});
   const [savedPresetName, setSavedPresetName] = useState('');
   const [presets, setPresets] = useState<{ name: string; stage: string; tier: string }[]>([
@@ -692,25 +694,51 @@ export function LeadsWorkspace({
         </div>
 
       {/* Offline Sync Queue Banner */}
-      {offlineQueue.length > 0 && (
-        <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
-              {offlineQueue.length} lead(s) queued locally for offline synchronization
-            </p>
-            <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5">
-              Original capture timestamps and idempotency keys are preserved to prevent duplicates.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onSyncOfflineQueue}
-            disabled={isOfflineMode}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-700 text-white text-xs font-medium hover:bg-amber-800 disabled:opacity-50 whitespace-nowrap"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            {isOfflineMode ? 'Reconnect to Sync' : 'Sync Queued Leads Now'}
-          </button>
+      {(offlineQueue.length > 0 || offlineSynced) && (
+        <div className={`rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${offlineSynced ? 'fade-out' : 'toast-in'}`}>
+          {offlineSynced ? (
+            <div className="flex items-center gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+                All leads synced
+              </p>
+            </div>
+          ) : (
+            <div className="flex items-start gap-2.5">
+              <RefreshCw className={`w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5 ${offlineSyncing ? 'animate-spin' : ''}`} />
+              <div>
+                <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+                  {offlineQueue.length} lead{offlineQueue.length === 1 ? '' : 's'} waiting to sync
+                </p>
+                <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5">
+                  Original capture timestamps and idempotency keys are preserved to prevent duplicates.
+                </p>
+              </div>
+            </div>
+          )}
+          {!offlineSynced && (
+            <button
+              type="button"
+              onClick={async () => {
+                if (offlineSyncing) return;
+                setOfflineSyncing(true);
+                try {
+                  await onSyncOfflineQueue();
+                  setOfflineSynced(true);
+                  window.setTimeout(() => setOfflineSynced(false), 1400);
+                } catch {
+                  /* leads are kept in the queue for retry */
+                } finally {
+                  setOfflineSyncing(false);
+                }
+              }}
+              disabled={isOfflineMode || offlineSyncing}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-700 text-white text-xs font-medium hover:bg-amber-800 disabled:opacity-50 whitespace-nowrap"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${offlineSyncing ? 'animate-spin' : ''}`} />
+              {offlineSyncing ? 'Syncing...' : isOfflineMode ? 'Reconnect to Sync' : 'Sync Queued Leads Now'}
+            </button>
+          )}
         </div>
       )}
 
@@ -1180,7 +1208,7 @@ export function LeadsWorkspace({
                   return (
                   <tr
                     key={lead.id}
-                    className={`transition-colors ${
+                    className={`transition-colors lead-row-in ${
                       isSelected
                         ? 'bg-blue-50/50 dark:bg-blue-950/25'
                         : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
@@ -1281,7 +1309,7 @@ export function LeadsWorkspace({
               return (
               <div
                 key={lead.id}
-                className={`p-4 space-y-3 transition-colors ${
+                className={`p-4 space-y-3 transition-colors lead-row-in ${
                   isSelected ? 'bg-blue-50/40 dark:bg-blue-950/20' : ''
                 }`}
               >
@@ -1370,7 +1398,7 @@ export function LeadsWorkspace({
         >
           <div
             ref={drawerRef}
-            className="w-full max-w-2xl bg-white dark:bg-[var(--dark-surface)] h-full overflow-y-auto border-l border-slate-200 dark:border-slate-800 flex flex-col"
+            className="w-full max-w-2xl bg-white dark:bg-[var(--dark-surface)] h-full overflow-y-auto border-l border-slate-200 dark:border-slate-800 flex flex-col drawer-in"
           >
             {/* Drawer Header */}
             <div className="sticky top-0 z-10 bg-white dark:bg-[var(--dark-surface)] border-b border-slate-200 dark:border-slate-800 px-6 py-4 flex items-start justify-between gap-4">

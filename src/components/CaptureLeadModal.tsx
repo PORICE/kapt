@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import type { Campaign, EventItem, ResourceLink, ScoringRules } from '../types/expolead';
 import { calculateLeadScore, DEFAULT_SCORING_RULES, formatDuration } from '../lib/scoring';
 import { DEFAULT_RESOURCES } from '../lib/templates';
@@ -71,6 +71,9 @@ export function CaptureLeadModal({
   const [interactionDurationSeconds, setInteractionDurationSeconds] = useState<number>(60);
   const [deliveryChannel, setDeliveryChannel] = useState<'whatsapp' | 'email'>('whatsapp');
   const [submitting, setSubmitting] = useState(false);
+  const [capturePhase, setCapturePhase] = useState<'idle' | 'success'>('idle');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const firstFieldRef = useRef<HTMLInputElement>(null);
 
   const liveSmartScore = useMemo(
     () =>
@@ -92,6 +95,7 @@ export function CaptureLeadModal({
     e.preventDefault();
     if (!fullName.trim()) return;
     setSubmitting(true);
+    setErrorMsg(null);
     try {
       const camp = campaigns.find((c) => c.id === campaignId) || campaigns[0];
       const duration = Math.max(0, Math.min(86400, Math.round(interactionDurationSeconds || 0)));
@@ -120,7 +124,11 @@ export function CaptureLeadModal({
       setPosition('');
       setPhone('');
       setEmail('');
-      onClose();
+      setCapturePhase('success');
+      firstFieldRef.current?.focus();
+      window.setTimeout(() => setCapturePhase('idle'), 1200);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Capture failed. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -144,6 +152,7 @@ export function CaptureLeadModal({
             <input
               type="text"
               required
+              ref={firstFieldRef}
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="e.g. Grace Mwangi"
@@ -313,6 +322,15 @@ export function CaptureLeadModal({
           </span>
         </div>
 
+        {errorMsg && (
+          <p
+            role="alert"
+            className="error-slide-down px-3 py-2 rounded-lg bg-[var(--danger-soft)] text-[var(--danger)] text-xs font-medium border border-[var(--danger)]/30"
+          >
+            {errorMsg}
+          </p>
+        )}
+
         <div className="flex items-center justify-between pt-2">
           <div className="flex items-center gap-3 text-xs">
             <span className="font-medium">Deliver via:</span>
@@ -336,10 +354,29 @@ export function CaptureLeadModal({
 
           <button
             type="submit"
-            disabled={submitting}
-            className="px-4 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-medium hover:bg-[var(--brand-hover)] disabled:opacity-60"
+            disabled={submitting || capturePhase === 'success'}
+            className={
+              capturePhase === 'success'
+                ? 'px-4 py-2.5 rounded-lg bg-[var(--success-soft)] text-[var(--success)] text-sm font-medium inline-flex items-center gap-1.5'
+                : 'px-4 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-medium hover:bg-[var(--brand-hover)] disabled:opacity-60 inline-flex items-center gap-1.5'
+            }
           >
-            {submitting ? 'Saving...' : isOfflineMode ? 'Queue Offline' : 'Save & Deliver'}
+            {capturePhase === 'success' ? (
+              <>
+                <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path className="check-draw" pathLength={1} d="M20 6 9 17l-5-5" />
+                </svg>
+                Lead Captured
+              </>
+            ) : submitting ? (
+              <>
+                <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth={4} />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z" />
+                </svg>
+                Saving...
+              </>
+            ) : isOfflineMode ? 'Queue Offline' : 'Save & Deliver'}
           </button>
         </div>
       </form>
