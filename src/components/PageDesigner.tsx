@@ -13,6 +13,16 @@ import {
   Check,
   Eye,
   SlidersHorizontal,
+  LayoutTemplate,
+  Palette,
+  Type,
+  ListChecks,
+  Files,
+  BadgeCheck,
+  Monitor,
+  Smartphone,
+  Upload,
+  Link2,
 } from 'lucide-react';
 import type {
   Campaign,
@@ -39,6 +49,15 @@ interface PageDesignerProps {
 }
 
 type DesignerSection = 'templates' | 'branding' | 'content' | 'form' | 'resources' | 'thankyou';
+
+const DESIGNER_SECTIONS: { id: DesignerSection; label: string; icon: typeof LayoutTemplate }[] = [
+  { id: 'templates', label: 'Template', icon: LayoutTemplate },
+  { id: 'branding', label: 'Brand', icon: Palette },
+  { id: 'content', label: 'Page copy', icon: Type },
+  { id: 'form', label: 'Form fields', icon: ListChecks },
+  { id: 'resources', label: 'Resources', icon: Files },
+  { id: 'thankyou', label: 'Thank you', icon: BadgeCheck },
+];
 
 const FIELD_TYPES: { type: FormFieldType; label: string }[] = [
   { type: 'short_text', label: 'Short text' },
@@ -71,6 +90,7 @@ export function PageDesigner({
   const [historyIdx, setHistoryIdx] = useState(0);
   const [section, setSection] = useState<DesignerSection>('templates');
   const [mobileMode, setMobileMode] = useState<'edit' | 'preview'>('edit');
+  const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
 
   useEffect(() => {
     scrollPageToTop();
@@ -84,6 +104,7 @@ export function PageDesigner({
   const [newFieldType, setNewFieldType] = useState<FormFieldType>('short_text');
   const [newResLabel, setNewResLabel] = useState('');
   const [newResType, setNewResType] = useState<ResourceLink['type']>('brochure');
+  const [newResUrl, setNewResUrl] = useState('');
 
   const commitDraft = (next: VisitorPage) => {
     const sliced = history.slice(0, historyIdx + 1);
@@ -198,18 +219,45 @@ export function PageDesigner({
 
   const handleAddResource = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newResLabel.trim()) return;
+    if (!newResLabel.trim() || !newResUrl.trim()) return;
     const res: ResourceLink = {
       id: `res_${Date.now()}`,
       type: newResType,
       label: newResLabel.trim(),
-      url: '#resource-custom',
+      url: newResUrl.trim(),
       visible: true,
       clicks: 0,
       availability: 'after_submit',
     };
     commitDraft({ ...draft, resources: [...draft.resources, res] });
     setNewResLabel('');
+    setNewResUrl('');
+  };
+
+  const handleResourceFile = (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 500 * 1024) {
+      onToast('For this preview, upload a file smaller than 500 KB or add a hosted resource link.', 'warning');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const label = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+      const resource: ResourceLink = {
+        id: `res_${Date.now()}`,
+        type: file.type === 'application/pdf' ? 'brochure' : 'custom',
+        label,
+        url: String(reader.result || ''),
+        visible: true,
+        clicks: 0,
+        availability: 'after_submit',
+      };
+      commitDraft({ ...draft, resources: [...draft.resources, resource] });
+      onToast(`${file.name} added to this page`, 'success');
+    };
+    reader.onerror = () => onToast('Unable to read that resource file', 'error');
+    reader.readAsDataURL(file);
   };
 
   const previewCampaign = campaigns.find((c) => c.eventId === activeEvent?.id) || campaigns[0];
@@ -233,16 +281,19 @@ export function PageDesigner({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Designer Top Bar */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 sticky top-16 z-20">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#111A2D]/95 backdrop-blur px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 sticky top-[76px] z-20 shadow-sm">
         <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[#2563EB] dark:text-blue-400 flex items-center justify-center">
+            <LayoutTemplate className="w-4.5 h-4.5" />
+          </div>
           <div>
-            <h1 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
-              Visitor Page Designer
+            <h1 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
+              Page Designer
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {dirty ? 'Unsaved changes' : 'All changes saved'} · v{draft.version || 1} ({draft.status})
+              {dirty ? 'Unsaved changes' : 'Saved'} · {draft.fields.length} fields · {draft.resources.length} resources
             </p>
           </div>
         </div>
@@ -329,39 +380,36 @@ export function PageDesigner({
       </div>
 
       {/* Desktop Split / Mobile Mode Switch */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[420px_minmax(0,1fr)] gap-5 items-start">
         {/* Left Controls */}
         <div
-          className={`lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151E32] overflow-hidden ${
+          className={`rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] overflow-hidden shadow-sm lg:max-h-[calc(100vh-164px)] lg:overflow-y-auto ${
             mobileMode === 'preview' ? 'hidden lg:block' : 'block'
           }`}
         >
           {/* Section Tabs */}
-          <div className="flex overflow-x-auto border-b border-slate-200 dark:border-slate-800 px-3 pt-2 gap-1">
-            {[
-              { id: 'templates', label: 'Templates' },
-              { id: 'branding', label: 'Branding' },
-              { id: 'content', label: 'Content' },
-              { id: 'form', label: 'Form Builder' },
-              { id: 'resources', label: 'Resources' },
-              { id: 'thankyou', label: 'Thank You' },
-            ].map((tab) => (
+          <div className="grid grid-cols-3 gap-1.5 border-b border-slate-200 dark:border-slate-800 p-3 bg-slate-50/70 dark:bg-[#0B1324]/35">
+            {DESIGNER_SECTIONS.map((tab) => {
+              const Icon = tab.icon;
+              return (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setSection(tab.id as DesignerSection)}
-                className={`px-3.5 py-2.5 text-xs font-medium border-b-2 whitespace-nowrap transition-colors ${
+                onClick={() => setSection(tab.id)}
+                className={`inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors ${
                   section === tab.id
-                    ? 'border-[#2563EB] text-[#2563EB]'
-                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    ? 'bg-white dark:bg-[#1B2740] text-[#2563EB] dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-700'
+                    : 'text-slate-500 dark:text-slate-400 hover:bg-white/70 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
+                <Icon className="w-3.5 h-3.5" />
                 {tab.label}
               </button>
-            ))}
+              );
+            })}
           </div>
 
-          <div className="p-6 space-y-5">
+          <div className="p-4 sm:p-5 space-y-5">
             {section === 'templates' && (
               <div className="space-y-4">
                 <div>
@@ -689,17 +737,28 @@ export function PageDesigner({
 
                 <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl">
                   {draft.fields.map((fld, idx) => (
-                    <div key={fld.id} className="p-3.5 flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
-                          {fld.label}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          {fld.type.replace('_', ' ')} {fld.required ? '· Required' : '· Optional'}{' '}
-                          {fld.isQualifying ? '· Qualifying' : ''}
-                        </p>
+                    <div key={fld.id} className="p-3.5 flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <input
+                          type="text"
+                          aria-label={`Label for ${fld.label}`}
+                          value={fld.label}
+                          onChange={(e) => commitDraft({ ...draft, fields: draft.fields.map((f) => f.id === fld.id ? { ...f, label: e.target.value } : f) })}
+                          className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs font-medium outline-none focus:ring-2 focus:ring-[#2563EB]/25"
+                        />
+                        <div className="flex items-center gap-2">
+                          <Select
+                            ariaLabel={`Type for ${fld.label}`}
+                            value={fld.type}
+                            size="xs"
+                            className="min-w-[145px]"
+                            onChange={(val) => commitDraft({ ...draft, fields: draft.fields.map((f) => f.id === fld.id ? { ...f, type: val as FormFieldType } : f) })}
+                            options={FIELD_TYPES.map((fieldType) => ({ value: fieldType.type, label: fieldType.label }))}
+                          />
+                          <span className="text-[10px] text-slate-500">{fld.isQualifying ? 'Qualifying' : 'Contact field'}</span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1 shrink-0 pt-0.5">
                         <button
                           type="button"
                           onClick={() => {
@@ -752,36 +811,82 @@ export function PageDesigner({
 
             {section === 'resources' && (
               <div className="space-y-4">
-                <form onSubmit={handleAddResource} className="flex flex-wrap gap-2">
+                <div>
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">Company resources</h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Give visitors brochures, catalogues, price lists, videos, or booking links after they submit.</p>
+                </div>
+
+                <label className="group block rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#2563EB] bg-slate-50/70 dark:bg-[#0B1324]/50 p-5 text-center cursor-pointer transition-colors">
                   <input
-                    type="text"
-                    value={newResLabel}
-                    onChange={(e) => setNewResLabel(e.target.value)}
-                    placeholder="Resource label e.g. Technical Spec Sheet PDF"
-                    className="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs"
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg,.webp,.txt"
+                    className="sr-only"
+                    onChange={(e) => {
+                      handleResourceFile(e.target.files?.[0]);
+                      e.currentTarget.value = '';
+                    }}
                   />
-                  <Select
-                    ariaLabel="New resource type"
-                    value={newResType}
-                    size="sm"
-                    className="min-w-[165px]"
-                    onChange={(val) => setNewResType(val as ResourceLink['type'])}
-                    options={[
-                      { value: 'catalogue', label: 'Product catalogue' },
-                      { value: 'price_list', label: 'Price list' },
-                      { value: 'brochure', label: 'Brochure' },
-                      { value: 'profile', label: 'Company profile' },
-                      { value: 'video', label: 'Video' },
-                      { value: 'booking', label: 'Booking link' },
-                      { value: 'vcard', label: 'Contact card' },
-                    ]}
-                  />
-                  <button
-                    type="submit"
-                    className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-medium"
-                  >
+                  <span className="mx-auto w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[#2563EB] dark:text-blue-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                    <Upload className="w-4.5 h-4.5" />
+                  </span>
+                  <span className="block text-sm font-semibold text-slate-900 dark:text-white mt-2">Upload a company file</span>
+                  <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-1">PDF or image · up to 500 KB for embedded preview files</span>
+                </label>
+
+                <div className="flex items-center gap-3 text-[10px] uppercase tracking-[0.12em] font-semibold text-slate-400">
+                  <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+                  or add a hosted link
+                  <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+                </div>
+
+                <form onSubmit={handleAddResource} className="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Resource name</label>
+                      <input
+                        type="text"
+                        value={newResLabel}
+                        onChange={(e) => setNewResLabel(e.target.value)}
+                        placeholder="Technical specification sheet"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs outline-none focus:ring-2 focus:ring-[#2563EB]/30"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Resource type</label>
+                      <Select
+                        ariaLabel="New resource type"
+                        value={newResType}
+                        size="sm"
+                        onChange={(val) => setNewResType(val as ResourceLink['type'])}
+                        options={[
+                          { value: 'catalogue', label: 'Product catalogue' },
+                          { value: 'price_list', label: 'Price list' },
+                          { value: 'brochure', label: 'Brochure' },
+                          { value: 'profile', label: 'Company profile' },
+                          { value: 'video', label: 'Video' },
+                          { value: 'booking', label: 'Booking link' },
+                          { value: 'vcard', label: 'Contact card' },
+                        ]}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Public URL</label>
+                    <div className="relative">
+                      <Link2 className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="url"
+                        required
+                        value={newResUrl}
+                        onChange={(e) => setNewResUrl(e.target.value)}
+                        placeholder="https://company.com/resources/catalogue.pdf"
+                        className="w-full pl-8 pr-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-xs outline-none focus:ring-2 focus:ring-[#2563EB]/30"
+                      />
+                    </div>
+                  </div>
+                  <button type="submit" className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8]">
                     <Plus className="w-3.5 h-3.5" />
-                    Add Resource
+                    Add resource link
                   </button>
                 </form>
 
@@ -789,20 +894,27 @@ export function PageDesigner({
                   {draft.resources.map((res) => (
                     <div
                       key={res.id}
-                      className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3"
+                      className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-[#0B1324]/35 flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
                           {res.label}
                         </p>
                         <p className="text-xs text-slate-500">
-                          {res.type.replace('_', ' ')} · {res.clicks} tracked clicks ·{' '}
+                          {res.type.replace('_', ' ')} ·{' '}
                           {res.availability === 'before_and_after'
                             ? 'Available immediately'
                             : 'Delivered after form'}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => commitDraft({ ...draft, resources: draft.resources.map((r) => r.id === res.id ? { ...r, visible: !r.visible } : r) })}
+                          className="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 text-[11px]"
+                        >
+                          {res.visible ? 'Visible' : 'Hidden'}
+                        </button>
                         <button
                           type="button"
                           onClick={() =>
@@ -896,18 +1008,34 @@ export function PageDesigner({
           </div>
         </div>
 
-        {/* Right: Live Interactive Mobile Frame Preview */}
+        {/* Right: Live page preview */}
         <div
-          className={`lg:col-span-5 flex justify-center ${
+          className={`lg:sticky lg:top-[164px] min-w-0 ${
             mobileMode === 'edit' ? 'hidden lg:flex' : 'flex'
           }`}
         >
-          <div className="w-full max-w-[390px] rounded-[36px] border-[10px] border-[#0B1324] dark:border-slate-700 bg-[#0B1324] shadow-xl overflow-hidden">
-            <div className="h-6 bg-[#0B1324] flex items-center justify-center">
-              <div className="w-20 h-1.5 rounded-full bg-slate-700" />
+          <div className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2D] shadow-sm overflow-hidden">
+            <div className="h-12 px-3.5 flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[#0B1324]/55">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-900 dark:text-white">Live visitor preview</p>
+                <p className="text-[10px] text-slate-500 truncate">Changes appear here instantly</p>
+              </div>
+              <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111A2D] p-0.5">
+                <button type="button" onClick={() => setPreviewDevice('desktop')} aria-label="Desktop preview" className={`p-1.5 rounded-md ${previewDevice === 'desktop' ? 'bg-[#2563EB] text-white' : 'text-slate-500'}`}>
+                  <Monitor className="w-3.5 h-3.5" />
+                </button>
+                <button type="button" onClick={() => setPreviewDevice('mobile')} aria-label="Mobile preview" className={`p-1.5 rounded-md ${previewDevice === 'mobile' ? 'bg-[#2563EB] text-white' : 'text-slate-500'}`}>
+                  <Smartphone className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
-            <div className="h-[660px] overflow-y-auto bg-white">
-              <PublicVisitorPage page={previewPublicPage} isPreview />
+            <div className="h-[calc(100vh-228px)] min-h-[560px] overflow-y-auto bg-slate-100 dark:bg-[#070D19] p-3 sm:p-4">
+              <div className={`mx-auto bg-white shadow-lg overflow-hidden transition-all ${previewDevice === 'mobile' ? 'max-w-[390px] rounded-[28px] border-[7px] border-[#0B1324]' : 'w-full rounded-xl border border-slate-200'}`}>
+                {previewDevice === 'mobile' && (
+                  <div className="h-5 bg-[#0B1324] flex items-center justify-center"><div className="w-16 h-1 rounded-full bg-slate-600" /></div>
+                )}
+                <PublicVisitorPage page={previewPublicPage} isPreview />
+              </div>
             </div>
           </div>
         </div>
