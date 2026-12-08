@@ -1,0 +1,412 @@
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
+  Info,
+  X,
+  Zap,
+  Clock,
+  ChevronDown,
+  Check,
+} from 'lucide-react';
+
+export type ToastKind = 'success' | 'error' | 'warning' | 'info';
+
+export interface ToastItem {
+  id: string;
+  title: string;
+  description?: string;
+  kind: ToastKind;
+}
+
+export function ToastStack({
+  toasts,
+  onDismiss,
+}: {
+  toasts: ToastItem[];
+  onDismiss: (id: string) => void;
+}) {
+  if (toasts.length === 0) return null;
+  return (
+    <div
+      className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"
+      aria-live="polite"
+    >
+      {toasts.map((t) => {
+        const icon =
+          t.kind === 'success' ? (
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          ) : t.kind === 'error' ? (
+            <XCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
+          ) : t.kind === 'warning' ? (
+            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+          ) : (
+            <Info className="w-4 h-4 text-[#2563EB] dark:text-[#818CF8] shrink-0" />
+          );
+
+        return (
+          <div
+            key={t.id}
+            className="pointer-events-auto flex items-start gap-3 bg-white dark:bg-[#151E32] border border-slate-200 dark:border-slate-700 rounded-lg p-3.5 shadow-lg"
+          >
+            <div className="mt-0.5">{icon}</div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{t.title}</p>
+              {t.description && (
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t.description}</p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => onDismiss(t.id)}
+              aria-label="Dismiss notification"
+              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Semantic status indicator pairing explicit icon + text label (zero candy pills).
+ */
+export function StatusLabel({
+  tone,
+  label,
+}: {
+  tone: 'success' | 'warning' | 'error' | 'info' | 'automation' | 'neutral';
+  label: string;
+}) {
+  const styles = {
+    success: 'text-emerald-700 dark:text-emerald-400',
+    warning: 'text-amber-700 dark:text-amber-400',
+    error: 'text-red-700 dark:text-red-400',
+    info: 'text-[#2563EB] dark:text-[#93C5FD]',
+    automation: 'text-violet-700 dark:text-violet-400',
+    neutral: 'text-slate-600 dark:text-slate-400',
+  }[tone];
+
+  const Icon =
+    tone === 'success'
+      ? CheckCircle2
+      : tone === 'warning'
+      ? AlertTriangle
+      : tone === 'error'
+      ? XCircle
+      : tone === 'automation'
+      ? Zap
+      : tone === 'info'
+      ? Info
+      : Clock;
+
+  return (
+    <span className={`inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap ${styles}`}>
+      <Icon className="w-3.5 h-3.5 shrink-0" />
+      <span>{label}</span>
+    </span>
+  );
+}
+
+export function EmptyState({
+  icon,
+  title,
+  description,
+  actionLabel,
+  onAction,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <div className="border border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-10 text-center bg-white/60 dark:bg-[#151E32]/60">
+      <div className="w-11 h-11 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center mx-auto mb-4">
+        {icon}
+      </div>
+      <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white mb-1">
+        {title}
+      </h3>
+      <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto mb-5">
+        {description}
+      </p>
+      {actionLabel && onAction && (
+        <button
+          type="button"
+          onClick={onAction}
+          className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1D4ED8] transition-colors"
+        >
+          {actionLabel}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function Modal({
+  open,
+  onClose,
+  title,
+  subtitle,
+  children,
+  maxWidth = 'max-w-lg',
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string;
+  children: React.ReactNode;
+  maxWidth?: string;
+}) {
+  if (!open) return null;
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 md:p-4"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div
+        className={`w-full ${maxWidth} bg-white dark:bg-[#151E32] border border-slate-200 dark:border-slate-800 rounded-t-2xl md:rounded-xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden`}
+      >
+        <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
+              {title}
+            </h3>
+            {subtitle && (
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="p-6 overflow-y-auto">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export interface SelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+export interface SelectProps {
+  value: string;
+  onChange: (value: string) => void;
+  options: SelectOption[];
+  placeholder?: string;
+  ariaLabel?: string;
+  disabled?: boolean;
+  className?: string;
+  size?: 'xs' | 'sm' | 'md';
+  variant?: 'default' | 'dark' | 'light';
+}
+
+export function Select({
+  value,
+  onChange,
+  options,
+  placeholder = 'Select...',
+  ariaLabel,
+  disabled = false,
+  className = '',
+  size = 'md',
+  variant = 'default',
+}: SelectProps) {
+  const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    width: number;
+  }>({ left: 0, width: 180 });
+
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const listboxId = useId();
+
+  const selectedOption = options.find((opt) => opt.value === value);
+
+  const updatePosition = () => {
+    const el = triggerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const estimatedMenuHeight = Math.min(256, options.length * 38 + 12);
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < estimatedMenuHeight && rect.top > estimatedMenuHeight;
+    const minWidth = Math.max(rect.width, 160);
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - minWidth - 8));
+
+    setCoords({
+      top: openUp ? undefined : rect.bottom + 6,
+      bottom: openUp ? window.innerHeight - rect.top + 6 : undefined,
+      left,
+      width: minWidth,
+    });
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    updatePosition();
+
+    const handlePointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        triggerRef.current?.contains(target) ||
+        menuRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setOpen(false);
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+
+    const handleScrollOrResize = () => {
+      updatePosition();
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleScrollOrResize);
+    window.addEventListener('scroll', handleScrollOrResize, true);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleScrollOrResize);
+      window.removeEventListener('scroll', handleScrollOrResize, true);
+    };
+  }, [open, options.length]);
+
+  const sizeClasses =
+    size === 'xs'
+      ? 'min-h-[34px] px-2.5 py-1.5 text-xs rounded-lg'
+      : size === 'sm'
+      ? 'min-h-[38px] px-3 py-2 text-xs rounded-lg'
+      : 'min-h-[42px] px-3.5 py-2.5 text-sm rounded-lg';
+
+  const triggerVariantClasses =
+    variant === 'dark'
+      ? 'border-slate-700 bg-slate-800 text-white hover:border-slate-500'
+      : variant === 'light'
+      ? 'border-slate-300 bg-white text-slate-900 hover:border-slate-400'
+      : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1324] text-slate-900 dark:text-slate-100 hover:border-slate-400 dark:hover:border-slate-600';
+
+  const menuVariantClasses =
+    variant === 'dark'
+      ? 'border-slate-700 bg-[#0F172A] text-slate-100'
+      : variant === 'light'
+      ? 'border-slate-200 bg-white text-slate-900'
+      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#151E32] text-slate-900 dark:text-slate-100';
+
+  return (
+    <div className={`relative ${className}`}>
+      <button
+        ref={triggerRef}
+        type="button"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listboxId}
+        aria-label={ariaLabel}
+        disabled={disabled}
+        onClick={() => {
+          if (!disabled) setOpen((prev) => !prev);
+        }}
+        className={`w-full border flex items-center justify-between gap-2 text-left font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB] disabled:opacity-50 disabled:cursor-not-allowed ${sizeClasses} ${triggerVariantClasses}`}
+      >
+        <span className={`truncate ${!selectedOption ? 'text-slate-400 font-normal' : ''}`}>
+          {selectedOption ? selectedOption.label : placeholder}
+        </span>
+        <ChevronDown
+          className={`w-4 h-4 shrink-0 transition-transform duration-150 ${
+            variant === 'dark' ? 'text-slate-300' : 'text-slate-400'
+          } ${open ? 'rotate-180 text-[#2563EB]' : ''}`}
+        />
+      </button>
+
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={menuRef}
+            id={listboxId}
+            role="listbox"
+            style={{
+              position: 'fixed',
+              top: coords.top,
+              bottom: coords.bottom,
+              left: coords.left,
+              minWidth: coords.width,
+              maxWidth: Math.min(360, window.innerWidth - 16),
+              zIndex: 120,
+            }}
+            className={`rounded-xl border shadow-xl py-1.5 max-h-64 overflow-y-auto ${menuVariantClasses}`}
+          >
+            {options.map((opt) => {
+              const isSelected = opt.value === value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  disabled={opt.disabled}
+                  onClick={() => {
+                    if (opt.disabled) return;
+                    onChange(opt.value);
+                    setOpen(false);
+                    triggerRef.current?.focus();
+                  }}
+                  className={`w-full px-3 py-2 text-left flex items-center justify-between gap-3 text-xs sm:text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                    isSelected
+                      ? variant === 'dark'
+                        ? 'bg-[#2563EB]/25 text-white font-semibold'
+                        : variant === 'light'
+                        ? 'bg-[#2563EB]/10 text-[#2563EB] font-semibold'
+                        : 'bg-[#2563EB]/10 text-[#2563EB] dark:text-[#93C5FD] font-semibold'
+                      : variant === 'dark'
+                      ? 'hover:bg-slate-800 text-slate-200'
+                      : variant === 'light'
+                      ? 'hover:bg-slate-100 text-slate-800'
+                      : 'hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  <span className="truncate">{opt.label}</span>
+                  {isSelected && <Check className="w-3.5 h-3.5 shrink-0 text-[#2563EB]" />}
+                </button>
+              );
+            })}
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+}
+
+export function scrollPageToTop() {
+  if (typeof window === 'undefined') return;
+  window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+}
+

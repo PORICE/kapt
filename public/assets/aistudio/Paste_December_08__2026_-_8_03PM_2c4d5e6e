@@ -1,0 +1,1367 @@
+# ExpoLead Product Requirements Document
+
+## 1. Product definition
+
+ExpoLead is an exhibition lead-capture and automated follow-up platform.
+
+It helps exhibitors:
+
+- Create branded mobile visitor pages.
+- Generate trackable QR campaigns.
+- Capture visitor information and consent.
+- Automatically deliver requested material through WhatsApp or email.
+- Assign and qualify leads.
+- Monitor campaign performance.
+- Measure exhibition return on investment.
+- Coordinate sales teams during and after events.
+
+The product should replace paper forms, spreadsheets, generic QR codes, manual WhatsApp messages, and disconnected follow-up processes.
+
+## 2. Product vision
+
+Every conversation at an exhibition stand should become a measurable sales opportunity.
+
+ExpoLead should make capturing and following up with a visitor take less than one minute while giving exhibitors a complete view of what happened before, during, and after the event.
+
+## 3. Primary product promise
+
+Scan. Capture. Deliver. Follow up. Measure.
+
+A visitor scans a QR code, provides their details, selects what they need, and receives the requested resource immediately. The exhibitor receives a qualified, traceable lead.
+
+## 4. Target customers
+
+### Primary customers
+
+- Exhibition exhibitors
+- Conference sponsors
+- Trade-show vendors
+- Sales and marketing teams
+- Event agencies
+- Property developers
+- Automotive companies
+- Financial institutions
+- Universities
+- Tourism companies
+- B2B service providers
+
+### Secondary customers
+
+- Event organizers
+- Conference venues
+- Marketing agencies
+- Lead-generation agencies
+- Companies running retail activations and roadshows
+
+## 5. User roles
+
+### Workspace owner
+
+- Controls billing and subscription.
+- Manages the workspace.
+- Invites team members.
+- Controls security and integrations.
+- Has access to every event and report.
+
+### Administrator
+
+- Creates events and campaigns.
+- Manages visitor pages.
+- Configures integrations.
+- Manages team members.
+- Can export data.
+
+### Sales manager
+
+- Views and assigns leads.
+- Qualifies leads.
+- Tracks team performance.
+- Exports reports.
+- Cannot manage billing.
+
+### Sales representative
+
+- Views assigned leads.
+- Adds notes.
+- Updates lead stages.
+- Creates follow-up tasks.
+- Cannot change workspace settings.
+
+### Event staff member
+
+- Captures leads manually.
+- Views event-day information.
+- Has limited access to customer data.
+
+### Viewer
+
+- Can view dashboards and reports.
+- Cannot edit data or settings.
+
+## 6. Product structure
+
+The primary navigation should contain:
+
+- Overview
+- Leads
+- Campaigns
+- Page Designer
+- Reports
+- Automations
+- Settings
+
+Secondary features should be accessible through contextual menus instead of overcrowding the primary navigation.
+
+## 7. Authentication and onboarding
+
+### Account creation
+
+Users should be able to:
+
+- Register using email and password.
+- Sign in with Google or Microsoft.
+- Verify their email address.
+- Reset their password.
+- Enable two-factor authentication.
+- Accept workspace invitations.
+
+### First-time onboarding
+
+The onboarding flow should ask:
+
+1. Company name
+2. Company logo
+3. Industry
+4. Primary contact
+5. Company website
+6. Expected number of events
+7. Team size
+8. Primary follow-up channel
+9. Brand colours
+10. First event information
+
+At the end of onboarding, ExpoLead should automatically create:
+
+- A workspace
+- A sample event
+- A starter visitor page
+- A default QR campaign
+- A test lead
+- A guided checklist
+
+### Onboarding checklist
+
+- Complete company profile
+- Create first event
+- Customize visitor page
+- Connect WhatsApp
+- Invite team
+- Download first QR code
+- Submit a test lead
+- Publish campaign
+
+## 8. Overview dashboard
+
+The dashboard should answer four questions immediately:
+
+- How many people scanned?
+- How many became leads?
+- What did they request?
+- Has the team followed up?
+
+### Dashboard metrics
+
+- Total QR scans
+- Unique visitors
+- Leads captured
+- Conversion rate
+- Qualified leads
+- Resources delivered
+- WhatsApp delivery rate
+- Average response time
+- Leads awaiting follow-up
+- Campaigns currently active
+
+### Dashboard sections
+
+#### Event status
+
+- Current event
+- Event dates
+- Booth number
+- Days remaining
+- Live or inactive status
+- Quick event switcher
+
+#### Recent leads
+
+Show:
+
+- Visitor name
+- Company
+- Position
+- Interest
+- Campaign source
+- Assigned salesperson
+- Lead stage
+- Follow-up status
+- Capture time
+
+#### Campaign performance
+
+Show:
+
+- Best-performing QR campaign
+- Scans by placement
+- Conversion by campaign
+- Most requested resource
+- Underperforming campaigns
+
+#### Action centre
+
+Display actionable tasks:
+
+- Leads needing assignment
+- Failed message deliveries
+- Leads without follow-up
+- Expiring events
+- Incomplete WhatsApp configuration
+- Team invitations awaiting acceptance
+
+## 9. Lead management
+
+### Lead list
+
+Users should be able to:
+
+- Search by name, company, phone number, or interest.
+- Filter by event.
+- Filter by campaign.
+- Filter by lead stage.
+- Filter by salesperson.
+- Filter by interest.
+- Filter by capture date.
+- Filter by delivery status.
+- Save custom filters.
+- Sort by newest, oldest, hottest, or uncontacted.
+- Select multiple leads.
+- Perform bulk actions.
+- Export selected leads.
+
+### Lead stages
+
+Default stages:
+
+- New
+- Assigned
+- Contacted
+- Qualified
+- Proposal sent
+- Won
+- Lost
+- Disqualified
+
+Workspaces should be able to customize the pipeline.
+
+### Lead profile
+
+Each lead should have a dedicated profile containing:
+
+- Full name
+- Company
+- Position
+- Email address
+- WhatsApp number
+- Interests
+- Requested resources
+- Source campaign
+- Event
+- Capture time
+- Consent record
+- Assigned salesperson
+- Lead score
+- Current stage
+- Notes
+- Tasks
+- Conversation history
+- Delivery history
+- Activity timeline
+
+### Lead actions
+
+- Assign to team member
+- Change stage
+- Add note
+- Schedule follow-up
+- Send WhatsApp message
+- Send email
+- Call
+- Add tags
+- Mark as duplicate
+- Merge duplicate leads
+- Export lead
+- Delete or anonymize lead
+
+## 10. Lead scoring
+
+ExpoLead should calculate an initial lead score using:
+
+- Visitor position
+- Company
+- Selected interests
+- Number of requested resources
+- Campaign source
+- Answers to qualifying questions
+- Repeat page visits
+- Resource downloads
+- Message engagement
+- Salesperson assessment
+
+Score categories:
+
+- Hot
+- Warm
+- Cold
+- Unqualified
+
+The scoring rules should be configurable.
+
+## 11. Events
+
+Users should be able to create multiple events.
+
+Each event should contain:
+
+- Event name
+- Venue
+- Country
+- Time zone
+- Start and end dates
+- Booth number
+- Event description
+- Event team
+- Campaigns
+- Visitor pages
+- Resources
+- Leads
+- Goals
+- Reports
+
+### Event duplication
+
+Users should be able to duplicate a previous event, including:
+
+- Page design
+- Forms
+- Resources
+- Automation rules
+- Team assignments
+- QR campaign structure
+
+## 12. QR campaigns
+
+### Campaign creation
+
+Each campaign should have:
+
+- Campaign name
+- Event
+- Placement
+- Destination page
+- Offer
+- Internal description
+- Active or paused status
+- Start and expiry dates
+- Tracking parameters
+
+### Common placements
+
+- Booth entrance
+- Reception desk
+- Product display
+- Staff badge
+- Brochure
+- Business card
+- Presentation screen
+- Event banner
+- Social media
+- Email signature
+- Printed advertisement
+
+### QR features
+
+- Download PNG
+- Download SVG
+- Download print-ready PDF
+- Copy destination link
+- Customize QR colours
+- Add company logo
+- Add border and campaign label
+- Select error-correction level
+- Generate different print sizes
+- Test QR before publishing
+- Set expiry date
+- Pause campaign
+- Redirect campaign without reprinting the QR code
+
+### Campaign analytics
+
+- Total scans
+- Unique scans
+- Repeat scans
+- Form starts
+- Form completions
+- Conversion rate
+- Leads generated
+- Resources requested
+- Device type
+- Scan time
+- Approximate country or region
+- Campaign performance comparison
+
+## 13. Visitor page designer
+
+The designer should feel similar to a simplified website builder or Linktree editor.
+
+### Designer structure
+
+The desktop designer should have:
+
+- Editing controls on the left
+- Live mobile preview on the right
+- Publish controls at the top
+- Undo and redo
+- Saved and unsaved status
+- Preview in new window
+- Version history
+
+### Editing sections
+
+- Templates
+- Branding
+- Content
+- Form
+- Resources
+- Social links
+- Thank-you page
+- SEO and sharing
+- Advanced settings
+
+### Branding controls
+
+- Upload company logo
+- Set primary colour
+- Set accent colour
+- Set page background
+- Set card background
+- Set text colour
+- Choose heading font
+- Choose interface font
+- Adjust button style
+- Adjust card roundness
+- Adjust page spacing
+- Add background image
+- Add background video on supported plans
+- Add custom CSS on enterprise plans
+
+### Templates
+
+Free templates:
+
+- Signal
+- Studio
+- Pulse
+
+Premium templates:
+
+- Monogram
+- Horizon
+- Catalogue
+- Product launch
+- Corporate
+- Luxury
+- Minimal
+- Technology
+- Property
+- Automotive
+
+Premium templates should be visibly locked and explain the required plan.
+
+### Content controls
+
+- Company name
+- Event name
+- Booth number
+- Offer label
+- Headline
+- Description
+- Form heading
+- Button text
+- Footer text
+- Privacy notice
+- Thank-you message
+
+### Form builder
+
+Supported field types:
+
+- Short text
+- Long text
+- Email
+- Phone number
+- Dropdown
+- Multiple choice
+- Checkboxes
+- Yes or no
+- Number
+- Date
+- Company
+- Job title
+- Country
+- Consent
+- Hidden campaign field
+
+Users should be able to:
+
+- Add fields
+- Remove fields
+- Reorder fields
+- Mark fields as required
+- Add descriptions
+- Add placeholders
+- Create conditional questions
+- Create qualifying questions
+- Limit form length
+- Save reusable form templates
+
+### Resources and links
+
+Users should be able to add:
+
+- Product catalogue
+- Company profile
+- Price list
+- Brochure
+- Video
+- Booking link
+- Website
+- Product page
+- Contact card
+- Social media
+- Location
+- Custom link
+
+Each resource should support:
+
+- Label
+- Icon
+- URL or uploaded file
+- Visibility status
+- Click tracking
+- Availability before or after submission
+
+### Publishing
+
+The designer should show:
+
+- Draft status
+- Published status
+- Last published time
+- Published by
+- Unsaved changes
+- Version history
+- Restore version
+- Scheduled publishing
+
+## 14. Visitor experience
+
+The visitor page should prioritize speed and trust.
+
+### Visitor flow
+
+1. Scan QR code
+2. See exhibitor identity and offer
+3. Understand what will be received
+4. Enter minimal information
+5. Provide consent
+6. Submit
+7. Receive confirmation
+8. Open requested resource
+9. Receive WhatsApp or email delivery
+
+### Visitor-page requirements
+
+- Load quickly on mobile data.
+- Work well on older phones.
+- Require no account.
+- Use large touch targets.
+- Avoid unnecessary navigation.
+- Keep forms short.
+- Show clear consent language.
+- Display progress for multi-step forms.
+- Preserve submitted information if the connection fails.
+- Prevent accidental duplicate submissions.
+- Support multiple languages.
+- Meet accessibility standards.
+
+### Thank-you page
+
+The thank-you screen should contain:
+
+- Confirmation message
+- Masked delivery number
+- Delivery status
+- Reference number
+- Resource access
+- Contact exhibitor button
+- Book a meeting button
+- Add contact button
+- Additional related resources
+
+## 15. WhatsApp integration
+
+### Configuration
+
+- Connect a Meta WhatsApp Business account.
+- Select sender number.
+- View verification status.
+- Select approved message templates.
+- Configure fallback delivery.
+- Send test messages.
+- Monitor delivery health.
+
+### Message automation
+
+Messages can include:
+
+- Visitor name
+- Company name
+- Event
+- Booth
+- Requested resource
+- Salesperson name
+- Booking link
+- Reference code
+
+### Delivery states
+
+- Queued
+- Sent
+- Delivered
+- Read
+- Failed
+- Retrying
+- Fallback sent
+
+### Failure handling
+
+If WhatsApp delivery fails:
+
+- Retry automatically.
+- Notify administrators.
+- Send the resource by email if available.
+- Create a manual follow-up task.
+- Show failure reason.
+- Allow manual resend.
+
+## 16. Email delivery
+
+The platform should support email as:
+
+- A primary delivery method
+- A WhatsApp fallback
+- A follow-up channel
+- A daily report channel
+
+Email features:
+
+- Branded email templates
+- Resource attachments or links
+- Delivery tracking
+- Open tracking where legally permitted
+- Link-click tracking
+- Unsubscribe handling
+- Test email
+- Custom sender domain on premium plans
+
+## 17. Automations
+
+Users should be able to create rules such as:
+
+- When a lead is captured, assign it to a salesperson.
+- When interest is “Request a quotation,” mark the lead as hot.
+- When delivery fails, notify an administrator.
+- When a lead is not contacted within two hours, alert the sales manager.
+- When a lead is qualified, create a CRM opportunity.
+- When an event ends, send a performance report.
+- When a visitor requests a meeting, create a calendar task.
+
+Automation builder components:
+
+- Trigger
+- Conditions
+- Actions
+- Delay
+- Working hours
+- Test mode
+- Activity history
+- Failure log
+
+## 18. Notifications
+
+Users should control notifications for:
+
+- New lead captured
+- Hot lead captured
+- Lead assigned
+- Failed delivery
+- Lead not contacted
+- Event starting soon
+- Campaign paused
+- Integration disconnected
+- Daily summary
+- Weekly performance report
+
+Notification channels:
+
+- In-app
+- Email
+- WhatsApp
+- Browser push
+- Slack or Microsoft Teams on supported plans
+
+## 19. Reports and analytics
+
+### Report types
+
+- Event performance
+- Campaign performance
+- Lead funnel
+- Interest breakdown
+- Salesperson performance
+- Resource engagement
+- Delivery performance
+- Response-time report
+- Conversion report
+- Return-on-investment report
+
+### Lead funnel
+
+- QR scans
+- Page visits
+- Form starts
+- Forms completed
+- Leads contacted
+- Leads qualified
+- Proposals sent
+- Deals won
+
+### Comparison reports
+
+Users should compare:
+
+- Campaign against campaign
+- Event against event
+- Salesperson against salesperson
+- Current event against previous event
+- Placement against placement
+
+### Exports
+
+- CSV
+- Excel
+- PDF
+- Scheduled email report
+- CRM synchronization
+
+## 20. Team management
+
+### Team features
+
+- Invite members
+- Remove members
+- Suspend access
+- Change roles
+- Assign users to events
+- Assign leads
+- View invitation status
+- Resend invitations
+- Track last activity
+
+### Permissions
+
+Permissions should be granular:
+
+- View leads
+- Edit leads
+- Export leads
+- Delete leads
+- Manage campaigns
+- Edit visitor pages
+- View reports
+- Manage integrations
+- Manage team
+- Manage billing
+
+## 21. Integrations
+
+Priority integrations:
+
+- Meta WhatsApp Business
+- HubSpot
+- Salesforce
+- Zoho CRM
+- Pipedrive
+- Google Sheets
+- Microsoft Excel
+- Google Calendar
+- Outlook Calendar
+- Slack
+- Microsoft Teams
+- Zapier
+- Make
+- Webhooks
+- REST API
+
+Integration management should include:
+
+- Connection status
+- Last successful synchronization
+- Error history
+- Reconnect
+- Disconnect
+- Field mapping
+- Test synchronization
+- Sync direction
+- Duplicate handling
+
+## 22. Workspace settings
+
+Settings sections:
+
+- Business profile
+- Branding
+- Notifications
+- Visitor page
+- WhatsApp
+- Email
+- Team members
+- Roles and permissions
+- Integrations
+- Data retention
+- Privacy
+- Security
+- Billing
+- API access
+- Audit log
+
+## 23. Billing and subscriptions
+
+### Free plan
+
+- One active event
+- Limited leads
+- Free templates
+- Basic QR campaigns
+- ExpoLead branding
+- Basic reports
+
+### Pro plan
+
+- Multiple events
+- Higher lead limits
+- Premium templates
+- Custom branding
+- WhatsApp integration
+- Advanced reports
+- Data exports
+- Automations
+
+### Business plan
+
+- Multiple team members
+- CRM integrations
+- Advanced permissions
+- Custom domains
+- Scheduled reports
+- Priority support
+- API access
+
+### Enterprise plan
+
+- Unlimited events
+- Custom contracts
+- Single sign-on
+- Advanced audit logs
+- Data residency options
+- Dedicated support
+- Custom integrations
+- Service-level agreement
+- White-label option
+
+Billing features:
+
+- Monthly and annual billing
+- Plan upgrades
+- Usage tracking
+- Invoice history
+- Payment methods
+- Tax information
+- Cancellation
+- Renewal reminders
+
+## 24. Global UI design system
+
+### Visual direction
+
+The interface should feel:
+
+- Premium
+- Focused
+- Modern
+- Calm
+- Trustworthy
+- Suitable for business users
+- Fast during live events
+
+### Colour system
+
+Primary workspace palette:
+
+- Graphite
+- Midnight navy
+- Cobalt blue
+- Periwinkle
+- Neutral white and grey
+
+Green should only be used sparingly for semantic success states.
+
+Other semantic colours:
+
+- Blue for information
+- Amber for warnings
+- Red for errors
+- Violet for automation
+- Green only for successful completion
+
+### Typography
+
+- Serif display font for major page headings.
+- Neutral sans-serif font for navigation, forms, tables, and controls.
+- Minimum 16-pixel body text.
+- Minimum 14-pixel operational labels.
+- Clear contrast between headings, body copy, and metadata.
+
+### Iconography
+
+- Use one consistent icon system.
+- Never use emojis as interface icons.
+- Keep stroke weight consistent.
+- Pair unfamiliar icons with labels.
+- Use icons only where they improve recognition.
+
+### Spacing
+
+Use a consistent spacing scale:
+
+- 4 pixels
+- 8 pixels
+- 12 pixels
+- 16 pixels
+- 24 pixels
+- 32 pixels
+- 48 pixels
+- 64 pixels
+
+### Component system
+
+Required reusable components:
+
+- Buttons
+- Icon buttons
+- Inputs
+- Text areas
+- Select menus
+- Checkboxes
+- Radio buttons
+- Switches
+- Tabs
+- Cards
+- Data tables
+- Empty states
+- Loading states
+- Toasts
+- Alerts
+- Dialogs
+- Drawers
+- Tooltips
+- Badges
+- Avatars
+- Pagination
+- Date picker
+- Command search
+- File uploader
+- QR preview
+- Mobile preview
+- Charts
+
+## 25. Desktop experience
+
+### Navigation
+
+Desktop should use:
+
+- Floating top navigation
+- Brand on the left
+- Main sections on the right
+- Theme control
+- Workspace or event switcher
+- Contextual page actions
+
+### Page layout
+
+- Maximum content width around 1,300 pixels.
+- Strong page header or hero area.
+- Clear separation between summary and work areas.
+- Two-column layouts only when both columns are valuable.
+- Sticky page controls where useful.
+- Tables should use available horizontal space.
+- Designer should keep the mobile preview visible.
+
+### Desktop interactions
+
+- Keyboard shortcuts
+- Hover states
+- Tooltips
+- Drag-and-drop ordering
+- Bulk selection
+- Context menus
+- Download and export controls
+- Command search
+
+## 26. Mobile workspace experience
+
+The internal dashboard should not simply shrink the desktop design.
+
+### Mobile navigation
+
+Use a bottom navigation bar with:
+
+- Overview
+- Leads
+- Campaigns
+- Reports
+- More
+
+Designer and advanced settings can live under More.
+
+### Mobile dashboard
+
+- One-column layout
+- Swipeable metric cards
+- Compact event header
+- Prominent capture-lead button
+- Recent leads shown as cards
+- Filters opened in a bottom sheet
+- Tables converted to cards
+- Sticky primary action
+
+### Mobile lead management
+
+- Tap-to-call
+- Tap-to-message
+- Quick stage update
+- Quick assignment
+- Voice-note option
+- Add note
+- Schedule follow-up
+- Offline capture support
+
+### Mobile campaign management
+
+- Campaign cards
+- Full-screen QR preview
+- Share QR image
+- Download QR image
+- Copy campaign link
+- Pause or activate campaign
+
+### Mobile designer
+
+- Editing controls and preview should not appear side by side.
+- Use separate Edit and Preview modes.
+- Keep publish controls sticky.
+- Use bottom sheets for colours, fonts, and templates.
+- Preserve changes automatically.
+
+## 27. Mobile visitor experience
+
+The public visitor page is mobile-first.
+
+Requirements:
+
+- First meaningful content within one second where possible.
+- Minimum 44-pixel touch targets.
+- No horizontal scrolling.
+- Short forms.
+- Numeric phone keyboard.
+- Automatic country-code detection.
+- Clear validation messages.
+- Sticky submission button where appropriate.
+- Resume after temporary connection loss.
+- Accessible colour contrast.
+- Support for screen readers.
+- Support for browser text resizing.
+
+## 28. Loading, empty, error, and success states
+
+Every screen must define:
+
+### Loading state
+
+- Skeleton layout
+- No unexpected page movement
+- Clear message for long-running operations
+
+### Empty state
+
+- Explain why the page is empty
+- Explain what the user should do next
+- Provide one primary action
+
+### Error state
+
+- Explain what failed
+- Preserve user-entered information
+- Offer retry
+- Provide support reference for serious failures
+
+### Success state
+
+- Confirm what happened
+- Explain what happens next
+- Offer the next logical action
+
+## 29. Accessibility
+
+The system should meet WCAG 2.2 AA requirements.
+
+Requirements:
+
+- Keyboard navigation
+- Visible focus states
+- Screen-reader labels
+- Proper heading hierarchy
+- Colour contrast
+- Reduced-motion support
+- Error descriptions
+- Form instructions
+- Accessible charts
+- Text alternatives
+- Large touch targets
+
+## 30. Security and compliance
+
+### Security requirements
+
+- Encryption in transit
+- Encryption at rest
+- Secure password hashing
+- Role-based access control
+- Two-factor authentication
+- Session management
+- Rate limiting
+- Audit logging
+- Secure file uploads
+- Signed resource URLs
+- Input validation
+- Protection against common web attacks
+- Automated backups
+
+### Privacy requirements
+
+- Explicit visitor consent
+- Consent version stored with every lead
+- Data-retention controls
+- Lead deletion
+- Lead anonymization
+- Data export
+- Privacy policy
+- Cookie controls where required
+- GDPR-compatible workflows
+- Kenya Data Protection Act considerations
+
+### Audit log
+
+Record:
+
+- Sign-ins
+- Exports
+- Lead deletion
+- Permission changes
+- Campaign publishing
+- Integration changes
+- Billing changes
+- Data-retention changes
+
+## 31. Reliability requirements
+
+- QR destinations must remain available during events.
+- Lead submissions should be idempotent.
+- Failed submissions should retry safely.
+- Duplicate submissions should be detected.
+- WhatsApp failures should not lose leads.
+- Campaign links should remain stable.
+- Data should be backed up.
+- Monitoring and alerts should cover critical workflows.
+- The system should degrade gracefully when integrations fail.
+
+## 32. Performance requirements
+
+- Visitor page should load rapidly on mobile.
+- Dashboard interactions should feel immediate.
+- Lists should support pagination.
+- Large reports should load progressively.
+- Images should be optimized.
+- QR codes should render instantly.
+- Forms should provide immediate validation.
+- Expensive reports should run asynchronously.
+
+## 33. Offline and poor-connection behavior
+
+Event venues often have unreliable connectivity.
+
+The system should:
+
+- Cache essential event information.
+- Allow staff to capture leads offline.
+- Queue submissions locally.
+- Synchronize automatically when connectivity returns.
+- Clearly show unsynchronized records.
+- Prevent duplicate synchronization.
+- Preserve timestamps from the original capture.
+
+## 34. Administrative platform
+
+ExpoLead staff should have an internal administration system for:
+
+- Customer accounts
+- Workspaces
+- Subscription plans
+- Usage
+- Events
+- Support cases
+- Failed deliveries
+- Integration health
+- Suspended accounts
+- Billing issues
+- Feature flags
+- System announcements
+- Audit investigation
+
+Administrative access must be strictly controlled and audited.
+
+## 35. Success metrics
+
+Primary metrics:
+
+- Visitor-page conversion rate
+- Leads captured per event
+- Percentage of resources successfully delivered
+- Time from capture to first follow-up
+- Percentage of leads qualified
+- Active events per customer
+- Customer retention
+- Paid conversion
+- Monthly recurring revenue
+
+Secondary metrics:
+
+- QR scans per campaign
+- Form abandonment rate
+- Resource click rate
+- Team invitation acceptance
+- CRM synchronization success
+- Automation execution success
+- Support tickets per workspace
+
+## 36. Minimum viable product
+
+The first production-ready version should include:
+
+- Authentication
+- Workspace onboarding
+- Overview dashboard
+- Events
+- Lead capture
+- Lead list
+- Lead profiles
+- QR campaigns
+- Visitor page designer
+- Resource links
+- Consent records
+- WhatsApp test delivery
+- Notifications
+- Reports
+- Team members
+- Roles
+- CSV export
+- Responsive desktop and mobile interfaces
+- Security and audit foundations
+
+## 37. Second release
+
+- Production WhatsApp integration
+- Email delivery
+- Custom form builder
+- Lead assignment
+- Automations
+- Premium templates
+- CRM integrations
+- Scheduled reports
+- Custom domains
+- Billing and subscriptions
+
+## 38. Third release
+
+- AI lead scoring
+- AI follow-up suggestions
+- AI-generated event summaries
+- Conversation assistant
+- Offline event mode
+- White-labeling
+- Organizer dashboards
+- Multi-workspace agencies
+- Enterprise single sign-on
+- Public API
+- Advanced attribution and ROI reporting
+
+## 39. AI capabilities
+
+AI should assist users without taking control away from them.
+
+Potential AI features:
+
+- Suggest visitor-page copy.
+- Create form questions.
+- Summarize lead notes.
+- Score lead quality.
+- Recommend the next sales action.
+- Draft WhatsApp messages.
+- Draft follow-up emails.
+- Detect duplicate leads.
+- Categorize visitor interests.
+- Produce event summaries.
+- Identify underperforming campaigns.
+- Recommend campaign placement.
+- Answer natural-language analytics questions.
+
+AI-generated external messages should require approval unless the workspace explicitly enables trusted automation.
+
+## 40. Final product standard
+
+ExpoLead should feel reliable enough to use during a major live exhibition, simple enough for a temporary staff member to understand in minutes, and powerful enough for a sales manager to measure the commercial impact of an event.
+
+The product should never feel like a generic form builder.
+
+It should feel like a specialized exhibition sales operating system.

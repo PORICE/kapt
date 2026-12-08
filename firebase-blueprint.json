@@ -1,0 +1,285 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account and active workspace pointer",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "defaultWorkspaceId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Exhibitor company workspace configuration, branding, scoring, and integrations",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "industry": { "type": "string", "maxLength": 80 },
+        "website": { "type": "string", "maxLength": 200 },
+        "primaryContact": { "type": "string", "maxLength": 120 },
+        "primaryChannel": { "type": "string", "enum": ["whatsapp", "email", "both"] },
+        "plan": { "type": "string", "enum": ["free", "pro", "business", "enterprise"] },
+        "primaryColor": { "type": "string", "maxLength": 20 },
+        "accentColor": { "type": "string", "maxLength": 20 },
+        "whatsappConnected": { "type": "boolean" },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "retentionDays": { "type": "integer" },
+        "checklistCompleted": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "plan", "createdAt", "updatedAt"]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Team member or pending invitation within a workspace",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "workspaceId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "admin", "sales_manager", "sales_rep", "event_staff", "viewer"] },
+        "status": { "type": "string", "enum": ["active", "invited", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "workspaceId", "email", "name", "role", "status", "createdAt", "updatedAt"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "Exhibition or trade show event",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "workspaceId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "venue": { "type": "string", "maxLength": 140 },
+        "country": { "type": "string", "maxLength": 80 },
+        "timezone": { "type": "string", "maxLength": 60 },
+        "startDate": { "type": "string", "maxLength": 30 },
+        "endDate": { "type": "string", "maxLength": 30 },
+        "boothNumber": { "type": "string", "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["live", "upcoming", "completed", "inactive"] },
+        "leadGoal": { "type": "integer" },
+        "boothCost": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "workspaceId", "name", "status", "createdAt", "updatedAt"]
+    },
+    "Campaign": {
+      "title": "Campaign",
+      "description": "Trackable QR campaign linked to an event and visitor page",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "workspaceId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "eventId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "pageId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "slug": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "placement": { "type": "string", "maxLength": 60 },
+        "offer": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["active", "paused", "expired"] },
+        "qrColor": { "type": "string", "maxLength": 20 },
+        "qrBgColor": { "type": "string", "maxLength": 20 },
+        "errorLevel": { "type": "string", "enum": ["L", "M", "Q", "H"] },
+        "scans": { "type": "integer" },
+        "uniqueScans": { "type": "integer" },
+        "leadsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "workspaceId", "eventId", "slug", "name", "placement", "status", "createdAt", "updatedAt"]
+    },
+    "VisitorPage": {
+      "title": "VisitorPage",
+      "description": "Mobile visitor page configuration and versioned design",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "workspaceId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "eventId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "templateId": { "type": "string", "maxLength": 50 },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "branding": { "type": "object" },
+        "content": { "type": "object" },
+        "fields": { "type": "array" },
+        "resources": { "type": "array" },
+        "thankYou": { "type": "object" },
+        "version": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "workspaceId", "eventId", "templateId", "status", "createdAt", "updatedAt"]
+    },
+    "PublicPage": {
+      "title": "PublicPage",
+      "description": "Published public projection of a visitor page indexed by campaign slug (zero PII)",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "workspaceId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "eventId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "campaignId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "campaignName": { "type": "string", "maxLength": 120 },
+        "eventName": { "type": "string", "maxLength": 140 },
+        "boothNumber": { "type": "string", "maxLength": 40 },
+        "companyName": { "type": "string", "maxLength": 120 },
+        "templateId": { "type": "string", "maxLength": 50 },
+        "status": { "type": "string", "enum": ["active", "paused"] },
+        "branding": { "type": "object" },
+        "content": { "type": "object" },
+        "fields": { "type": "array" },
+        "resources": { "type": "array" },
+        "thankYou": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "workspaceId", "eventId", "campaignId", "companyName", "status", "updatedAt"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Captured exhibition visitor lead with consent, scoring, and delivery tracking",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "workspaceId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "eventId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "campaignId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "company": { "type": "string", "maxLength": 120 },
+        "position": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "interests": { "type": "array" },
+        "requestedResources": { "type": "array" },
+        "consentGiven": { "type": "boolean" },
+        "consentVersion": { "type": "string", "maxLength": 40 },
+        "score": { "type": "integer" },
+        "scoreCategory": { "type": "string", "enum": ["hot", "warm", "cold", "unqualified"] },
+        "scoreBreakdown": { "type": "array" },
+        "interactionDurationSeconds": { "type": "integer" },
+        "stage": { "type": "string", "enum": ["new", "assigned", "contacted", "qualified", "proposal_sent", "won", "lost", "disqualified"] },
+        "assignedTo": { "type": "string", "maxLength": 120 },
+        "deliveryStatus": { "type": "string", "enum": ["queued", "sent", "delivered", "read", "failed", "retrying", "fallback_sent"] },
+        "deliveryChannel": { "type": "string", "enum": ["whatsapp", "email"] },
+        "referenceCode": { "type": "string", "maxLength": 30 },
+        "notes": { "type": "array" },
+        "tasks": { "type": "array" },
+        "anonymized": { "type": "boolean" },
+        "idempotencyKey": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "workspaceId", "eventId", "campaignId", "fullName", "consentGiven", "score", "scoreCategory", "stage", "deliveryStatus", "referenceCode", "createdAt", "updatedAt"]
+    },
+    "ScanEvent": {
+      "title": "ScanEvent",
+      "description": "Public QR scan telemetry event recorded when a visitor opens a campaign link",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "workspaceId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "campaignId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "eventId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "deviceType": { "type": "string", "enum": ["mobile", "tablet", "desktop"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "workspaceId", "campaignId", "eventId", "deviceType", "createdAt"]
+    },
+    "AutomationRule": {
+      "title": "AutomationRule",
+      "description": "If-this-then-that exhibition follow-up rule",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "workspaceId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "trigger": { "type": "string", "maxLength": 80 },
+        "condition": { "type": "string", "maxLength": 160 },
+        "action": { "type": "string", "maxLength": 160 },
+        "delayMinutes": { "type": "integer" },
+        "enabled": { "type": "boolean" },
+        "runsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "workspaceId", "name", "trigger", "action", "enabled", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable security and compliance audit trail entry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "workspaceId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "action": { "type": "string", "maxLength": 100 },
+        "target": { "type": "string", "maxLength": 140 },
+        "details": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "workspaceId", "actorUid", "action", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile"
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Exhibitor workspace root document"
+    },
+    "/workspaces/{workspaceId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/WorkspaceMember" },
+      "description": "Team members and invitations"
+    },
+    "/workspaces/{workspaceId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/Event" },
+      "description": "Exhibition events belonging to the workspace"
+    },
+    "/workspaces/{workspaceId}/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "Trackable QR campaigns"
+    },
+    "/workspaces/{workspaceId}/pages/{pageId}": {
+      "schema": { "$ref": "#/entities/VisitorPage" },
+      "description": "Mobile visitor page designs"
+    },
+    "/workspaces/{workspaceId}/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Captured leads and follow-up state"
+    },
+    "/workspaces/{workspaceId}/scanEvents/{scanId}": {
+      "schema": { "$ref": "#/entities/ScanEvent" },
+      "description": "Public QR scan telemetry records"
+    },
+    "/workspaces/{workspaceId}/automations/{ruleId}": {
+      "schema": { "$ref": "#/entities/AutomationRule" },
+      "description": "Automated follow-up rules"
+    },
+    "/workspaces/{workspaceId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Workspace compliance audit trail"
+    },
+    "/publicPages/{slug}": {
+      "schema": { "$ref": "#/entities/PublicPage" },
+      "description": "Publicly readable visitor page projection without PII"
+    }
+  }
+}

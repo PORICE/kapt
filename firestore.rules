@@ -1,0 +1,565 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection health check endpoint
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isWorkspaceOwner(workspaceId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+        get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid;
+    }
+
+    function isWorkspaceMember(workspaceId) {
+      return isVerifiedUser() && (
+        isWorkspaceOwner(workspaceId) ||
+        exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid))
+      );
+    }
+
+    function isWorkspaceAdmin(workspaceId) {
+      return isVerifiedUser() && (
+        isWorkspaceOwner(workspaceId) ||
+        (
+          exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.role in ['owner', 'admin']
+        )
+      );
+    }
+
+    function isWorkspaceEditor(workspaceId) {
+      return isVerifiedUser() && (
+        isWorkspaceOwner(workspaceId) ||
+        (
+          exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.role in ['owner', 'admin', 'sales_manager', 'sales_rep', 'event_staff']
+        )
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringArray(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // Entity Validators
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'defaultWorkspaceId', 'createdAt', 'updatedAt']) &&
+        data.uid == userId &&
+        isValidString(data.email, 3, 200) &&
+        isValidString(data.displayName, 1, 120) &&
+        (!('photoURL' in data) || isValidString(data.photoURL, 0, 500)) &&
+        (!('defaultWorkspaceId' in data) || isValidString(data.defaultWorkspaceId, 0, 128)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspace(data, workspaceId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'plan', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'industry', 'website', 'primaryContact',
+          'expectedEvents', 'teamSize', 'primaryChannel', 'plan', 'primaryColor',
+          'accentColor', 'whatsappConnected', 'whatsappNumber', 'whatsappTemplate', 'emailSender',
+          'retentionDays', 'checklistCompleted', 'scoringRules', 'pipelineStages',
+          'integrations', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == workspaceId &&
+        isValidId(data.id) &&
+        isValidString(data.ownerId, 1, 128) &&
+        isValidString(data.name, 1, 120) &&
+        data.plan in ['free', 'pro', 'business', 'enterprise'] &&
+        (!('industry' in data) || isValidString(data.industry, 0, 80)) &&
+        (!('website' in data) || isValidString(data.website, 0, 200)) &&
+        (!('primaryContact' in data) || isValidString(data.primaryContact, 0, 120)) &&
+        (!('expectedEvents' in data) || isValidString(data.expectedEvents, 0, 40)) &&
+        (!('teamSize' in data) || isValidString(data.teamSize, 0, 40)) &&
+        (!('primaryChannel' in data) || data.primaryChannel in ['whatsapp', 'email', 'both']) &&
+        (!('primaryColor' in data) || isValidString(data.primaryColor, 0, 20)) &&
+        (!('accentColor' in data) || isValidString(data.accentColor, 0, 20)) &&
+        (!('whatsappConnected' in data) || data.whatsappConnected is bool) &&
+        (!('whatsappNumber' in data) || isValidString(data.whatsappNumber, 0, 30)) &&
+        (!('emailSender' in data) || isValidString(data.emailSender, 0, 120)) &&
+        (!('retentionDays' in data) || (data.retentionDays is int && data.retentionDays >= 30 && data.retentionDays <= 3650)) &&
+        (!('checklistCompleted' in data) || isValidStringArray(data.checklistCompleted, 20)) &&
+        (!('scoringRules' in data) || data.scoringRules is map) &&
+        (!('pipelineStages' in data) || isValidStringArray(data.pipelineStages, 15)) &&
+        (!('integrations' in data) || data.integrations is map) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data, workspaceId, memberId) {
+      return data.keys().hasAll(['id', 'workspaceId', 'email', 'name', 'role', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'workspaceId', 'uid', 'email', 'name', 'role', 'status', 'avatarUrl', 'assignedEvents', 'createdAt', 'updatedAt']) &&
+        data.id == memberId &&
+        data.workspaceId == workspaceId &&
+        isValidString(data.email, 3, 200) &&
+        isValidString(data.name, 1, 120) &&
+        data.role in ['owner', 'admin', 'sales_manager', 'sales_rep', 'event_staff', 'viewer'] &&
+        data.status in ['active', 'invited', 'suspended'] &&
+        (!('uid' in data) || isValidString(data.uid, 0, 128)) &&
+        (!('avatarUrl' in data) || isValidString(data.avatarUrl, 0, 300)) &&
+        (!('assignedEvents' in data) || isValidStringArray(data.assignedEvents, 30)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEvent(data, workspaceId, eventId) {
+      return data.keys().hasAll(['id', 'workspaceId', 'name', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'workspaceId', 'name', 'venue', 'country', 'timezone', 'startDate', 'endDate', 'boothNumber', 'description', 'status', 'leadGoal', 'boothCost', 'createdAt', 'updatedAt']) &&
+        data.id == eventId &&
+        data.workspaceId == workspaceId &&
+        isValidString(data.name, 1, 140) &&
+        data.status in ['live', 'upcoming', 'completed', 'inactive'] &&
+        (!('venue' in data) || isValidString(data.venue, 0, 140)) &&
+        (!('country' in data) || isValidString(data.country, 0, 80)) &&
+        (!('timezone' in data) || isValidString(data.timezone, 0, 60)) &&
+        (!('startDate' in data) || isValidString(data.startDate, 0, 30)) &&
+        (!('endDate' in data) || isValidString(data.endDate, 0, 30)) &&
+        (!('boothNumber' in data) || isValidString(data.boothNumber, 0, 40)) &&
+        (!('description' in data) || isValidString(data.description, 0, 500)) &&
+        (!('leadGoal' in data) || (data.leadGoal is int && data.leadGoal >= 0 && data.leadGoal <= 1000000)) &&
+        (!('boothCost' in data) || (data.boothCost is number && data.boothCost >= 0 && data.boothCost <= 10000000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCampaign(data, workspaceId, campaignId) {
+      return data.keys().hasAll(['id', 'workspaceId', 'eventId', 'slug', 'name', 'placement', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'workspaceId', 'eventId', 'pageId', 'slug', 'name', 'placement', 'offer', 'description', 'status', 'expiryDate', 'qrColor', 'qrBgColor', 'errorLevel', 'showLabel', 'scans', 'uniqueScans', 'formStarts', 'leadsCount', 'createdAt', 'updatedAt']) &&
+        data.id == campaignId &&
+        data.workspaceId == workspaceId &&
+        isValidId(data.eventId) &&
+        isValidId(data.slug) &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.placement, 1, 60) &&
+        data.status in ['active', 'paused', 'expired'] &&
+        (!('pageId' in data) || isValidId(data.pageId)) &&
+        (!('offer' in data) || isValidString(data.offer, 0, 160)) &&
+        (!('description' in data) || isValidString(data.description, 0, 400)) &&
+        (!('expiryDate' in data) || isValidString(data.expiryDate, 0, 30)) &&
+        (!('qrColor' in data) || isValidString(data.qrColor, 0, 20)) &&
+        (!('qrBgColor' in data) || isValidString(data.qrBgColor, 0, 20)) &&
+        (!('errorLevel' in data) || data.errorLevel in ['L', 'M', 'Q', 'H']) &&
+        (!('showLabel' in data) || data.showLabel is bool) &&
+        (!('scans' in data) || (data.scans is int && data.scans >= 0)) &&
+        (!('uniqueScans' in data) || (data.uniqueScans is int && data.uniqueScans >= 0)) &&
+        (!('formStarts' in data) || (data.formStarts is int && data.formStarts >= 0)) &&
+        (!('leadsCount' in data) || (data.leadsCount is int && data.leadsCount >= 0)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVisitorPage(data, workspaceId, pageId) {
+      return data.keys().hasAll(['id', 'workspaceId', 'eventId', 'templateId', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'workspaceId', 'eventId', 'templateId', 'status', 'branding', 'content', 'fields', 'resources', 'socialLinks', 'thankYou', 'seo', 'version', 'publishedAt', 'publishedBy', 'createdAt', 'updatedAt']) &&
+        data.id == pageId &&
+        data.workspaceId == workspaceId &&
+        isValidId(data.eventId) &&
+        isValidString(data.templateId, 1, 50) &&
+        data.status in ['draft', 'published'] &&
+        (!('branding' in data) || data.branding is map) &&
+        (!('content' in data) || data.content is map) &&
+        (!('fields' in data) || (data.fields is list && data.fields.size() <= 30)) &&
+        (!('resources' in data) || (data.resources is list && data.resources.size() <= 30)) &&
+        (!('socialLinks' in data) || data.socialLinks is map) &&
+        (!('thankYou' in data) || data.thankYou is map) &&
+        (!('seo' in data) || data.seo is map) &&
+        (!('version' in data) || (data.version is int && data.version >= 1)) &&
+        (!('publishedAt' in data) || isValidString(data.publishedAt, 0, 50)) &&
+        (!('publishedBy' in data) || isValidString(data.publishedBy, 0, 120)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicPage(data, slug) {
+      return data.keys().hasAll(['slug', 'workspaceId', 'eventId', 'campaignId', 'companyName', 'status', 'updatedAt']) &&
+        data.keys().hasOnly(['slug', 'workspaceId', 'eventId', 'campaignId', 'campaignName', 'eventName', 'boothNumber', 'companyName', 'templateId', 'status', 'branding', 'content', 'fields', 'resources', 'socialLinks', 'thankYou', 'updatedAt']) &&
+        data.slug == slug &&
+        isValidId(data.slug) &&
+        isValidId(data.workspaceId) &&
+        isValidId(data.eventId) &&
+        isValidId(data.campaignId) &&
+        isValidString(data.companyName, 1, 120) &&
+        data.status in ['active', 'paused'] &&
+        (!('campaignName' in data) || isValidString(data.campaignName, 0, 120)) &&
+        (!('eventName' in data) || isValidString(data.eventName, 0, 140)) &&
+        (!('boothNumber' in data) || isValidString(data.boothNumber, 0, 40)) &&
+        (!('templateId' in data) || isValidString(data.templateId, 0, 50)) &&
+        (!('branding' in data) || data.branding is map) &&
+        (!('content' in data) || data.content is map) &&
+        (!('fields' in data) || (data.fields is list && data.fields.size() <= 30)) &&
+        (!('resources' in data) || (data.resources is list && data.resources.size() <= 30)) &&
+        (!('socialLinks' in data) || data.socialLinks is map) &&
+        (!('thankYou' in data) || data.thankYou is map) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLead(data, workspaceId, leadId) {
+      return data.keys().hasAll(['id', 'workspaceId', 'eventId', 'campaignId', 'fullName', 'consentGiven', 'score', 'scoreCategory', 'stage', 'deliveryStatus', 'referenceCode', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'workspaceId', 'eventId', 'campaignId', 'campaignName', 'fullName', 'company', 'position',
+          'email', 'phone', 'countryCode', 'interests', 'requestedResources', 'answers', 'consentGiven',
+          'consentVersion', 'score', 'scoreCategory', 'scoreBreakdown', 'interactionDurationSeconds',
+          'stage', 'assignedTo', 'assignedName',
+          'deliveryStatus', 'deliveryChannel', 'deliveryError', 'referenceCode', 'tags',
+          'notes', 'tasks', 'meetings', 'timeline', 'isDuplicate', 'anonymized', 'idempotencyKey',
+          'estimatedValue', 'capturedOffline', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == leadId &&
+        data.workspaceId == workspaceId &&
+        isValidId(data.eventId) &&
+        isValidId(data.campaignId) &&
+        isValidString(data.fullName, 1, 120) &&
+        data.consentGiven is bool &&
+        data.score is int && data.score >= 0 && data.score <= 100 &&
+        data.scoreCategory in ['hot', 'warm', 'cold', 'unqualified'] &&
+        (!('scoreBreakdown' in data) || isValidStringArray(data.scoreBreakdown, 20)) &&
+        (!('interactionDurationSeconds' in data) || (data.interactionDurationSeconds is int && data.interactionDurationSeconds >= 0 && data.interactionDurationSeconds <= 86400)) &&
+        data.stage in ['new', 'assigned', 'contacted', 'qualified', 'proposal_sent', 'won', 'lost', 'disqualified'] &&
+        data.deliveryStatus in ['queued', 'sent', 'delivered', 'read', 'failed', 'retrying', 'fallback_sent'] &&
+        isValidString(data.referenceCode, 3, 30) &&
+        (!('campaignName' in data) || isValidString(data.campaignName, 0, 120)) &&
+        (!('company' in data) || isValidString(data.company, 0, 120)) &&
+        (!('position' in data) || isValidString(data.position, 0, 100)) &&
+        (!('email' in data) || isValidString(data.email, 0, 200)) &&
+        (!('phone' in data) || isValidString(data.phone, 0, 40)) &&
+        (!('countryCode' in data) || isValidString(data.countryCode, 0, 10)) &&
+        (!('interests' in data) || isValidStringArray(data.interests, 10)) &&
+        (!('requestedResources' in data) || isValidStringArray(data.requestedResources, 15)) &&
+        (!('answers' in data) || data.answers is map) &&
+        (!('consentVersion' in data) || isValidString(data.consentVersion, 0, 40)) &&
+        (!('assignedTo' in data) || isValidString(data.assignedTo, 0, 128)) &&
+        (!('assignedName' in data) || isValidString(data.assignedName, 0, 120)) &&
+        (!('deliveryChannel' in data) || data.deliveryChannel in ['whatsapp', 'email']) &&
+        (!('deliveryError' in data) || isValidString(data.deliveryError, 0, 200)) &&
+        (!('tags' in data) || isValidStringArray(data.tags, 10)) &&
+        (!('notes' in data) || (data.notes is list && data.notes.size() <= 50)) &&
+        (!('tasks' in data) || (data.tasks is list && data.tasks.size() <= 50)) &&
+        (!('meetings' in data) || (data.meetings is list && data.meetings.size() <= 30)) &&
+        (!('timeline' in data) || (data.timeline is list && data.timeline.size() <= 100)) &&
+        (!('isDuplicate' in data) || data.isDuplicate is bool) &&
+        (!('anonymized' in data) || data.anonymized is bool) &&
+        (!('idempotencyKey' in data) || isValidString(data.idempotencyKey, 0, 128)) &&
+        (!('estimatedValue' in data) || (data.estimatedValue is number && data.estimatedValue >= 0)) &&
+        (!('capturedOffline' in data) || data.capturedOffline is bool) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidScanEvent(data, workspaceId, scanId) {
+      return data.keys().hasAll(['id', 'workspaceId', 'campaignId', 'eventId', 'deviceType', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'workspaceId', 'campaignId', 'eventId', 'deviceType', 'createdAt']) &&
+        data.id == scanId &&
+        data.workspaceId == workspaceId &&
+        isValidId(data.campaignId) &&
+        isValidId(data.eventId) &&
+        data.deviceType in ['mobile', 'tablet', 'desktop'] &&
+        data.createdAt == request.time;
+    }
+
+    function isValidAutomation(data, workspaceId, ruleId) {
+      return data.keys().hasAll(['id', 'workspaceId', 'name', 'trigger', 'action', 'enabled', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'workspaceId', 'name', 'trigger', 'condition', 'action', 'delayMinutes', 'workingHoursOnly', 'enabled', 'runsCount', 'lastRunAt', 'createdAt', 'updatedAt']) &&
+        data.id == ruleId &&
+        data.workspaceId == workspaceId &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.trigger, 1, 80) &&
+        isValidString(data.action, 1, 160) &&
+        data.enabled is bool &&
+        (!('condition' in data) || isValidString(data.condition, 0, 160)) &&
+        (!('delayMinutes' in data) || (data.delayMinutes is int && data.delayMinutes >= 0 && data.delayMinutes <= 10080)) &&
+        (!('workingHoursOnly' in data) || data.workingHoursOnly is bool) &&
+        (!('runsCount' in data) || (data.runsCount is int && data.runsCount >= 0)) &&
+        (!('lastRunAt' in data) || isValidString(data.lastRunAt, 0, 50)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data, workspaceId, logId) {
+      return data.keys().hasAll(['id', 'workspaceId', 'actorUid', 'action', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'workspaceId', 'actorUid', 'actorEmail', 'action', 'target', 'details', 'createdAt']) &&
+        data.id == logId &&
+        data.workspaceId == workspaceId &&
+        data.actorUid == request.auth.uid &&
+        isValidString(data.action, 1, 100) &&
+        (!('actorEmail' in data) || isValidString(data.actorEmail, 0, 200)) &&
+        (!('target' in data) || isValidString(data.target, 0, 140)) &&
+        (!('details' in data) || isValidString(data.details, 0, 400)) &&
+        data.createdAt == request.time;
+    }
+
+    // Users collection (PII isolated to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId) && isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'defaultWorkspaceId', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Public visitor page projection (no PII)
+    match /publicPages/{slug} {
+      allow get: if isValidId(slug);
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidId(slug) &&
+        isValidPublicPage(incoming(), slug) &&
+        incoming().updatedAt == request.time &&
+        isWorkspaceAdmin(incoming().workspaceId);
+      allow update: if isVerifiedUser() &&
+        isValidId(slug) &&
+        isValidPublicPage(incoming(), slug) &&
+        incoming().workspaceId == existing().workspaceId &&
+        incoming().updatedAt == request.time &&
+        isWorkspaceAdmin(existing().workspaceId);
+      allow delete: if isValidId(slug) && isWorkspaceAdmin(existing().workspaceId);
+    }
+
+    // Workspaces collection
+    match /workspaces/{workspaceId} {
+      allow get: if isValidId(workspaceId) && isWorkspaceMember(workspaceId);
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(workspaceId) &&
+        isVerifiedUser() &&
+        isValidWorkspace(incoming(), workspaceId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(workspaceId) &&
+        isWorkspaceAdmin(workspaceId) &&
+        isValidWorkspace(incoming(), workspaceId) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'industry', 'website', 'primaryContact', 'expectedEvents',
+          'teamSize', 'primaryChannel', 'plan', 'primaryColor', 'accentColor',
+          'whatsappConnected', 'whatsappNumber', 'emailSender', 'retentionDays',
+          'checklistCompleted', 'scoringRules', 'pipelineStages', 'integrations', 'updatedAt'
+        ]);
+      allow delete: if isValidId(workspaceId) && isWorkspaceOwner(workspaceId);
+
+      // Workspace Members
+      match /members/{memberId} {
+        allow get: if isValidId(workspaceId) && isValidId(memberId) && isWorkspaceMember(workspaceId);
+        allow list: if isWorkspaceMember(workspaceId);
+        allow create: if isValidId(workspaceId) && isValidId(memberId) &&
+          isVerifiedUser() &&
+          isValidMember(incoming(), workspaceId, memberId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            (
+              memberId == request.auth.uid &&
+              incoming().role == 'owner' &&
+              (
+                isWorkspaceOwner(workspaceId) ||
+                getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid
+              )
+            ) ||
+            isWorkspaceAdmin(workspaceId)
+          );
+        allow update: if isValidId(workspaceId) && isValidId(memberId) &&
+          isWorkspaceAdmin(workspaceId) &&
+          isValidMember(incoming(), workspaceId, memberId) &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'status', 'avatarUrl', 'assignedEvents', 'uid', 'updatedAt']);
+        allow delete: if isValidId(workspaceId) && isValidId(memberId) &&
+          isWorkspaceAdmin(workspaceId) && memberId != existing().workspaceId;
+      }
+
+      // Events
+      match /events/{eventId} {
+        allow get: if isValidId(workspaceId) && isValidId(eventId) && isWorkspaceMember(workspaceId);
+        allow list: if isWorkspaceMember(workspaceId);
+        allow create: if isValidId(workspaceId) && isValidId(eventId) &&
+          isWorkspaceAdmin(workspaceId) &&
+          isValidEvent(incoming(), workspaceId, eventId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(workspaceId) && isValidId(eventId) &&
+          isWorkspaceAdmin(workspaceId) &&
+          isValidEvent(incoming(), workspaceId, eventId) &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'venue', 'country', 'timezone', 'startDate', 'endDate',
+            'boothNumber', 'description', 'status', 'leadGoal', 'boothCost', 'updatedAt'
+          ]);
+        allow delete: if isValidId(workspaceId) && isValidId(eventId) && isWorkspaceAdmin(workspaceId);
+      }
+
+      // QR Campaigns
+      match /campaigns/{campaignId} {
+        allow get: if isValidId(workspaceId) && isValidId(campaignId) && isWorkspaceMember(workspaceId);
+        allow list: if isWorkspaceMember(workspaceId);
+        allow create: if isValidId(workspaceId) && isValidId(campaignId) &&
+          isWorkspaceAdmin(workspaceId) &&
+          isValidCampaign(incoming(), workspaceId, campaignId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(workspaceId) && isValidId(campaignId) &&
+          isWorkspaceEditor(workspaceId) &&
+          isValidCampaign(incoming(), workspaceId, campaignId) &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'eventId', 'pageId', 'slug', 'name', 'placement', 'offer', 'description',
+            'status', 'expiryDate', 'qrColor', 'qrBgColor', 'errorLevel', 'showLabel',
+            'scans', 'uniqueScans', 'formStarts', 'leadsCount', 'updatedAt'
+          ]);
+        allow delete: if isValidId(workspaceId) && isValidId(campaignId) && isWorkspaceAdmin(workspaceId);
+      }
+
+      // Visitor Pages
+      match /pages/{pageId} {
+        allow get: if isValidId(workspaceId) && isValidId(pageId) && isWorkspaceMember(workspaceId);
+        allow list: if isWorkspaceMember(workspaceId);
+        allow create: if isValidId(workspaceId) && isValidId(pageId) &&
+          isWorkspaceAdmin(workspaceId) &&
+          isValidVisitorPage(incoming(), workspaceId, pageId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(workspaceId) && isValidId(pageId) &&
+          isWorkspaceAdmin(workspaceId) &&
+          isValidVisitorPage(incoming(), workspaceId, pageId) &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'templateId', 'status', 'branding', 'content', 'fields', 'resources',
+            'socialLinks', 'thankYou', 'seo', 'version', 'publishedAt', 'publishedBy', 'updatedAt'
+          ]);
+        allow delete: if isValidId(workspaceId) && isValidId(pageId) && isWorkspaceAdmin(workspaceId);
+      }
+
+      // Leads (Public visitor creation allowed with strict schema; read/list/update strictly workspace members)
+      match /leads/{leadId} {
+        allow get: if isValidId(workspaceId) && isValidId(leadId) && isWorkspaceMember(workspaceId);
+        allow list: if isWorkspaceMember(workspaceId);
+        allow create: if isValidId(workspaceId) && isValidId(leadId) &&
+          isValidLead(incoming(), workspaceId, leadId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+          (
+            isWorkspaceEditor(workspaceId) ||
+            (incoming().consentGiven == true && incoming().stage == 'new')
+          );
+        allow update: if isValidId(workspaceId) && isValidId(leadId) &&
+          isWorkspaceEditor(workspaceId) &&
+          isValidLead(incoming(), workspaceId, leadId) &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'company', 'position', 'email', 'phone', 'countryCode',
+            'interests', 'requestedResources', 'score', 'scoreCategory', 'scoreBreakdown',
+            'interactionDurationSeconds', 'stage',
+            'assignedTo', 'assignedName', 'deliveryStatus', 'deliveryChannel',
+            'deliveryError', 'tags', 'notes', 'tasks', 'meetings', 'timeline', 'isDuplicate',
+            'anonymized', 'estimatedValue', 'updatedAt'
+          ]);
+        allow delete: if isValidId(workspaceId) && isValidId(leadId) && isWorkspaceAdmin(workspaceId);
+      }
+
+      // Scan Events (Public write-only telemetry; workspace members can read)
+      match /scanEvents/{scanId} {
+        allow get: if isValidId(workspaceId) && isValidId(scanId) && isWorkspaceMember(workspaceId);
+        allow list: if isWorkspaceMember(workspaceId);
+        allow create: if isValidId(workspaceId) && isValidId(scanId) &&
+          isValidScanEvent(incoming(), workspaceId, scanId) &&
+          exists(/databases/$(database)/documents/workspaces/$(workspaceId));
+        allow update, delete: if false;
+      }
+
+      // Automation Rules
+      match /automations/{ruleId} {
+        allow get: if isValidId(workspaceId) && isValidId(ruleId) && isWorkspaceMember(workspaceId);
+        allow list: if isWorkspaceMember(workspaceId);
+        allow create: if isValidId(workspaceId) && isValidId(ruleId) &&
+          isWorkspaceAdmin(workspaceId) &&
+          isValidAutomation(incoming(), workspaceId, ruleId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(workspaceId) && isValidId(ruleId) &&
+          isWorkspaceAdmin(workspaceId) &&
+          isValidAutomation(incoming(), workspaceId, ruleId) &&
+          incoming().id == existing().id &&
+          incoming().workspaceId == existing().workspaceId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'trigger', 'condition', 'action', 'delayMinutes',
+            'workingHoursOnly', 'enabled', 'runsCount', 'lastRunAt', 'updatedAt'
+          ]);
+        allow delete: if isValidId(workspaceId) && isValidId(ruleId) && isWorkspaceAdmin(workspaceId);
+      }
+
+      // Audit Logs (Immutable append-only)
+      match /auditLogs/{logId} {
+        allow get: if isValidId(workspaceId) && isValidId(logId) && isWorkspaceMember(workspaceId);
+        allow list: if isWorkspaceMember(workspaceId);
+        allow create: if isValidId(workspaceId) && isValidId(logId) &&
+          isWorkspaceMember(workspaceId) &&
+          isValidAuditLog(incoming(), workspaceId, logId);
+        allow update, delete: if false;
+      }
+    }
+  }
+}

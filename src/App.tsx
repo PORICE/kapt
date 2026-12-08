@@ -1,0 +1,1730 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import {
+  LayoutDashboard,
+  Users,
+  QrCode,
+  Palette,
+  BarChart3,
+  Zap,
+  Settings,
+  MoreHorizontal,
+  Search,
+  Sun,
+  Moon,
+  LogOut,
+  Plus,
+  X,
+} from 'lucide-react';
+import {
+  auth,
+  clearGoogleCalendarToken,
+  connectGoogleCalendar,
+  db,
+  getGoogleCalendarToken,
+  googleProvider,
+  handleFirestoreError,
+  OperationType,
+  testConnection,
+} from './lib/firebase';
+import { provisionWorkspaceWithSampleData, type OnboardingInput } from './lib/seedData';
+import { calculateLeadScore, DEFAULT_SCORING_RULES } from './lib/scoring';
+import { ASSET_IMAGES, DEFAULT_FORM_FIELDS, DEFAULT_RESOURCES } from './lib/templates';
+import type {
+  AppSection,
+  AuditLog,
+  AutomationRule,
+  Campaign,
+  EventItem,
+  Lead,
+  PublicPage,
+  UserRole,
+  VisitorPage,
+  Workspace,
+  WorkspaceMember,
+} from './types/expolead';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { AuthLanding } from './components/AuthLanding';
+import { OnboardingWizard } from './components/OnboardingWizard';
+import { OverviewDashboard } from './components/OverviewDashboard';
+import { LeadsWorkspace } from './components/LeadsWorkspace';
+import { CampaignsManager } from './components/CampaignsManager';
+import { PageDesigner } from './components/PageDesigner';
+import { PublicVisitorPage } from './components/PublicVisitorPage';
+import { ReportsAnalytics } from './components/ReportsAnalytics';
+import { AutomationsCenter } from './components/AutomationsCenter';
+import { SettingsWorkspace } from './components/SettingsWorkspace';
+import { CaptureLeadModal } from './components/CaptureLeadModal';
+import { Modal, scrollPageToTop, ToastStack, type ToastItem, type ToastKind } from './components/ui/Primitives';
+
+const DEMO_PUBLIC_PAGE: PublicPage = {
+  slug: 'demo',
+  workspaceId: 'demo',
+  eventId: 'evt_demo',
+  campaignId: 'camp_demo',
+  campaignName: 'Main Booth Entrance Banner',
+  eventName: 'Africa Build & PropTech Expo 2026',
+  boothNumber: 'Hall A · Booth B-14',
+  companyName: 'Horizon Industrial Ltd',
+  templateId: 'signal',
+  status: 'active',
+  branding: {
+    primaryColor: '#0B1324',
+    accentColor: '#2563EB',
+    pageBackground: '#F8FAFC',
+    cardBackground: '#FFFFFF',
+    textColor: '#111827',
+    headingFont: 'Fraunces',
+    bodyFont: 'Plus Jakarta Sans',
+    buttonStyle: 'rounded',
+    cardRadius: 'md',
+    spacing: 'comfortable',
+    logoInitials: 'HI',
+    coverImage: ASSET_IMAGES.horizonCover,
+  },
+  content: {
+    companyName: 'Horizon Industrial Ltd',
+    eventName: 'Africa Build & PropTech Expo 2026',
+    boothNumber: 'Booth B-14',
+    offerLabel: 'Instant Catalogue & Price Guide',
+    headline: 'Get our 2026 specification catalogue in seconds.',
+    description: 'Select the materials you need and receive them immediately on WhatsApp or email from our stand team.',
+    formHeading: 'Where should we send your pack?',
+    buttonText: 'Send Requested Pack',
+    footerText: 'Powered by ExpoLead · Verified Stand Capture',
+    privacyNotice: 'We process your details solely to deliver requested exhibition materials in accordance with GDPR and Kenya DPA.',
+    thankYouMessage: 'Your exhibition pack is on its way.',
+  },
+  fields: DEFAULT_FORM_FIELDS,
+  resources: DEFAULT_RESOURCES,
+  thankYou: {
+    showReference: true,
+    showMaskedDelivery: true,
+    bookingUrl: 'https://cal.com/expolead-demo',
+    contactPhone: '+254 711 840 220',
+    contactEmail: 'sales@horizonindustrial.co',
+  },
+};
+
+const NAV_ITEMS: { id: AppSection; label: string; icon: typeof LayoutDashboard }[] = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'leads', label: 'Leads', icon: Users },
+  { id: 'campaigns', label: 'Campaigns', icon: QrCode },
+  { id: 'designer', label: 'Page Designer', icon: Palette },
+  { id: 'reports', label: 'Reports', icon: BarChart3 },
+  { id: 'automations', label: 'Automations', icon: Zap },
+  { id: 'settings', label: 'Settings', icon: Settings },
+];
+
+export default function App() {
+  const [dark, setDark] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('expolead_theme') === 'dark';
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark);
+    localStorage.setItem('expolead_theme', dark ? 'dark' : 'light');
+  }, [dark]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    scrollPageToTop();
+  }, []);
+
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [workspace, setWorkspace] = useState<Workspace | null>(null);
+  const [loadingWorkspace, setLoadingWorkspace] = useState(false);
+  const [needsOnboarding, setNeedsOnboarding] = useState(false);
+
+  const [section, setSection] = useState<AppSection>('overview');
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [activeEventId, setActiveEventId] = useState<string>('');
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [pages, setPages] = useState<VisitorPage[]>([]);
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [members, setMembers] = useState<WorkspaceMember[]>([]);
+  const [automations, setAutomations] = useState<AutomationRule[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+
+  const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
+  const [captureOpen, setCaptureOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [commandQuery, setCommandQuery] = useState('');
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [googleCalendarConnected, setGoogleCalendarConnected] = useState(false);
+  const [googleCalendarEmail, setGoogleCalendarEmail] = useState<string | undefined>(undefined);
+
+  // Offline Queue State
+  const [isOfflineMode, setIsOfflineMode] = useState(false);
+  const [offlineQueue, setOfflineQueue] = useState<Lead[]>(() => {
+    try {
+      const raw = localStorage.getItem('expolead_offline_queue');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Public Visitor Route (?visit=slug)
+  const [publicSlug, setPublicSlug] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    return params.get('visit');
+  });
+  const [publicPageData, setPublicPageData] = useState<PublicPage | null>(null);
+  const [loadingPublicPage, setLoadingPublicPage] = useState(false);
+
+  const addToast = useCallback(
+    (title: string, kind: ToastKind = 'info', description?: string) => {
+      const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      setToasts((prev) => [...prev, { id, title, description, kind }]);
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 4200);
+    },
+    []
+  );
+
+  const autoExpiredIdsRef = useRef<Set<string>>(new Set());
+
+  // Automatically mark active campaigns as expired once past expiryDate or event endDate
+  useEffect(() => {
+    if (!workspace || campaigns.length === 0) return;
+    const today = new Date().toLocaleDateString('en-CA');
+    for (const camp of campaigns) {
+      if (camp.status !== 'active') {
+        autoExpiredIdsRef.current.delete(camp.id);
+        continue;
+      }
+      const evt = events.find((e) => e.id === camp.eventId);
+      const pastExpiry = Boolean(camp.expiryDate && camp.expiryDate < today);
+      const pastEventEnd = Boolean(evt?.endDate && evt.endDate < today);
+      if ((pastExpiry || pastEventEnd) && !autoExpiredIdsRef.current.has(camp.id)) {
+        autoExpiredIdsRef.current.add(camp.id);
+        void updateDoc(doc(db, 'workspaces', workspace.id, 'campaigns', camp.id), {
+          status: 'expired',
+          updatedAt: serverTimestamp(),
+        }).catch(() => {
+          autoExpiredIdsRef.current.delete(camp.id);
+        });
+        void updateDoc(doc(db, 'publicPages', camp.slug), {
+          status: 'paused',
+          updatedAt: serverTimestamp(),
+        }).catch(() => {});
+      }
+    }
+  }, [workspace, campaigns, events]);
+
+  // Startup connection validation & auth listener
+  useEffect(() => {
+    testConnection();
+    const unsub = onAuthStateChanged(auth, (fbUser) => {
+      setUser(fbUser);
+      setAuthReady(true);
+      if (!fbUser) {
+        clearGoogleCalendarToken();
+        setGoogleCalendarConnected(false);
+        setGoogleCalendarEmail(undefined);
+      } else {
+        setGoogleCalendarConnected(Boolean(getGoogleCalendarToken()));
+      }
+    });
+    return unsub;
+  }, []);
+
+  // Ensure every page/section always loads at the top
+  useEffect(() => {
+    scrollPageToTop();
+  }, [section, publicSlug, loadingPublicPage, authReady, loadingWorkspace, user?.uid, needsOnboarding, workspace?.id]);
+
+  // Keyboard shortcut Cmd+K / Ctrl+K
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
+
+  // Load Public Visitor Page when publicSlug changes
+  useEffect(() => {
+    if (!publicSlug) {
+      setPublicPageData(null);
+      return;
+    }
+    if (publicSlug === 'demo') {
+      setPublicPageData(DEMO_PUBLIC_PAGE);
+      return;
+    }
+    let active = true;
+    setLoadingPublicPage(true);
+    getDoc(doc(db, 'publicPages', publicSlug))
+      .then((snap) => {
+        if (!active) return;
+        if (snap.exists()) {
+          const data = snap.data() as PublicPage;
+          setPublicPageData(data);
+          // Record public scan telemetry
+          const scanId = `scan_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+          const isMobile = /Mobi|Android|iPhone/i.test(navigator.userAgent);
+          setDoc(doc(db, 'workspaces', data.workspaceId, 'scanEvents', scanId), {
+            id: scanId,
+            workspaceId: data.workspaceId,
+            campaignId: data.campaignId,
+            eventId: data.eventId,
+            deviceType: isMobile ? 'mobile' : 'desktop',
+            createdAt: serverTimestamp(),
+          }).catch(() => {});
+        } else {
+          setPublicPageData(DEMO_PUBLIC_PAGE);
+        }
+      })
+      .catch(() => {
+        if (active) setPublicPageData(DEMO_PUBLIC_PAGE);
+      })
+      .finally(() => {
+        if (active) setLoadingPublicPage(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [publicSlug]);
+
+  // Load User's Workspace when authenticated
+  useEffect(() => {
+    if (!authReady || !user) {
+      setWorkspace(null);
+      setNeedsOnboarding(false);
+      return;
+    }
+
+    let cancelled = false;
+    const loadWorkspace = async () => {
+      setLoadingWorkspace(true);
+      try {
+        const loadPromise = (async () => {
+          // Ensure user doc exists
+          const userRef = doc(db, 'users', user.uid);
+          const userSnap = await getDoc(userRef);
+          let wsId: string | undefined;
+
+          if (userSnap.exists()) {
+            wsId = (userSnap.data() as { defaultWorkspaceId?: string }).defaultWorkspaceId;
+          } else {
+            await setDoc(userRef, {
+              uid: user.uid,
+              email: (user.email || 'user@expolead.app').slice(0, 200),
+              displayName: (user.displayName || 'Exhibitor').slice(0, 120),
+              photoURL: (user.photoURL || '').slice(0, 500),
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          }
+
+          if (wsId) {
+            const wsSnap = await getDoc(doc(db, 'workspaces', wsId));
+            if (!cancelled && wsSnap.exists()) {
+              setWorkspace(wsSnap.data() as Workspace);
+              setNeedsOnboarding(false);
+              setLoadingWorkspace(false);
+              return;
+            }
+          }
+
+          // Fallback query by ownerId (skip any orphaned empty workspace from an interrupted onboarding)
+          const q = query(collection(db, 'workspaces'), where('ownerId', '==', user.uid), limit(10));
+          const qs = await getDocs(q);
+          if (!cancelled) {
+            for (const wsDoc of qs.docs) {
+              const candidateWs = wsDoc.data() as Workspace;
+              const evtSnap = await getDocs(
+                query(collection(db, 'workspaces', candidateWs.id, 'events'), limit(1))
+              );
+              if (!evtSnap.empty) {
+                if (!wsId) {
+                  updateDoc(userRef, {
+                    defaultWorkspaceId: candidateWs.id,
+                    updatedAt: serverTimestamp(),
+                  }).catch(() => {});
+                }
+                setWorkspace(candidateWs);
+                setNeedsOnboarding(false);
+                setLoadingWorkspace(false);
+                return;
+              }
+            }
+            setWorkspace(null);
+            setNeedsOnboarding(true);
+          }
+        })();
+
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('Workspace load timeout')), 2500)
+        );
+
+        await Promise.race([loadPromise, timeoutPromise]);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.toLowerCase().includes('offline') || msg.toLowerCase().includes('unavailable') || msg.toLowerCase().includes('timeout')) {
+          setIsOfflineMode(true);
+          setNeedsOnboarding(true);
+          addToast('Network connection slow or offline. Operating in offline mode.', 'warning');
+        } else {
+          handleFirestoreError(err, OperationType.GET, 'workspaces');
+        }
+      } finally {
+        if (!cancelled) setLoadingWorkspace(false);
+      }
+    };
+
+    loadWorkspace();
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, user]);
+
+  // Real-time listeners scoped to workspaceId
+  const wsId = workspace?.id;
+  useEffect(() => {
+    if (!authReady || !user || !wsId) return;
+
+    const unsubWs = onSnapshot(
+      doc(db, 'workspaces', wsId),
+      (snap) => {
+        if (snap.exists()) setWorkspace(snap.data() as Workspace);
+      },
+      (err) => handleFirestoreError(err, OperationType.GET, `workspaces/${wsId}`)
+    );
+
+    const unsubEvents = onSnapshot(
+      query(collection(db, 'workspaces', wsId, 'events'), limit(50)),
+      (snap) => {
+        const rows = snap.docs.map((d) => d.data() as EventItem);
+        setEvents(rows);
+        setActiveEventId((prev) => prev || rows[0]?.id || '');
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, `workspaces/${wsId}/events`)
+    );
+
+    const unsubCampaigns = onSnapshot(
+      query(collection(db, 'workspaces', wsId, 'campaigns'), limit(50)),
+      (snap) => setCampaigns(snap.docs.map((d) => d.data() as Campaign)),
+      (err) => handleFirestoreError(err, OperationType.LIST, `workspaces/${wsId}/campaigns`)
+    );
+
+    const unsubPages = onSnapshot(
+      query(collection(db, 'workspaces', wsId, 'pages'), limit(30)),
+      (snap) => setPages(snap.docs.map((d) => d.data() as VisitorPage)),
+      (err) => handleFirestoreError(err, OperationType.LIST, `workspaces/${wsId}/pages`)
+    );
+
+    const unsubLeads = onSnapshot(
+      query(collection(db, 'workspaces', wsId, 'leads'), limit(100)),
+      (snap) => {
+        const rows = snap.docs.map((d) => d.data() as Lead);
+        setLeads(rows);
+        setSelectedLead((prev) => (prev ? rows.find((r) => r.id === prev.id) || null : null));
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, `workspaces/${wsId}/leads`)
+    );
+
+    const unsubMembers = onSnapshot(
+      query(collection(db, 'workspaces', wsId, 'members'), limit(50)),
+      (snap) => setMembers(snap.docs.map((d) => d.data() as WorkspaceMember)),
+      (err) => handleFirestoreError(err, OperationType.LIST, `workspaces/${wsId}/members`)
+    );
+
+    const unsubAutomations = onSnapshot(
+      query(collection(db, 'workspaces', wsId, 'automations'), limit(50)),
+      (snap) => setAutomations(snap.docs.map((d) => d.data() as AutomationRule)),
+      (err) => handleFirestoreError(err, OperationType.LIST, `workspaces/${wsId}/automations`)
+    );
+
+    const unsubAudit = onSnapshot(
+      query(collection(db, 'workspaces', wsId, 'auditLogs'), limit(50)),
+      (snap) => setAuditLogs(snap.docs.map((d) => d.data() as AuditLog)),
+      (err) => handleFirestoreError(err, OperationType.LIST, `workspaces/${wsId}/auditLogs`)
+    );
+
+    return () => {
+      unsubWs();
+      unsubEvents();
+      unsubCampaigns();
+      unsubPages();
+      unsubLeads();
+      unsubMembers();
+      unsubAutomations();
+      unsubAudit();
+    };
+  }, [authReady, user, wsId]);
+
+  const activeEvent = useMemo(
+    () => events.find((e) => e.id === activeEventId) || events[0] || null,
+    [events, activeEventId]
+  );
+
+  const activePage = useMemo(
+    () => pages.find((p) => p.eventId === activeEvent?.id) || pages[0] || null,
+    [pages, activeEvent]
+  );
+
+  const writeAuditLog = async (action: string, target: string, details: string) => {
+    if (!workspace || !user) return;
+    const id = `log_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+    try {
+      await setDoc(doc(db, 'workspaces', workspace.id, 'auditLogs', id), {
+        id,
+        workspaceId: workspace.id,
+        actorUid: user.uid,
+        actorEmail: (user.email || '').slice(0, 200),
+        action: (action || 'Action').slice(0, 100),
+        target: (target || '').slice(0, 140),
+        details: (details || '').slice(0, 400),
+        createdAt: serverTimestamp(),
+      });
+    } catch {
+      // non-blocking audit
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    await signInWithPopup(auth, googleProvider);
+  };
+
+  const handleOnboardingComplete = async (input: OnboardingInput) => {
+    if (!user) return;
+    try {
+      const newWsId = await provisionWorkspaceWithSampleData(
+        {
+          uid: user.uid,
+          email: user.email || '',
+          displayName: user.displayName || 'Workspace Owner',
+          photoURL: user.photoURL,
+        },
+        input
+      );
+      const snap = await getDoc(doc(db, 'workspaces', newWsId)).catch(() => null);
+      if (snap && snap.exists()) {
+        setWorkspace(snap.data() as Workspace);
+      } else {
+        setWorkspace({
+          id: newWsId,
+          ownerId: user.uid,
+          name: input.companyName.trim() || 'Horizon Industrial Ltd',
+          industry: input.industry || 'Industrial & Manufacturing',
+          website: input.website || '',
+          primaryContact: input.primaryContact || user.displayName || 'Owner',
+          expectedEvents: input.expectedEvents || '4-8 events / year',
+          teamSize: input.teamSize || '5-15 people',
+          primaryChannel: input.primaryChannel || 'both',
+          plan: 'pro',
+          primaryColor: input.primaryColor || '#0B1324',
+          accentColor: input.accentColor || '#2563EB',
+          whatsappConnected: true,
+          whatsappNumber: '+254 711 840 220',
+          emailSender: 'events@company.com',
+          retentionDays: 365,
+          checklistCompleted: [],
+          scoringRules: DEFAULT_SCORING_RULES,
+          pipelineStages: ['new', 'assigned', 'contacted', 'qualified', 'proposal_sent', 'won', 'lost', 'disqualified'],
+          integrations: {},
+        });
+      }
+      setNeedsOnboarding(false);
+      addToast('Workspace provisioned and ready', 'success');
+    } catch (err) {
+      const fallbackId = `ws_fallback_${user.uid.slice(0, 8)}`;
+      setWorkspace({
+        id: fallbackId,
+        ownerId: user.uid,
+        name: input.companyName.trim() || 'Horizon Industrial Ltd',
+        industry: input.industry || 'Industrial & Manufacturing',
+        website: input.website || '',
+        primaryContact: input.primaryContact || user.displayName || 'Owner',
+        expectedEvents: input.expectedEvents || '4-8 events / year',
+        teamSize: input.teamSize || '5-15 people',
+        primaryChannel: input.primaryChannel || 'both',
+        plan: 'pro',
+        primaryColor: input.primaryColor || '#0B1324',
+        accentColor: input.accentColor || '#2563EB',
+        whatsappConnected: true,
+        whatsappNumber: '+254 711 840 220',
+        emailSender: 'events@company.com',
+        retentionDays: 365,
+        checklistCompleted: [],
+        scoringRules: DEFAULT_SCORING_RULES,
+        pipelineStages: ['new', 'assigned', 'contacted', 'qualified', 'proposal_sent', 'won', 'lost', 'disqualified'],
+        integrations: {},
+      });
+      setNeedsOnboarding(false);
+      addToast('Workspace initialized in offline mode', 'success');
+    }
+  };
+
+  const handleUpdateWorkspace = async (patch: Partial<Workspace>) => {
+    if (!workspace) return;
+    try {
+      await updateDoc(doc(db, 'workspaces', workspace.id), {
+        ...patch,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `workspaces/${workspace.id}`);
+    }
+  };
+
+  const handleCreateEvent = async (input: {
+    name: string;
+    venue: string;
+    country: string;
+    startDate: string;
+    endDate: string;
+    boothNumber: string;
+    leadGoal: number;
+    boothCost: number;
+    duplicateFromEventId?: string;
+  }) => {
+    if (!workspace) return;
+    const eventId = `evt_${Date.now().toString(36)}`;
+    try {
+      await setDoc(doc(db, 'workspaces', workspace.id, 'events', eventId), {
+        id: eventId,
+        workspaceId: workspace.id,
+        name: input.name,
+        venue: input.venue || 'Main Exhibition Hall',
+        country: input.country || 'Kenya',
+        timezone: 'Africa/Nairobi',
+        startDate: input.startDate,
+        endDate: input.endDate,
+        boothNumber: input.boothNumber,
+        description: 'Created in ExpoLead workspace',
+        status: 'live',
+        leadGoal: Math.round(input.leadGoal),
+        boothCost: input.boothCost,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      // Duplicate visitor page & campaign if requested
+      if (input.duplicateFromEventId) {
+        const sourcePage = pages.find((p) => p.eventId === input.duplicateFromEventId) || pages[0];
+        if (sourcePage) {
+          const newPageId = `page_${Date.now().toString(36)}`;
+          await setDoc(doc(db, 'workspaces', workspace.id, 'pages', newPageId), {
+            ...sourcePage,
+            id: newPageId,
+            eventId,
+            content: {
+              ...sourcePage.content,
+              eventName: input.name,
+              boothNumber: input.boothNumber,
+            },
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
+      setActiveEventId(eventId);
+      await writeAuditLog('Event Created', input.name, `Booth ${input.boothNumber}`);
+      addToast(`Event "${input.name}" created`, 'success');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `workspaces/${workspace.id}/events/${eventId}`);
+    }
+  };
+
+  const handleCaptureLead = async (payload: {
+    eventId: string;
+    campaignId: string;
+    campaignName: string;
+    fullName: string;
+    company: string;
+    position: string;
+    email: string;
+    phone: string;
+    countryCode: string;
+    interests: string[];
+    requestedResources: string[];
+    deliveryChannel: 'whatsapp' | 'email';
+    score: number;
+    scoreCategory: Lead['scoreCategory'];
+    scoreBreakdown: string[];
+    interactionDurationSeconds: number;
+    referenceCode: string;
+  }) => {
+    if (!workspace) return;
+    const leadId = `lead_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+    const newLead: Lead = {
+      id: leadId,
+      workspaceId: workspace.id,
+      eventId: payload.eventId,
+      campaignId: payload.campaignId,
+      campaignName: payload.campaignName,
+      fullName: payload.fullName,
+      company: payload.company,
+      position: payload.position,
+      email: payload.email,
+      phone: payload.phone,
+      countryCode: payload.countryCode,
+      interests: payload.interests,
+      requestedResources: payload.requestedResources,
+      consentGiven: true,
+      consentVersion: 'v2.1-GDPA-KDPA',
+      score: Math.max(0, Math.min(100, Math.round(payload.score))),
+      scoreCategory: payload.scoreCategory,
+      scoreBreakdown: payload.scoreBreakdown.slice(0, 20),
+      interactionDurationSeconds: Math.max(0, Math.min(86400, Math.round(payload.interactionDurationSeconds))),
+      stage: 'new',
+      assignedTo: '',
+      assignedName: '',
+      deliveryStatus: 'delivered',
+      deliveryChannel: payload.deliveryChannel,
+      referenceCode: payload.referenceCode,
+      tags: payload.scoreCategory === 'hot' ? ['Hot Lead'] : [],
+      notes: [],
+      tasks: [],
+      timeline: [
+        {
+          id: `tl_${Date.now()}`,
+          label: isOfflineMode ? 'Offline Stand Capture' : 'Stand Lead Capture',
+          detail: `Captured via ${payload.campaignName}`,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ],
+      estimatedValue: payload.scoreCategory === 'hot' ? 24000 : 8500,
+      capturedOffline: isOfflineMode,
+    };
+
+    if (isOfflineMode) {
+      const nextQueue = [...offlineQueue, newLead];
+      setOfflineQueue(nextQueue);
+      localStorage.setItem('expolead_offline_queue', JSON.stringify(nextQueue));
+      addToast('Lead saved to offline queue', 'warning', 'Will sync automatically when reconnected.');
+      return;
+    }
+
+    try {
+      await setDoc(doc(db, 'workspaces', workspace.id, 'leads', leadId), {
+        ...newLead,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      const camp = campaigns.find((c) => c.id === payload.campaignId);
+      if (camp) {
+        await updateDoc(doc(db, 'workspaces', workspace.id, 'campaigns', camp.id), {
+          leadsCount: (camp.leadsCount || 0) + 1,
+          updatedAt: serverTimestamp(),
+        });
+      }
+      addToast(`Captured ${payload.fullName} & sent ${payload.deliveryChannel} pack`, 'success');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `workspaces/${workspace.id}/leads/${leadId}`);
+    }
+  };
+
+  const handleSyncOfflineQueue = async () => {
+    if (!workspace || offlineQueue.length === 0) return;
+    for (const item of offlineQueue) {
+      await setDoc(doc(db, 'workspaces', workspace.id, 'leads', item.id), {
+        ...item,
+        capturedOffline: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    setOfflineQueue([]);
+    localStorage.removeItem('expolead_offline_queue');
+    addToast(`Synchronized ${offlineQueue.length} offline lead(s) to Firestore`, 'success');
+  };
+
+  const handleUpdateLead = async (leadId: string, patch: Partial<Lead>, auditAction?: string) => {
+    if (!workspace) return;
+    try {
+      await updateDoc(doc(db, 'workspaces', workspace.id, 'leads', leadId), {
+        ...patch,
+        updatedAt: serverTimestamp(),
+      });
+      if (auditAction) {
+        await writeAuditLog(auditAction, leadId, 'Lead record updated');
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `workspaces/${workspace.id}/leads/${leadId}`);
+    }
+  };
+
+  const handleDeleteLead = async (lead: Lead) => {
+    if (!workspace) return;
+    try {
+      await deleteDoc(doc(db, 'workspaces', workspace.id, 'leads', lead.id));
+      await writeAuditLog('Lead Deleted', lead.fullName, `Ref ${lead.referenceCode} permanently deleted`);
+      addToast(`Deleted ${lead.fullName}`, 'info');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `workspaces/${workspace.id}/leads/${lead.id}`);
+    }
+  };
+
+  const handleBulkDeleteLeads = async (leadsToDelete: Lead[]) => {
+    if (!workspace || leadsToDelete.length === 0) return;
+    try {
+      for (let i = 0; i < leadsToDelete.length; i += 450) {
+        const chunk = leadsToDelete.slice(i, i + 450);
+        const batch = writeBatch(db);
+        for (const lead of chunk) {
+          batch.delete(doc(db, 'workspaces', workspace.id, 'leads', lead.id));
+        }
+        await batch.commit();
+      }
+      await writeAuditLog(
+        'Leads Bulk Deleted',
+        `${leadsToDelete.length} lead(s)`,
+        `Permanently deleted: ${leadsToDelete.slice(0, 5).map((l) => l.fullName).join(', ')}${leadsToDelete.length > 5 ? '...' : ''}`
+      );
+      addToast(`Deleted ${leadsToDelete.length} lead(s)`, 'info');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `workspaces/${workspace.id}/leads`);
+    }
+  };
+
+  const handleConnectGoogleCalendar = async (): Promise<string | null> => {
+    try {
+      const { email, accessToken } = await connectGoogleCalendar();
+      setGoogleCalendarConnected(true);
+      setGoogleCalendarEmail(email || user?.email || '');
+      if (workspace) {
+        await handleUpdateWorkspace({
+          integrations: {
+            ...workspace.integrations,
+            google_calendar: {
+              connected: true,
+              accountEmail: email || user?.email || '',
+              lastSync: 'Connected just now',
+            },
+          },
+        });
+        await writeAuditLog('Google Calendar Connected', email || 'Staff account', 'Enabled Google Calendar meeting sync');
+      }
+      addToast(`Connected Google Calendar${email ? ` (${email})` : ''}`, 'success');
+      return accessToken;
+    } catch (err) {
+      addToast(err instanceof Error ? err.message : 'Unable to connect Google Calendar', 'error');
+      return null;
+    }
+  };
+
+  const handleDisconnectGoogleCalendar = async () => {
+    clearGoogleCalendarToken();
+    setGoogleCalendarConnected(false);
+    setGoogleCalendarEmail(undefined);
+    if (workspace) {
+      await handleUpdateWorkspace({
+        integrations: {
+          ...workspace.integrations,
+          google_calendar: {
+            connected: false,
+          },
+        },
+      });
+      await writeAuditLog('Google Calendar Disconnected', workspace.name, 'Removed Google Calendar connection');
+    }
+    addToast('Google Calendar disconnected', 'info');
+  };
+
+  const handleAnonymizeLead = async (lead: Lead) => {
+    if (!workspace) return;
+    await handleUpdateLead(
+      lead.id,
+      {
+        fullName: `Anonymized Visitor (${lead.referenceCode})`,
+        email: '',
+        phone: '',
+        company: 'Redacted',
+        anonymized: true,
+      },
+      'Lead PII Anonymized'
+    );
+    addToast('Personal data anonymized while preserving event analytics', 'success');
+  };
+
+  const handleCreateCampaign = async (input: {
+    name: string;
+    eventId: string;
+    placement: string;
+    offer: string;
+    description: string;
+    expiryDate?: string;
+  }) => {
+    if (!workspace) return;
+    const campId = `camp_${Date.now().toString(36)}`;
+    const slug = `expo-${workspace.id.slice(-5)}-${Date.now().toString(36).slice(-4)}`;
+    const page = pages.find((p) => p.eventId === input.eventId) || activePage;
+    const evt = events.find((e) => e.id === input.eventId) || activeEvent;
+    const cleanExpiry = (input.expiryDate || '').trim().slice(0, 30);
+    const today = new Date().toLocaleDateString('en-CA');
+    const isExpired =
+      Boolean(cleanExpiry && cleanExpiry < today) ||
+      Boolean(evt?.endDate && evt.endDate < today);
+    const initialStatus = isExpired ? 'expired' : 'active';
+
+    try {
+      await setDoc(doc(db, 'workspaces', workspace.id, 'campaigns', campId), {
+        id: campId,
+        workspaceId: workspace.id,
+        eventId: input.eventId,
+        pageId: page?.id || 'page_main_stand',
+        slug,
+        name: input.name,
+        placement: input.placement,
+        offer: input.offer,
+        description: input.description,
+        status: initialStatus,
+        expiryDate: cleanExpiry,
+        qrColor: workspace.primaryColor || '#0B1324',
+        qrBgColor: '#FFFFFF',
+        errorLevel: 'M',
+        showLabel: true,
+        scans: 0,
+        uniqueScans: 0,
+        formStarts: 0,
+        leadsCount: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      if (page) {
+        await setDoc(doc(db, 'publicPages', slug), {
+          slug,
+          workspaceId: workspace.id,
+          eventId: input.eventId,
+          campaignId: campId,
+          campaignName: input.name,
+          eventName: evt?.name || page.content.eventName,
+          boothNumber: evt?.boothNumber || page.content.boothNumber,
+          companyName: workspace.name,
+          templateId: page.templateId,
+          status: initialStatus === 'active' ? 'active' : 'paused',
+          branding: page.branding,
+          content: page.content,
+          fields: page.fields,
+          resources: page.resources,
+          thankYou: page.thankYou,
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await writeAuditLog('QR Campaign Created', input.name, `Placement: ${input.placement}`);
+      addToast(`QR campaign "${input.name}" ready`, 'success');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `workspaces/${workspace.id}/campaigns/${campId}`);
+    }
+  };
+
+  const handleUpdateCampaign = async (campaignId: string, patch: Partial<Campaign>) => {
+    if (!workspace) return;
+    try {
+      await updateDoc(doc(db, 'workspaces', workspace.id, 'campaigns', campaignId), {
+        ...patch,
+        updatedAt: serverTimestamp(),
+      });
+      const camp = campaigns.find((c) => c.id === campaignId);
+      if (camp && patch.status) {
+        await updateDoc(doc(db, 'publicPages', camp.slug), {
+          status: patch.status === 'active' ? 'active' : 'paused',
+          updatedAt: serverTimestamp(),
+        });
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `workspaces/${workspace.id}/campaigns/${campaignId}`);
+    }
+  };
+
+  const handleSaveVisitorPage = async (updated: VisitorPage, publish: boolean) => {
+    if (!workspace) return;
+    try {
+      await updateDoc(doc(db, 'workspaces', workspace.id, 'pages', updated.id), {
+        templateId: updated.templateId,
+        status: updated.status,
+        branding: updated.branding,
+        content: updated.content,
+        fields: updated.fields,
+        resources: updated.resources,
+        thankYou: updated.thankYou,
+        version: updated.version,
+        publishedAt: updated.publishedAt || '',
+        publishedBy: user?.displayName || 'Admin',
+        updatedAt: serverTimestamp(),
+      });
+
+      if (publish) {
+        const linkedCampaigns = campaigns.filter((c) => c.pageId === updated.id || c.eventId === updated.eventId);
+        for (const camp of linkedCampaigns) {
+          await setDoc(doc(db, 'publicPages', camp.slug), {
+            slug: camp.slug,
+            workspaceId: workspace.id,
+            eventId: camp.eventId,
+            campaignId: camp.id,
+            campaignName: (camp.name || 'QR Campaign').slice(0, 120),
+            eventName: (updated.content.eventName || '').slice(0, 140),
+            boothNumber: (updated.content.boothNumber || '').slice(0, 40),
+            companyName: (updated.content.companyName || workspace.name || 'Exhibitor').slice(0, 120),
+            templateId: updated.templateId,
+            status: camp.status === 'active' ? 'active' : 'paused',
+            branding: updated.branding,
+            content: updated.content,
+            fields: updated.fields,
+            resources: updated.resources,
+            thankYou: updated.thankYou,
+            updatedAt: serverTimestamp(),
+          });
+        }
+        await writeAuditLog('Visitor Page Published', updated.content.companyName, `Version v${updated.version} live`);
+        addToast('Visitor page published to all linked QR codes', 'success');
+      } else {
+        addToast('Draft saved', 'info');
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `workspaces/${workspace.id}/pages/${updated.id}`);
+    }
+  };
+
+  const handlePublicVisitorLeadSubmit = async (payload: {
+    fullName: string;
+    company: string;
+    position: string;
+    email: string;
+    phone: string;
+    countryCode: string;
+    interests: string[];
+    requestedResources: string[];
+    answers: Record<string, string>;
+    consentGiven: boolean;
+    wantsInstantMessage: boolean;
+    idempotencyKey: string;
+    score: number;
+    scoreCategory: Lead['scoreCategory'];
+    scoreBreakdown: string[];
+    interactionDurationSeconds: number;
+    referenceCode: string;
+  }) => {
+    if (!publicPageData) return;
+    if (publicPageData.workspaceId === 'demo') {
+      // Demo mode preview
+      return;
+    }
+
+    const leadId = `lead_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+    const tags = [
+      ...(payload.scoreCategory === 'hot' ? ['QR Hot Lead'] : []),
+      payload.wantsInstantMessage ? 'Instant Message' : 'No Instant Message',
+    ];
+    await setDoc(doc(db, 'workspaces', publicPageData.workspaceId, 'leads', leadId), {
+      id: leadId,
+      workspaceId: publicPageData.workspaceId,
+      eventId: publicPageData.eventId,
+      campaignId: publicPageData.campaignId,
+      campaignName: (publicPageData.campaignName || '').slice(0, 120),
+      fullName: payload.fullName.trim().slice(0, 120),
+      company: payload.company.trim().slice(0, 120),
+      position: payload.position.trim().slice(0, 100),
+      email: payload.email.trim().slice(0, 200),
+      phone: payload.phone.trim().slice(0, 40),
+      countryCode: payload.countryCode.trim().slice(0, 10),
+      interests: payload.interests.slice(0, 10),
+      requestedResources: payload.requestedResources.slice(0, 15),
+      answers: {
+        ...payload.answers,
+        instantMessageOptIn: payload.wantsInstantMessage ? 'yes' : 'no',
+      },
+      consentGiven: true,
+      consentVersion: 'v2.1-GDPA-KDPA',
+      score: Math.max(0, Math.min(100, Math.round(payload.score))),
+      scoreCategory: payload.scoreCategory,
+      scoreBreakdown: payload.scoreBreakdown.slice(0, 20),
+      interactionDurationSeconds: Math.max(0, Math.min(86400, Math.round(payload.interactionDurationSeconds))),
+      stage: 'new',
+      assignedTo: '',
+      assignedName: '',
+      deliveryStatus: payload.wantsInstantMessage ? 'sent' : 'queued',
+      deliveryChannel: payload.phone ? 'whatsapp' : 'email',
+      referenceCode: payload.referenceCode.slice(0, 30),
+      tags,
+      notes: [],
+      tasks: [],
+      timeline: [
+        {
+          id: `tl_${Date.now()}`,
+          label: 'Public QR Submission',
+          detail: `Submitted via /${publicPageData.slug} · ${
+            payload.wantsInstantMessage ? 'Instant message sent' : 'Instant message skipped by visitor'
+          }`,
+          timestamp: 'Just now',
+        },
+      ],
+      idempotencyKey: payload.idempotencyKey.slice(0, 128),
+      estimatedValue: payload.scoreCategory === 'hot' ? 25000 : 9000,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  };
+
+  // Render Public Visitor View if active
+  if (publicSlug) {
+    if (loadingPublicPage) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
+          <p className="text-sm text-slate-600">Loading exhibition pack...</p>
+        </div>
+      );
+    }
+    if (publicPageData) {
+      return (
+        <PublicVisitorPage
+          page={publicPageData}
+          onExitPublic={() => {
+            setPublicSlug(null);
+            const url = new URL(window.location.href);
+            url.searchParams.delete('visit');
+            window.history.replaceState({}, '', url.toString());
+          }}
+          onSubmitVisitorLead={handlePublicVisitorLeadSubmit}
+        />
+      );
+    }
+  }
+
+  if (!authReady || loadingWorkspace) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] dark:bg-[#0B1324]">
+        <div className="space-y-3 text-center">
+          <div className="w-8 h-8 border-2 border-[#2563EB] border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-sm text-slate-600 dark:text-slate-400">Loading ExpoLead workspace...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <AuthLanding
+        onGoogleSignIn={handleGoogleSignIn}
+        onOpenSampleVisitor={() => setPublicSlug('demo')}
+        dark={dark}
+        onToggleDark={() => setDark(!dark)}
+      />
+    );
+  }
+
+  if (needsOnboarding || !workspace) {
+    return (
+      <OnboardingWizard
+        user={{
+          uid: user.uid,
+          email: user.email || '',
+          displayName: user.displayName || 'Exhibitor',
+        }}
+        onComplete={handleOnboardingComplete}
+      />
+    );
+  }
+
+  const commandResults = commandQuery.trim()
+    ? [
+        ...leads
+          .filter(
+            (l) =>
+              l.fullName.toLowerCase().includes(commandQuery.toLowerCase()) ||
+              l.company.toLowerCase().includes(commandQuery.toLowerCase())
+          )
+          .slice(0, 4)
+          .map((l) => ({
+            label: `${l.fullName} · ${l.company}`,
+            meta: `Lead (${l.score})`,
+            action: () => {
+              setSelectedLead(l);
+              setSection('leads');
+              setCommandOpen(false);
+            },
+          })),
+        ...campaigns
+          .filter((c) => c.name.toLowerCase().includes(commandQuery.toLowerCase()))
+          .slice(0, 3)
+          .map((c) => ({
+            label: c.name,
+            meta: `QR Campaign (${c.scans} scans)`,
+            action: () => {
+              setSection('campaigns');
+              setCommandOpen(false);
+            },
+          })),
+      ]
+    : NAV_ITEMS.map((item) => ({
+        label: item.label,
+        meta: 'Workspace section',
+        action: () => {
+          setSection(item.id);
+          setCommandOpen(false);
+        },
+      }));
+
+  return (
+    <ErrorBoundary>
+      <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-[#0B1324] text-[#111827] dark:text-[#F1F5F9]">
+        {/* Desktop Unified Top Navigation */}
+        <header className="hidden md:block sticky top-0 z-30 bg-white/95 dark:bg-[#151E32]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 no-print">
+          {/* Top Utility Strip */}
+          <div className="border-b border-slate-200/70 dark:border-slate-800 bg-slate-50/90 dark:bg-[#0B1324]/80">
+            <div className="max-w-[1300px] mx-auto px-6 h-10 flex items-center justify-between gap-6 text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-semibold text-slate-900 dark:text-white truncate max-w-[240px]">
+                  {workspace.name}
+                </span>
+                <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">
+                  /
+                </span>
+                <span className="text-slate-600 dark:text-slate-300 truncate max-w-[300px]">
+                  {activeEvent?.name || 'All Events'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-3 shrink-0 text-slate-600 dark:text-slate-300">
+                <button
+                  type="button"
+                  onClick={() => setCommandOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#151E32] hover:border-slate-300 dark:hover:border-slate-600 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap"
+                >
+                  <Search className="w-3.5 h-3.5" />
+                  <span>Quick Search</span>
+                  <kbd className="text-[10px] font-mono-tabular text-slate-400 dark:text-slate-400 ml-0.5">
+                    ⌘K
+                  </kbd>
+                </button>
+                <span aria-hidden="true" className="h-3.5 w-px bg-slate-200 dark:bg-slate-800" />
+                <button
+                  type="button"
+                  onClick={() => setDark(!dark)}
+                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap"
+                >
+                  {dark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+                  <span>{dark ? 'Light theme' : 'Dark theme'}</span>
+                </button>
+                <span aria-hidden="true" className="h-3.5 w-px bg-slate-200 dark:bg-slate-800" />
+                <button
+                  type="button"
+                  onClick={() => signOut(auth)}
+                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 dark:hover:text-red-400 transition-colors whitespace-nowrap"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign out</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Primary Navigation Row */}
+          <div className="max-w-[1300px] mx-auto px-6 h-14 flex items-center justify-between gap-8">
+            <button
+              type="button"
+              onClick={() => setSection('overview')}
+              className="flex items-center gap-2.5 whitespace-nowrap shrink-0"
+            >
+              <div className="w-7 h-7 rounded-md bg-[#0B1324] dark:bg-[#2563EB] text-white flex items-center justify-center">
+                <QrCode className="w-4 h-4" />
+              </div>
+              <span className="font-display text-lg font-semibold text-slate-900 dark:text-white">
+                ExpoLead
+              </span>
+            </button>
+
+            <nav className="flex items-center gap-6 overflow-x-auto">
+              {NAV_ITEMS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSection(item.id)}
+                  className={`py-1.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                    section === item.id
+                      ? 'border-[#2563EB] text-[#2563EB] dark:text-white'
+                      : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+
+            <button
+              type="button"
+              onClick={() => setCaptureOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Capture Lead
+            </button>
+          </div>
+        </header>
+
+        {/* Mobile Compact Top Bar */}
+        <header className="md:hidden sticky top-0 z-30 h-14 px-4 bg-white/95 dark:bg-[#151E32]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 no-print">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 rounded-md bg-[#0B1324] dark:bg-[#2563EB] text-white flex items-center justify-center shrink-0">
+              <QrCode className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <span className="block font-display text-sm font-semibold leading-tight truncate text-slate-900 dark:text-white">
+                {workspace.name}
+              </span>
+              <span className="block text-[11px] leading-tight truncate text-slate-500 dark:text-slate-400">
+                {activeEvent?.name || 'All Events'}
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              aria-label="Quick search"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setDark(!dark)}
+              aria-label="Toggle theme"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300"
+            >
+              {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCaptureOpen(true)}
+              className="px-3 py-1.5 rounded-lg bg-[#2563EB] text-white text-xs font-semibold whitespace-nowrap"
+            >
+              + Lead
+            </button>
+          </div>
+        </header>
+
+        {/* Main Workspace Content */}
+        <main className="flex-1 max-w-[1300px] w-full mx-auto px-4 sm:px-6 py-6 pb-24 md:pb-12">
+          {section === 'overview' && (
+            <OverviewDashboard
+              workspace={workspace}
+              events={events}
+              activeEvent={activeEvent}
+              onSelectEvent={setActiveEventId}
+              campaigns={campaigns}
+              leads={leads}
+              members={members}
+              onNavigate={setSection}
+              onOpenCaptureModal={() => setCaptureOpen(true)}
+              onCreateEvent={handleCreateEvent}
+              onRetryDelivery={async (lead) => {
+                await handleUpdateLead(
+                  lead.id,
+                  {
+                    deliveryStatus: 'fallback_sent',
+                    deliveryChannel: 'email',
+                    deliveryError: '',
+                    timeline: [
+                      ...(lead.timeline || []),
+                      {
+                        id: `tl_${Date.now()}`,
+                        label: 'Email Fallback Delivered',
+                        detail: `Sent pack to ${lead.email || 'visitor email'}`,
+                        timestamp: 'Just now',
+                      },
+                    ],
+                  },
+                  'Fallback Email Delivery Sent'
+                );
+                addToast(`Email fallback sent to ${lead.fullName}`, 'success');
+              }}
+              onQuickAssign={async (lead, member) => {
+                await handleUpdateLead(lead.id, {
+                  assignedTo: member.id,
+                  assignedName: member.name,
+                  stage: 'assigned',
+                });
+                addToast(`Assigned ${lead.fullName} to ${member.name}`, 'success');
+              }}
+              onToggleChecklistItem={async (key) => {
+                const current = workspace.checklistCompleted || [];
+                const next = current.includes(key)
+                  ? current.filter((x) => x !== key)
+                  : [...current, key];
+                await handleUpdateWorkspace({ checklistCompleted: next });
+              }}
+              onOpenLead={(lead) => {
+                setSelectedLead(lead);
+                setSection('leads');
+              }}
+            />
+          )}
+
+          {section === 'leads' && (
+            <LeadsWorkspace
+              leads={leads}
+              events={events}
+              campaigns={campaigns}
+              members={members}
+              activeEvent={activeEvent}
+              scoringRules={workspace.scoringRules}
+              availableResources={activePage?.resources}
+              offlineQueue={offlineQueue}
+              isOfflineMode={isOfflineMode}
+              onToggleOfflineMode={() => setIsOfflineMode((v) => !v)}
+              onSyncOfflineQueue={handleSyncOfflineQueue}
+              selectedLead={selectedLead}
+              onSelectLead={setSelectedLead}
+              onOpenCaptureModal={() => setCaptureOpen(true)}
+              onUpdateLead={handleUpdateLead}
+              onDeleteLead={handleDeleteLead}
+              onBulkDeleteLeads={handleBulkDeleteLeads}
+              onAnonymizeLead={handleAnonymizeLead}
+              googleCalendarConnected={googleCalendarConnected}
+              onConnectGoogleCalendar={handleConnectGoogleCalendar}
+              onOpenCalendarSettings={() => {
+                setSelectedLead(null);
+                setSection('settings');
+              }}
+              defaultMeetingDuration={
+                workspace.integrations?.calendar_preferences?.defaultDurationMinutes || 30
+              }
+              defaultCalendarProvider={
+                (workspace.integrations?.calendar_preferences?.preferredProvider as string) === 'outlook'
+                  ? 'gmail'
+                  : workspace.integrations?.calendar_preferences?.preferredProvider || 'google'
+              }
+              includeBoothLocation={
+                workspace.integrations?.calendar_preferences?.includeBoothLocation !== false
+              }
+              onToast={addToast}
+            />
+          )}
+
+          {section === 'campaigns' && (
+            <CampaignsManager
+              workspace={workspace}
+              events={events}
+              activeEvent={activeEvent}
+              campaigns={campaigns}
+              leads={leads}
+              onCreateCampaign={handleCreateCampaign}
+              onUpdateCampaign={handleUpdateCampaign}
+              onOpenPublicSlug={(slug) => setPublicSlug(slug)}
+              onSimulateScan={async (camp) => {
+                await handleUpdateCampaign(camp.id, {
+                  scans: (camp.scans || 0) + 1,
+                  uniqueScans: (camp.uniqueScans || 0) + 1,
+                  formStarts: (camp.formStarts || 0) + 1,
+                });
+                addToast(`Simulated QR scan on ${camp.name}`, 'info');
+              }}
+              onExportStats={(camp) => {
+                void writeAuditLog(
+                  'Campaign Stats Exported',
+                  camp.name,
+                  `Exported CSV (${camp.scans} scans, ${camp.leadsCount} leads)`
+                );
+              }}
+              onToast={addToast}
+            />
+          )}
+
+          {section === 'designer' && activePage && (
+            <PageDesigner
+              workspace={workspace}
+              activeEvent={activeEvent}
+              page={activePage}
+              campaigns={campaigns}
+              onSavePage={handleSaveVisitorPage}
+              onOpenPublicSlug={(slug) => setPublicSlug(slug)}
+              onToast={addToast}
+            />
+          )}
+
+          {section === 'reports' && (
+            <ReportsAnalytics
+              events={events}
+              activeEvent={activeEvent}
+              campaigns={campaigns}
+              leads={leads}
+              members={members}
+              onToast={addToast}
+            />
+          )}
+
+          {section === 'automations' && (
+            <AutomationsCenter
+              workspace={workspace}
+              automations={automations}
+              onToggleRule={async (rule) => {
+                await updateDoc(doc(db, 'workspaces', workspace.id, 'automations', rule.id), {
+                  enabled: !rule.enabled,
+                  updatedAt: serverTimestamp(),
+                });
+                addToast(`${rule.name} ${!rule.enabled ? 'enabled' : 'paused'}`, 'info');
+              }}
+              onCreateRule={async (input) => {
+                const ruleId = `auto_${Date.now().toString(36)}`;
+                await setDoc(doc(db, 'workspaces', workspace.id, 'automations', ruleId), {
+                  id: ruleId,
+                  workspaceId: workspace.id,
+                  name: input.name.trim().slice(0, 120) || 'Automation Rule',
+                  trigger: input.trigger.trim().slice(0, 80) || 'Lead captured',
+                  condition: (input.condition || '').trim().slice(0, 160),
+                  action: input.action.trim().slice(0, 160) || 'Notify team',
+                  delayMinutes: Math.max(0, Math.min(10080, Math.round(input.delayMinutes || 0))),
+                  workingHoursOnly: Boolean(input.workingHoursOnly),
+                  enabled: true,
+                  runsCount: 0,
+                  lastRunAt: 'Never',
+                  createdAt: serverTimestamp(),
+                  updatedAt: serverTimestamp(),
+                });
+                addToast('Automation rule created', 'success');
+              }}
+              onTestRule={async (rule) => {
+                await updateDoc(doc(db, 'workspaces', workspace.id, 'automations', rule.id), {
+                  runsCount: (rule.runsCount || 0) + 1,
+                  lastRunAt: 'Just now (Test)',
+                  updatedAt: serverTimestamp(),
+                });
+                addToast(`Test executed: ${rule.name}`, 'success');
+              }}
+              onUpdateWorkspace={handleUpdateWorkspace}
+              onToast={addToast}
+            />
+          )}
+
+          {section === 'settings' && (
+            <SettingsWorkspace
+              workspace={workspace}
+              members={members}
+              auditLogs={auditLogs}
+              onUpdateWorkspace={handleUpdateWorkspace}
+              onInviteMember={async (input) => {
+                const memId = `mem_${Date.now().toString(36)}`;
+                await setDoc(doc(db, 'workspaces', workspace.id, 'members', memId), {
+                  id: memId,
+                  workspaceId: workspace.id,
+                  email: input.email.trim().slice(0, 200),
+                  name: input.name.trim().slice(0, 120),
+                  role: input.role,
+                  status: 'invited',
+                  assignedEvents: events.map((e) => e.id),
+                  createdAt: serverTimestamp(),
+                  updatedAt: serverTimestamp(),
+                });
+                await writeAuditLog('Team Invitation Sent', input.email, `Role: ${input.role}`);
+                addToast(`Invitation sent to ${input.email}`, 'success');
+              }}
+              onUpdateMemberRole={async (member, role: UserRole) => {
+                await updateDoc(doc(db, 'workspaces', workspace.id, 'members', member.id), {
+                  role,
+                  updatedAt: serverTimestamp(),
+                });
+                await writeAuditLog('Member Role Updated', member.email, `Changed to ${role}`);
+                addToast(`Updated ${member.name}'s role`, 'success');
+              }}
+              onRecalculateAllScores={async () => {
+                for (const l of leads) {
+                  const res = calculateLeadScore(
+                    {
+                      position: l.position,
+                      company: l.company,
+                      interests: l.interests,
+                      requestedResources: l.requestedResources,
+                      answers: l.answers,
+                      interactionDurationSeconds: l.interactionDurationSeconds,
+                      resourceCatalog: activePage?.resources,
+                    },
+                    workspace.scoringRules
+                  );
+                  await updateDoc(doc(db, 'workspaces', workspace.id, 'leads', l.id), {
+                    score: res.score,
+                    scoreCategory: res.category,
+                    scoreBreakdown: res.breakdown,
+                    updatedAt: serverTimestamp(),
+                  });
+                }
+                await writeAuditLog(
+                  'Smart Lead Scores Recalculated',
+                  `${leads.length} lead(s)`,
+                  'Applied updated Smart Lead Scoring weights across workspace leads'
+                );
+                addToast(`Recalculated smart scores for ${leads.length} lead(s)`, 'success');
+              }}
+              googleCalendarConnected={googleCalendarConnected}
+              googleCalendarEmail={googleCalendarEmail}
+              onConnectGoogleCalendar={async () => {
+                await handleConnectGoogleCalendar();
+              }}
+              onDisconnectGoogleCalendar={handleDisconnectGoogleCalendar}
+              onToast={addToast}
+            />
+          )}
+        </main>
+
+        {/* Mobile Bottom Navigation Bar */}
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#151E32]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center no-print">
+          {[
+            { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+            { id: 'leads', label: 'Leads', icon: Users },
+            { id: 'campaigns', label: 'Campaigns', icon: QrCode },
+            { id: 'reports', label: 'Reports', icon: BarChart3 },
+          ].map((item) => {
+            const Icon = item.icon;
+            const active = section === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setSection(item.id as AppSection);
+                  setMobileMoreOpen(false);
+                }}
+                className={`flex flex-col items-center justify-center h-full min-h-[44px] ${
+                  active ? 'text-[#2563EB]' : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                <Icon className="w-5 h-5" />
+                <span className="text-[10px] font-medium mt-1">{item.label}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileMoreOpen(true)}
+            className={`flex flex-col items-center justify-center h-full min-h-[44px] ${
+              ['designer', 'automations', 'settings'].includes(section)
+                ? 'text-[#2563EB]'
+                : 'text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            <MoreHorizontal className="w-5 h-5" />
+            <span className="text-[10px] font-medium mt-1">More</span>
+          </button>
+        </nav>
+
+        {/* Mobile "More" Bottom Sheet */}
+        {mobileMoreOpen && (
+          <div className="md:hidden fixed inset-0 z-50 bg-slate-950/50 flex items-end">
+            <div className="w-full bg-white dark:bg-[#151E32] rounded-t-3xl p-6 space-y-3 border-t border-slate-200 dark:border-slate-800">
+              <div className="flex items-center justify-between pb-2">
+                <span className="font-display text-lg font-semibold">Workspace Tools</span>
+                <button
+                  type="button"
+                  onClick={() => setMobileMoreOpen(false)}
+                  aria-label="Close menu"
+                  className="p-2"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              {[
+                { id: 'designer', label: 'Visitor Page Designer', icon: Palette },
+                { id: 'automations', label: 'Automations & WhatsApp', icon: Zap },
+                { id: 'settings', label: 'Workspace Settings', icon: Settings },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setSection(item.id as AppSection);
+                      setMobileMoreOpen(false);
+                    }}
+                    className="w-full min-h-[48px] px-4 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center gap-3 text-sm font-medium"
+                  >
+                    <Icon className="w-4 h-4 text-[#2563EB]" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => signOut(auth)}
+                className="w-full min-h-[48px] px-4 rounded-xl border border-red-200 dark:border-red-900/40 text-red-600 flex items-center gap-3 text-sm font-medium"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Command Search Modal */}
+        <Modal
+          open={commandOpen}
+          onClose={() => setCommandOpen(false)}
+          title="Quick Command Search"
+          subtitle="Jump to any lead, QR campaign, or workspace section."
+        >
+          <div className="space-y-3">
+            <input
+              type="text"
+              autoFocus
+              value={commandQuery}
+              onChange={(e) => setCommandQuery(e.target.value)}
+              placeholder="Search leads, companies, or sections..."
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1324] text-sm"
+            />
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {commandResults.map((res, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={res.action}
+                  className="w-full py-2.5 px-2 text-left flex items-center justify-between text-sm hover:bg-slate-50 dark:hover:bg-slate-800 rounded"
+                >
+                  <span className="font-medium">{res.label}</span>
+                  <span className="text-xs text-slate-500">{res.meta}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </Modal>
+
+        {/* Manual / Offline Stand Capture Modal */}
+        <CaptureLeadModal
+          open={captureOpen}
+          onClose={() => setCaptureOpen(false)}
+          activeEvent={activeEvent}
+          campaigns={campaigns}
+          resources={activePage?.resources}
+          scoringRules={workspace.scoringRules}
+          isOfflineMode={isOfflineMode}
+          onCapture={handleCaptureLead}
+        />
+
+        <ToastStack
+          toasts={toasts}
+          onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+        />
+      </div>
+    </ErrorBoundary>
+  );
+}
