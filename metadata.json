@@ -1,6 +1,6 @@
 {
   "name": "ExpoLead",
-  "description": "Exhibition lead-capture and automated follow-up operating system. Scan, capture, deliver resources via WhatsApp or email, qualify leads, and measure event ROI.",
+  "description": "Kapt — Turn every visit into a lead. Exhibition lead-capture and automated follow-up operating system.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -106,7 +106,7 @@ const DEMO_PUBLIC_PAGE: PublicPage = {
     description: 'Select the materials you need and receive them immediately on WhatsApp or email from our stand team.',
     formHeading: 'Where should we send your pack?',
     buttonText: 'Send Requested Pack',
-    footerText: 'Powered by ExpoLead · Verified Stand Capture',
+    footerText: 'Powered by Kapt · Verified Stand Capture',
     privacyNotice: 'We process your details solely to deliver requested exhibition materials in accordance with GDPR and Kenya DPA.',
     thankYouMessage: 'Your exhibition pack is on its way.',
   },
@@ -115,7 +115,7 @@ const DEMO_PUBLIC_PAGE: PublicPage = {
   thankYou: {
     showReference: true,
     showMaskedDelivery: true,
-    bookingUrl: 'https://cal.com/expolead-demo',
+    bookingUrl: 'https://cal.com/kapt-demo',
     contactPhone: '+254 711 840 220',
     contactEmail: 'sales@horizonindustrial.co',
   },
@@ -134,12 +134,12 @@ const NAV_ITEMS: { id: AppSection; label: string; icon: typeof LayoutDashboard }
 export default function App() {
   const [dark, setDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    return localStorage.getItem('expolead_theme') === 'dark';
+    return (localStorage.getItem('kapt_theme') || localStorage.getItem('expolead_theme')) === 'dark';
   });
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
-    localStorage.setItem('expolead_theme', dark ? 'dark' : 'light');
+    localStorage.setItem('kapt_theme', dark ? 'dark' : 'light');
   }, [dark]);
 
   useEffect(() => {
@@ -178,7 +178,7 @@ export default function App() {
   const [isOfflineMode, setIsOfflineMode] = useState(false);
   const [offlineQueue, setOfflineQueue] = useState<Lead[]>(() => {
     try {
-      const raw = localStorage.getItem('expolead_offline_queue');
+      const raw = localStorage.getItem('kapt_offline_queue') || localStorage.getItem('expolead_offline_queue');
       return raw ? JSON.parse(raw) : [];
     } catch {
       return [];
@@ -336,7 +336,7 @@ export default function App() {
           } else {
             await setDoc(userRef, {
               uid: user.uid,
-              email: (user.email || 'user@expolead.app').slice(0, 200),
+              email: (user.email || 'user@kapt.app').slice(0, 200),
               displayName: (user.displayName || 'Exhibitor').slice(0, 120),
               photoURL: (user.photoURL || '').slice(0, 500),
               createdAt: serverTimestamp(),
@@ -620,7 +620,7 @@ export default function App() {
         startDate: input.startDate,
         endDate: input.endDate,
         boothNumber: input.boothNumber,
-        description: 'Created in ExpoLead workspace',
+        description: 'Created in Kapt workspace',
         status: 'live',
         leadGoal: Math.round(input.leadGoal),
         boothCost: input.boothCost,
@@ -720,7 +720,7 @@ export default function App() {
     if (isOfflineMode) {
       const nextQueue = [...offlineQueue, newLead];
       setOfflineQueue(nextQueue);
-      localStorage.setItem('expolead_offline_queue', JSON.stringify(nextQueue));
+      localStorage.setItem('kapt_offline_queue', JSON.stringify(nextQueue));
       addToast('Lead saved to offline queue', 'warning', 'Will sync automatically when reconnected.');
       return;
     }
@@ -755,6 +755,7 @@ export default function App() {
       });
     }
     setOfflineQueue([]);
+    localStorage.removeItem('kapt_offline_queue');
     localStorage.removeItem('expolead_offline_queue');
     addToast(`Synchronized ${offlineQueue.length} offline lead(s) to Firestore`, 'success');
   };
@@ -1117,7 +1118,7 @@ export default function App() {
       <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] dark:bg-[#0B1324]">
         <div className="space-y-3 text-center">
           <div className="w-8 h-8 border-2 border-[#2563EB] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm text-slate-600 dark:text-slate-400">Loading ExpoLead workspace...</p>
+          <p className="text-sm text-slate-600 dark:text-slate-400">Loading Kapt workspace...</p>
         </div>
       </div>
     );
@@ -1247,11 +1248,14 @@ export default function App() {
               onClick={() => setSection('overview')}
               className="flex items-center gap-2.5 whitespace-nowrap shrink-0"
             >
-              <div className="w-7 h-7 rounded-md bg-[#0B1324] dark:bg-[#2563EB] text-white flex items-center justify-center">
+              <div
+                className="w-7 h-7 rounded-md bg-[#0B1324] dark:bg-[#2563EB] text-white flex items-center justify-center"
+                aria-label="Kapt"
+              >
                 <QrCode className="w-4 h-4" />
               </div>
               <span className="font-display text-lg font-semibold text-slate-900 dark:text-white">
-                ExpoLead
+                Kapt
               </span>
             </button>
 
@@ -1286,7 +1290,7 @@ export default function App() {
         {/* Mobile Compact Top Bar */}
         <header className="md:hidden sticky top-0 z-30 h-14 px-4 bg-white/95 dark:bg-[#151E32]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 no-print">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-md bg-[#0B1324] dark:bg-[#2563EB] text-white flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-md bg-[#0B1324] dark:bg-[#2563EB] text-white flex items-center justify-center shrink-0" aria-label="Kapt">
               <QrCode className="w-4 h-4" />
             </div>
             <div className="min-w-0">

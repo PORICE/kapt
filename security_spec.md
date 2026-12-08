@@ -1,4 +1,4 @@
-# ExpoLead Security Specification (Phase 0 TDD)
+# Kapt Security Specification (Phase 0 TDD)
 
 ## 1. Data Invariants
 1. **PII Isolation**: User profiles (`/users/{userId}`) and workspace leads (`/workspaces/{workspaceId}/leads/{leadId}`) are never publicly readable or listable. Only verified workspace members (`exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid))` or `ownerId == request.auth.uid`) can read or list workspace leads.

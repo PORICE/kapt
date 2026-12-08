@@ -35,7 +35,7 @@ const INTEGRATIONS_LIST = [
   { id: 'salesforce', name: 'Salesforce', category: 'CRM', description: 'Create Lead and CampaignMember records automatically.' },
   { id: 'zoho', name: 'Zoho CRM', category: 'CRM', description: 'Route regional stand captures directly to sales owners.' },
   { id: 'google_sheets', name: 'Google Sheets', category: 'Spreadsheets', description: 'Real-time backup ledger of consented visitor captures.' },
-  { id: 'slack', name: 'Slack', category: 'Notifications', description: 'Instant #expo-hot-leads alerts when quotation requests arrive.' },
+  { id: 'slack', name: 'Slack', category: 'Notifications', description: 'Instant #kapt-hot-leads alerts when quotation requests arrive.' },
   { id: 'webhooks', name: 'REST API & Webhooks', category: 'Developer', description: 'Signed JSON webhook events for custom ERP pipelines.' },
 ];
 
@@ -78,7 +78,7 @@ export function AutomationsCenter({
     .replace(/\{\{event\}\}/g, 'Global Tech Expo 2026')
     .replace(/\{\{booth\}\}/g, 'Booth B-14')
     .replace(/\{\{resource\}\}/g, '2026 Product Catalogue')
-    .replace(/\{\{ref_code\}\}/g, 'EXP-4821');
+    .replace(/\{\{ref_code\}\}/g, 'KAPT-4821');
   const [ruleForm, setRuleForm] = useState({
     name: '',
     trigger: 'Lead captured',

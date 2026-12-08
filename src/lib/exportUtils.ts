@@ -20,7 +20,7 @@ function triggerCsvDownload(csvContent: string, filename: string): void {
   URL.revokeObjectURL(url);
 }
 
-export function exportLeadsToCsv(leads: Lead[], filename = 'expolead-export.csv'): void {
+export function exportLeadsToCsv(leads: Lead[], filename = 'kapt-leads.csv'): void {
   const headers = [
     'Reference',
     'Full Name',
@@ -190,7 +190,7 @@ export function exportCampaignStatsToCsv(params: {
   const safeSlug = campaign.slug.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase();
   const filename =
     params.filename ||
-    `expolead-campaign-${safeSlug}-${new Date().toISOString().slice(0, 10)}.csv`;
+    `kapt-campaign-${safeSlug}-${new Date().toISOString().slice(0, 10)}.csv`;
 
   const csvContent = [headers, row].map((r) => r.map(csvEscape).join(',')).join('\r\n');
   triggerCsvDownload(csvContent, filename);

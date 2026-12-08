@@ -132,7 +132,7 @@ export function ReportsAnalytics({
           <button
             type="button"
             onClick={() => {
-              exportLeadsToCsv(eventLeads, 'expolead-report.csv');
+              exportLeadsToCsv(eventLeads, 'kapt-report.csv');
               onToast('Report exported as CSV', 'success');
             }}
             className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#151E32] text-xs font-medium"

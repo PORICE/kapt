@@ -83,7 +83,7 @@ export function CampaignsManager({
     : null;
 
   const baseUrl =
-    typeof window !== 'undefined' ? window.location.origin : 'https://expolead.app';
+    typeof window !== 'undefined' ? window.location.origin : 'https://kapt.app';
   const qrUrl = activeCampaign ? `${baseUrl}/?visit=${activeCampaign.slug}` : baseUrl;
 
   const handleExportCampaignStats = (camp: Campaign) => {

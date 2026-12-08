@@ -75,7 +75,7 @@ export function PublicVisitorPage({
   onExitPublic,
   onSubmitVisitorLead,
 }: PublicVisitorPageProps) {
-  const draftKey = `expolead_visitor_draft_${page.slug}`;
+  const draftKey = `kapt_visitor_draft_${page.slug}`;
   const [lang, setLang] = useState<'en' | 'sw' | 'fr'>('en');
   const [fullName, setFullName] = useState('');
   const [countryCode, setCountryCode] = useState('+254');
@@ -203,7 +203,7 @@ export function PublicVisitorPage({
       return;
     }
 
-    const refCode = `EXP-${Math.floor(1000 + Math.random() * 9000)}`;
+    const refCode = `KAPT-${Math.floor(1000 + Math.random() * 9000)}`;
     const idempotencyKey = `idem_${page.slug}_${(phone || email || fullName).replace(/[^a-zA-Z0-9]/g, '')}_${Math.floor(Date.now() / 60000)}`;
     const interactionDurationSeconds = Math.max(
       1,

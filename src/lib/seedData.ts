@@ -31,9 +31,9 @@ export async function provisionWorkspaceWithSampleData(
   const camp1Id = 'camp_booth_entrance';
   const camp2Id = 'camp_product_display';
   const camp3Id = 'camp_staff_badge';
-  const slug1 = `expo-${workspaceId.slice(-6)}-entrance`;
-  const slug2 = `expo-${workspaceId.slice(-6)}-display`;
-  const slug3 = `expo-${workspaceId.slice(-6)}-badge`;
+  const slug1 = `kapt-${workspaceId.slice(-6)}-entrance`;
+  const slug2 = `kapt-${workspaceId.slice(-6)}-display`;
+  const slug3 = `kapt-${workspaceId.slice(-6)}-badge`;
 
   const safeCompanyName = input.companyName.trim().slice(0, 120) || 'Horizon Industrial Ltd';
   const safeIndustry = (input.industry || 'Industrial & Manufacturing').slice(0, 80);
@@ -90,7 +90,7 @@ export async function provisionWorkspaceWithSampleData(
         doc(db, 'users', user.uid),
         {
           uid: user.uid,
-          email: (user.email || 'user@expolead.app').slice(0, 200),
+          email: (user.email || 'user@kapt.app').slice(0, 200),
           displayName: (user.displayName || 'Exhibitor').slice(0, 120),
           photoURL: (user.photoURL || '').slice(0, 500),
           defaultWorkspaceId: workspaceId,
@@ -108,7 +108,7 @@ export async function provisionWorkspaceWithSampleData(
   void (async () => {
     try {
       const safeName = (user.displayName || 'Workspace Owner').trim().slice(0, 120) || 'Workspace Owner';
-      const safeEmail = (user.email || 'owner@expolead.app').trim().slice(0, 200) || 'owner@expolead.app';
+      const safeEmail = (user.email || 'owner@kapt.app').trim().slice(0, 200) || 'owner@kapt.app';
       const safeAvatarUrl = user.photoURL && user.photoURL.length <= 300 ? user.photoURL : '';
 
       await setDoc(doc(db, 'workspaces', workspaceId, 'members', user.uid), {

@@ -31,7 +31,7 @@ function getGeminiClient(): GoogleGenAI | null {
 }
 
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'expolead-server' });
+  res.json({ status: 'ok', service: 'kapt-server' });
 });
 
 app.post('/api/ai/draft-followup', async (req, res) => {
@@ -257,7 +257,7 @@ async function startServer() {
   }
 
   httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`ExpoLead server listening on http://0.0.0.0:${PORT}`);
+    console.log(`Kapt server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

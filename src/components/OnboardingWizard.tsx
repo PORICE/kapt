@@ -351,7 +351,7 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
 
               <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1324] p-4">
                 <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 mb-2">
-                  ExpoLead will automatically provision:
+                  Kapt will automatically provision:
                 </p>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-600 dark:text-slate-400">
                   <li>· Branded mobile visitor page</li>
@@ -393,7 +393,7 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] disabled:opacity-60"
               >
                 <Check className="w-4 h-4" />
-                {submitting ? 'Provisioning Workspace...' : 'Launch ExpoLead Workspace'}
+                {submitting ? 'Provisioning Workspace...' : 'Launch Kapt Workspace'}
               </button>
             )}
           </div>

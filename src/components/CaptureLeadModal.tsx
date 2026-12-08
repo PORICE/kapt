@@ -113,7 +113,7 @@ export function CaptureLeadModal({
         scoreCategory: liveSmartScore.category,
         scoreBreakdown: liveSmartScore.breakdown,
         interactionDurationSeconds: duration,
-        referenceCode: `EXP-${Math.floor(1000 + Math.random() * 9000)}`,
+        referenceCode: `KAPT-${Math.floor(1000 + Math.random() * 9000)}`,
       });
       setFullName('');
       setCompany('');

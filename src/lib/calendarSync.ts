@@ -223,11 +223,11 @@ export function downloadMeetingIcs(
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//ExpoLead//Exhibition Meeting Sync//EN',
+    'PRODID:-//Kapt//Exhibition Meeting Sync//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:REQUEST',
     'BEGIN:VEVENT',
-    `UID:${payload.uid}@expolead.app`,
+    `UID:${payload.uid}@kapt.app`,
     `DTSTAMP:${toCompactUtc(new Date().toISOString())}`,
     `DTSTART:${toCompactUtc(payload.startIso)}`,
     `DTEND:${toCompactUtc(payload.endIso)}`,

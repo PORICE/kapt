@@ -35,11 +35,11 @@ export function AuthLanding({
       <header className="w-full border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-[#0B1324]/90 backdrop-blur-md">
         <div className="max-w-[1300px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
           <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-[#0B1324] dark:bg-[#2563EB] text-white flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-[#0B1324] dark:bg-[#2563EB] text-white flex items-center justify-center" aria-label="Kapt">
               <QrCode className="w-4 h-4" />
             </div>
             <span className="font-display text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
-              ExpoLead
+              Kapt
             </span>
           </div>
 
@@ -76,7 +76,7 @@ export function AuthLanding({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-center">
             <p className="text-sm font-medium text-[#2563EB] dark:text-[#818CF8] mb-3">
-              Exhibition Sales Operating System
+              Turn every visit into a lead.
             </p>
             <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight text-slate-900 dark:text-white leading-[1.12] mb-5 text-balance">
               Scan. Capture. Deliver. Follow up. Measure.

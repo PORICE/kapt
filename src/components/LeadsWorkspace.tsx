@@ -138,7 +138,7 @@ export function LeadsWorkspace({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<'table' | 'board'>(() => {
     try {
-      return localStorage.getItem('expolead_leads_view') === 'board' ? 'board' : 'table';
+      return (localStorage.getItem('kapt_leads_view') || localStorage.getItem('expolead_leads_view')) === 'board' ? 'board' : 'table';
     } catch {
       return 'table';
     }
@@ -261,7 +261,7 @@ export function LeadsWorkspace({
   const handleChangeViewMode = (mode: 'table' | 'board') => {
     setViewMode(mode);
     try {
-      localStorage.setItem('expolead_leads_view', mode);
+      localStorage.setItem('kapt_leads_view', mode);
     } catch {
       // Ignore storage errors
     }
@@ -362,7 +362,7 @@ export function LeadsWorkspace({
 
   const handleExportSelected = () => {
     const target = selectedIds.length > 0 ? leads.filter((l) => selectedIds.includes(l.id)) : filteredLeads;
-    exportLeadsToCsv(target, `expolead-leads-${new Date().toISOString().slice(0, 10)}.csv`);
+    exportLeadsToCsv(target, `kapt-leads-${new Date().toISOString().slice(0, 10)}.csv`);
     onToast(`Exported ${target.length} lead(s) to CSV`, 'success');
   };
 
