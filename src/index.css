@@ -1,10 +1,90 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  /* Typography scale (premium polish layer) */
+  --text-h1: 28px;
+  --text-h1--line-height: 36px;
+
+  --text-h2: 20px;
+  --text-h2--line-height: 28px;
+
+  --text-h3: 15px;
+  --text-h3--line-height: 22px;
+
+  --text-body: 14px;
+  --text-body--line-height: 22px;
+
+  --text-table: 14px;
+  --text-table--line-height: 20px;
+
+  --text-label: 13px;
+  --text-label--line-height: 18px;
+
+  --text-overline: 11px;
+  --text-overline--line-height: 16px;
+
+  --text-stat: 32px;
+  --text-stat--line-height: 40px;
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/Inter-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/Inter-latin-500-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/Inter-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/PlusJakartaSans-latin-500-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/PlusJakartaSans-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/PlusJakartaSans-latin-700-normal.woff2') format('woff2');
+}
+
+/* Lucide icons: consistent 1.5px stroke at all sizes */
+.lucide {
+  stroke-width: 1.5;
+}
+
 @layer base {
   :root {
-    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-display: var(--font-sans);
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
     /* Light theme tokens */
@@ -283,6 +363,85 @@
   html:not(.dark) hr {
     border: 0;
     border-top: 1px solid var(--border-subtle);
+  }
+}
+
+/* Background depth layer: blurred brand-tinted blobs + faint dot grid.
+   Parallax is transform-only and disabled under reduced motion. */
+.bg-depth {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bg-depth__blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  will-change: transform;
+}
+
+.bg-depth__blob-a {
+  width: 540px;
+  height: 540px;
+  top: -170px;
+  left: -130px;
+  background: var(--brand);
+  opacity: 0.07;
+}
+
+.bg-depth__blob-b {
+  width: 620px;
+  height: 620px;
+  bottom: -250px;
+  right: -170px;
+  background: var(--brand);
+  opacity: 0.06;
+}
+
+.bg-depth__dot {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 30%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 30%, transparent 75%);
+}
+
+.dark .bg-depth__blob-a {
+  opacity: 0.1;
+}
+
+.dark .bg-depth__blob-b {
+  opacity: 0.09;
+}
+
+@supports (animation-timeline: scroll()) {
+  .bg-depth__blob-a {
+    animation: bg-depth-drift-a linear both;
+    animation-timeline: scroll(root);
+  }
+  .bg-depth__blob-b {
+    animation: bg-depth-drift-b linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+@keyframes bg-depth-drift-a {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, -70px, 0); }
+}
+
+@keyframes bg-depth-drift-b {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 60px, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-depth__blob {
+    animation: none;
   }
 }
 

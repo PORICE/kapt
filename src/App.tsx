@@ -1402,6 +1402,12 @@ export default function App() {
   return (
     <ErrorBoundary>
       <div className="min-h-screen flex flex-col bg-[var(--bg-page)] dark:bg-[var(--dark-page)] text-[var(--text-primary)] dark:text-[var(--dark-text)]">
+        {/* Subtle background depth: blurred brand blobs + dot grid, parallax on scroll */}
+        <div aria-hidden="true" className="bg-depth pointer-events-none">
+          <div className="bg-depth__blob bg-depth__blob-a" />
+          <div className="bg-depth__blob bg-depth__blob-b" />
+          <div className="bg-depth__dot" />
+        </div>
         {/* Desktop app navigation */}
         <header className="hidden md:block sticky top-0 z-30 bg-[var(--bg-surface)] dark:bg-[var(--dark-header)] border-b border-[var(--border-default)] dark:border-slate-800 no-print">
           <div className="max-w-[1400px] mx-auto px-4 lg:px-6 h-[68px] flex items-center gap-4 lg:gap-6">

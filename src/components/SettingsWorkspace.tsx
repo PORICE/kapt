@@ -153,7 +153,7 @@ export function SettingsWorkspace({
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--brand)] dark:text-blue-400">
               Workspace control centre
             </p>
-            <h1 className="font-display text-3xl font-semibold text-slate-950 dark:text-white tracking-tight mt-1">
+            <h1 className="font-display text-h1 font-bold text-slate-950 dark:text-white tracking-tight mt-1">
               Settings
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5 max-w-2xl leading-6">

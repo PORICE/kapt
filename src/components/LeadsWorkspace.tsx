@@ -548,7 +548,7 @@ export function LeadsWorkspace({
                   {activeEvent?.name || 'All exhibitions'}
                 </span>
               </div>
-              <h1 className="font-display text-3xl font-semibold text-slate-950 dark:text-white tracking-tight">
+              <h1 className="font-display text-h1 font-bold text-slate-950 dark:text-white tracking-tight">
                 Leads & Follow-Up
               </h1>
               <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5 max-w-xl leading-6">

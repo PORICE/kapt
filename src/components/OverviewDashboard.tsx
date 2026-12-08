@@ -20,6 +20,7 @@ import type {
   WorkspaceMember,
 } from '../types/expolead';
 import { Modal, Select, StatusLabel } from './ui/Primitives';
+import { CountUp } from './ui/CountUp';
 
 interface OverviewDashboardProps {
   workspace: Workspace;
@@ -232,19 +233,21 @@ export function OverviewDashboard({
       <section aria-label="Exhibition metrics">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { label: 'QR scans', value: totalScans.toLocaleString(), sub: `${uniqueVisitors} unique visitors`, tone: 'text-blue-600 dark:text-blue-400' },
-            { label: 'Leads captured', value: leadsCaptured.toLocaleString(), sub: `${qualifiedLeads} qualified`, tone: 'text-indigo-600 dark:text-indigo-400' },
-            { label: 'Conversion', value: `${conversionRate}%`, sub: 'Visitors who became leads', tone: 'text-emerald-600 dark:text-emerald-400' },
-            { label: 'Needs follow-up', value: awaitingFollowup.toLocaleString(), sub: 'New or unassigned', tone: awaitingFollowup > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400' },
+            { label: 'QR scans', value: totalScans, sub: `${uniqueVisitors} unique visitors`, tone: 'text-blue-600 dark:text-blue-400' },
+            { label: 'Leads captured', value: leadsCaptured, sub: `${qualifiedLeads} qualified`, tone: 'text-indigo-600 dark:text-indigo-400' },
+            { label: 'Conversion', value: conversionRate, sub: 'Visitors who became leads', tone: 'text-emerald-600 dark:text-emerald-400' },
+            { label: 'Needs follow-up', value: awaitingFollowup, sub: 'New or unassigned', tone: awaitingFollowup > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400' },
           ].map((metric) => (
             <div
               key={metric.label}
               className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] px-4 py-4 shadow-sm"
             >
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">{metric.label}</p>
-              <p className={`font-mono-tabular text-2xl font-semibold mt-1 ${metric.tone}`}>
-                {metric.value}
-              </p>
+              <CountUp
+                className={`block font-mono-tabular text-[32px] leading-[40px] font-bold tabular-nums mt-1 ${metric.tone}`}
+                value={metric.value}
+                format={metric.label === 'Conversion' ? (n: number) => `${n}%` : (n: number) => n.toLocaleString()}
+              />
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{metric.sub}</p>
             </div>
           ))}

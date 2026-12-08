@@ -120,7 +120,7 @@ export function ReportsAnalytics({
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="font-display text-h1 font-bold text-slate-900 dark:text-white tracking-tight">
             Reports & Exhibition ROI
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
@@ -188,7 +188,7 @@ export function ReportsAnalytics({
         <section className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6">
           <div className="flex items-center justify-between mb-5">
             <div>
-              <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
+              <h2 className="font-display text-h2 font-semibold text-slate-900 dark:text-white">
                 8-Stage Lead Funnel
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -227,7 +227,7 @@ export function ReportsAnalytics({
 
         <section className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6 space-y-6">
           <div>
-            <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
+            <h2 className="font-display text-h2 font-semibold text-slate-900 dark:text-white">
               Interest Breakdown
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -283,7 +283,7 @@ export function ReportsAnalytics({
       <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
           <div>
-            <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
+            <h2 className="font-display text-h2 font-semibold text-slate-900 dark:text-white">
               Performance Comparison
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
