@@ -6,6 +6,7 @@ import {
   RefreshCw,
   Phone,
   Mail,
+  MessageCircle,
   MessageSquare,
   Sparkles,
   Check,
@@ -1324,6 +1325,24 @@ export function LeadsWorkspace({
                         aria-label="Call lead"
                       >
                         <Phone className="w-4 h-4" />
+                      </a>
+                    )}
+                    {lead.phone && (
+                      <a
+                        href={`https://wa.me/${lead.countryCode}${lead.phone}?text=${encodeURIComponent(`Hi, this is Kapt. I'm following up on the resource pack for ${lead.company || lead.fullName}.`)}`}
+                        className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg bg-emerald-600 text-white"
+                        aria-label="WhatsApp lead"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                      </a>
+                    )}
+                    {lead.email && (
+                      <a
+                        href={`mailto:${lead.email}`}
+                        className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                        aria-label="Email lead"
+                      >
+                        <Mail className="w-4 h-4" />
                       </a>
                     )}
                     <button

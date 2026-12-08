@@ -165,6 +165,9 @@ export function Modal({
   children: React.ReactNode;
   maxWidth?: string;
 }) {
+  const [dragY, setDragY] = useState<number | null>(null);
+  const dragStartY = useRef<number | null>(null);
+
   if (!open) return null;
   return (
     <div
@@ -173,8 +176,34 @@ export function Modal({
       aria-modal="true"
     >
       <div
-        className={`w-full ${maxWidth} bg-white dark:bg-[var(--dark-surface)] border border-slate-200 dark:border-slate-800 rounded-t-2xl md:rounded-xl shadow-[var(--shadow-lg)] max-h-[90vh] flex flex-col overflow-hidden`}
+        className={`w-full ${maxWidth} bg-white dark:bg-[var(--dark-surface)] border border-slate-200 dark:border-slate-800 rounded-t-2xl md:rounded-xl shadow-[var(--shadow-lg)] max-h-[90vh] flex flex-col overflow-hidden touch-none`}
+        style={{
+          transform: dragY ? `translateY(${dragY}px)` : undefined,
+          transition: dragY ? 'none' : 'transform 260ms cubic-bezier(0.32, 0.72, 0, 1)',
+        }}
+        onPointerDown={(e) => {
+          if (e.pointerType === 'mouse') return;
+          dragStartY.current = e.clientY;
+          setDragY(0);
+        }}
+        onPointerMove={(e) => {
+          if (dragStartY.current === null) return;
+          const delta = e.clientY - dragStartY.current;
+          setDragY(Math.max(0, delta));
+        }}
+        onPointerUp={(e) => {
+          if (dragStartY.current === null) return;
+          const delta = e.clientY - dragStartY.current;
+          dragStartY.current = null;
+          setDragY(null);
+          if (delta > 90) onClose();
+        }}
+        onPointerCancel={() => {
+          dragStartY.current = null;
+          setDragY(null);
+        }}
       >
+        <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mt-3 mb-1 shrink-0" />
         <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-200 dark:border-slate-800">
           <div>
             <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">

@@ -191,6 +191,8 @@ export default function App() {
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [mobileMoreDrag, setMobileMoreDrag] = useState<number | null>(null);
+  const mobileMoreDragStart = useRef<number | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [googleCalendarConnected, setGoogleCalendarConnected] = useState(false);
   const [googleCalendarEmail, setGoogleCalendarEmail] = useState<string | undefined>(undefined);
@@ -1929,7 +1931,35 @@ export default function App() {
         {/* Mobile "More" Bottom Sheet */}
         {mobileMoreOpen && (
           <div className="md:hidden fixed inset-0 z-50 bg-slate-950/50 flex items-end">
-            <div className="w-full bg-white dark:bg-[var(--dark-surface)] rounded-t-3xl p-6 space-y-3 border-t border-slate-200 dark:border-slate-800">
+            <div
+              className="w-full bg-white dark:bg-[var(--dark-surface)] rounded-t-3xl p-6 space-y-3 border-t border-slate-200 dark:border-slate-800 touch-none"
+              style={{
+                transform: mobileMoreDrag ? `translateY(${mobileMoreDrag}px)` : undefined,
+                transition: mobileMoreDrag ? 'none' : 'transform 260ms cubic-bezier(0.32, 0.72, 0, 1)',
+              }}
+              onPointerDown={(e) => {
+                if (e.pointerType === 'mouse') return;
+                mobileMoreDragStart.current = e.clientY;
+                setMobileMoreDrag(0);
+              }}
+              onPointerMove={(e) => {
+                if (mobileMoreDragStart.current === null) return;
+                const delta = e.clientY - mobileMoreDragStart.current;
+                setMobileMoreDrag(Math.max(0, delta));
+              }}
+              onPointerUp={(e) => {
+                if (mobileMoreDragStart.current === null) return;
+                const delta = e.clientY - mobileMoreDragStart.current;
+                mobileMoreDragStart.current = null;
+                setMobileMoreDrag(null);
+                if (delta > 90) setMobileMoreOpen(false);
+              }}
+              onPointerCancel={() => {
+                mobileMoreDragStart.current = null;
+                setMobileMoreDrag(null);
+              }}
+            >
+              <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mb-2 shrink-0" />
               <div className="flex items-center justify-between pb-2">
                 <span className="font-display text-lg font-semibold">Workspace Tools</span>
                 <button
