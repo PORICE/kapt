@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Download, Printer, Sparkles, TrendingUp, BarChart2 } from 'lucide-react';
 import type { Campaign, EventItem, Lead, WorkspaceMember } from '../types/expolead';
 import { exportLeadsToCsv } from '../lib/exportUtils';
+import { DonutChart } from './ui/DonutChart';
 
 interface ReportsAnalyticsProps {
   events: EventItem[];
@@ -235,7 +236,9 @@ export function ReportsAnalytics({
             </p>
           </div>
 
-          <div className="space-y-3">
+          <div className="flex items-center gap-5">
+            <DonutChart segments={interestRows.map(([label, value]) => ({ label, value }))} />
+            <div className="space-y-3 flex-1 min-w-0">
             {interestRows.map(([label, count]) => {
               const pct = formsCompleted > 0 ? Math.round((count / formsCompleted) * 100) : 0;
               return (
@@ -247,6 +250,7 @@ export function ReportsAnalytics({
                 </div>
               );
             })}
+            </div>
           </div>
 
           <div className="pt-5 border-t border-slate-100 dark:border-slate-800">

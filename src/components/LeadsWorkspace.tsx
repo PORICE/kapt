@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Search,
   Download,
@@ -1203,12 +1204,18 @@ export function LeadsWorkspace({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                <AnimatePresence initial={false}>
                 {filteredLeads.map((lead) => {
                   const isSelected = selectedIds.includes(lead.id);
                   return (
-                  <tr
+                  <motion.tr
                     key={lead.id}
-                    className={`transition-colors lead-row-in ${
+                    layout
+                    initial={{ opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
+                    className={`transition-colors lead-highlight ${
                       isSelected
                         ? 'bg-blue-50/50 dark:bg-blue-950/25'
                         : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
@@ -1279,9 +1286,10 @@ export function LeadsWorkspace({
                         {lead.scoreCategory}
                       </span>
                     </td>
-                  </tr>
+                  </motion.tr>
                   );
                 })}
+                </AnimatePresence>
               </tbody>
             </table>
           </div>
@@ -1304,12 +1312,18 @@ export function LeadsWorkspace({
                 </span>
               )}
             </div>
+            <AnimatePresence initial={false}>
             {filteredLeads.map((lead) => {
               const isSelected = selectedIds.includes(lead.id);
               return (
-              <div
+              <motion.div
                 key={lead.id}
-                className={`p-4 space-y-3 transition-colors lead-row-in ${
+                layout
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
+                className={`p-4 space-y-3 transition-colors lead-highlight ${
                   isSelected ? 'bg-blue-50/40 dark:bg-blue-950/20' : ''
                 }`}
               >
@@ -1382,9 +1396,10 @@ export function LeadsWorkspace({
                     </button>
                   </div>
                 </div>
-              </div>
+              </motion.div>
               );
             })}
+            </AnimatePresence>
           </div>
         </div>
       )}

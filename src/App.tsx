@@ -1438,11 +1438,10 @@ export default function App() {
                 const Icon = item.icon;
                 const active = section === item.id;
                 return (
+                  <Tooltip key={item.id} content={item.label}>
                   <button
-                    key={item.id}
                     type="button"
                     onClick={() => setSection(item.id)}
-                    title={item.label}
                     aria-current={active ? 'page' : undefined}
                     className={`inline-flex items-center justify-center gap-1.5 px-2 lg:px-2.5 xl:px-3 py-2 rounded-lg text-[11px] xl:text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
                       active
@@ -1453,6 +1452,7 @@ export default function App() {
                     <Icon className={`hidden xl:block w-3.5 h-3.5 ${active ? 'text-[var(--brand)] dark:text-blue-400' : ''}`} />
                     <span>{item.label}</span>
                   </button>
+                  </Tooltip>
                 );
               })}
             </nav>
@@ -1486,15 +1486,16 @@ export default function App() {
                 <Plus className="w-3.5 h-3.5" />
                 <span className="hidden lg:inline">New lead</span>
               </button>
-              <button
-                type="button"
-                onClick={() => signOut(auth)}
-                aria-label="Sign out"
-                title="Sign out"
-                className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-300 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 dark:hover:text-red-400 transition-colors"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
+              <Tooltip content="Sign out">
+                <button
+                  type="button"
+                  onClick={() => signOut(auth)}
+                  aria-label="Sign out"
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-300 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </Tooltip>
             </div>
           </div>
         </header>

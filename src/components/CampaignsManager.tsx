@@ -5,6 +5,7 @@ import { CAMPAIGN_PLACEMENTS } from '../lib/templates';
 import { exportCampaignStatsToCsv } from '../lib/exportUtils';
 import { QrCodePreview } from './QrCodePreview';
 import { EmptyState, Modal, Select, StatusLabel } from './ui/Primitives';
+import { Tooltip } from './ui/Tooltip';
 
 interface CampaignsManagerProps {
   workspace: Workspace;
@@ -170,12 +171,13 @@ export function CampaignsManager({
                         <span>{evt?.name || 'Event'}</span>
                         <span aria-hidden="true">·</span>
                         {isExpired ? (
-                          <span
-                            title={expiryReason || 'Campaign expired'}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 text-[11px] font-semibold"
-                          >
-                            Expired
-                          </span>
+                          <Tooltip content={expiryReason || 'Campaign expired'}>
+                            <span
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 text-[11px] font-semibold"
+                            >
+                              Expired
+                            </span>
+                          </Tooltip>
                         ) : (
                           <StatusLabel
                             tone={camp.status === 'active' ? 'success' : 'warning'}
@@ -203,19 +205,20 @@ export function CampaignsManager({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                      <Tooltip content={`Export CSV statistics for ${camp.name}`}>
                       <button
                         type="button"
                         onClick={() => handleExportCampaignStats(camp)}
-                        title={`Export CSV statistics for ${camp.name}`}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
                       >
                         <Download className="w-3.5 h-3.5" />
                         Export CSV
                       </button>
+                      </Tooltip>
+                      <Tooltip content={isExpired ? expiryReason || 'Campaign expired' : 'Pause campaign'}>
                       <button
                         type="button"
                         disabled={isExpired}
-                        title={isExpired ? expiryReason || 'Campaign expired' : undefined}
                         onClick={() =>
                           onUpdateCampaign(camp.id, {
                             status: camp.status === 'active' ? 'paused' : 'active',
@@ -235,6 +238,7 @@ export function CampaignsManager({
                           </>
                         )}
                       </button>
+                      </Tooltip>
                       <button
                         type="button"
                         onClick={() => onOpenPublicSlug(camp.slug)}
