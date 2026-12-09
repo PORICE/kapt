@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CHART_COLORS } from '../../lib/chartColors';
 
 interface DonutSegment {
   label: string;
@@ -6,16 +7,7 @@ interface DonutSegment {
 }
 
 // Monochrome grayscale ramp + (line-style as second differentiator); no accent hues.
-const PALETTE = [
-  'var(--text-primary)',
-  'var(--text-secondary)',
-  'var(--text-tertiary)',
-  'var(--text-disabled)',
-  'var(--text-primary)',
-  'var(--text-secondary)',
-  'var(--text-tertiary)',
-  'var(--text-disabled)',
-];
+const PALETTE = CHART_COLORS;
 
 const R = 15.915494309; // radius chosen so circumference = 100
 
@@ -53,7 +45,7 @@ export function DonutChart({ segments, size = 176 }: { segments: DonutSegment[];
                 strokeDasharray={`${shown} ${100 - shown}`}
                 strokeDashoffset={dashoffset}
                 style={{ transition: 'stroke-dasharray 800ms ease-out' }}
-              />
+              ><title>{`${seg.label}: ${seg.value} (${Math.round(pct)}% of selections)`}</title></circle>
             );
           })}
       </svg>

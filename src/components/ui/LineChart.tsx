@@ -27,7 +27,7 @@ export function LineChart({ series, height = H, ariaLabel = 'Line chart' }: { se
 
   const n = series.length;
   const values = series.map((s) => s.value);
-  const max = Math.max(1, ...values, 1);
+  const max = Math.ceil(Math.max(1, ...values) / 4) * 4;
   const innerW = W - PAD_L - PAD_R;
   const innerH = H - PAD_T - PAD_B;
   const baseline = PAD_T + innerH;
@@ -84,7 +84,7 @@ export function LineChart({ series, height = H, ariaLabel = 'Line chart' }: { se
         {areaPath && (
           <path
             d={areaPath}
-            fill="var(--brand)"
+            fill="var(--chart-blue)"
             fillOpacity={mounted ? 0.18 : 0}
             style={{ transition: 'fill-opacity 800ms ease-out', transitionDelay: '200ms' }}
           />
@@ -93,7 +93,7 @@ export function LineChart({ series, height = H, ariaLabel = 'Line chart' }: { se
           <path
             d={linePath}
             fill="none"
-            stroke="var(--brand)"
+            stroke="var(--chart-blue)"
             strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -104,6 +104,11 @@ export function LineChart({ series, height = H, ariaLabel = 'Line chart' }: { se
             style={{ transition: 'stroke-dashoffset 800ms ease-out' }}
           />
         )}
+        {points.map((point, index) => (
+          <circle key={index} cx={point.px} cy={point.py} r={3} fill="var(--chart-blue)" stroke="var(--bg-surface)" strokeWidth={2}>
+            <title>{`${series[index].label}: ${series[index].value} leads`}</title>
+          </circle>
+        ))}
       </svg>
     </div>
   );

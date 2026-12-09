@@ -85,6 +85,7 @@ import { SettingsWorkspace } from './components/SettingsWorkspace';
 import { CaptureLeadModal } from './components/CaptureLeadModal';
 import { Modal, scrollPageToTop, ToastStack, type ToastItem, type ToastKind } from './components/ui/Primitives';
 import { Tooltip } from './components/ui/Tooltip';
+import { WorkspaceSkeleton } from './components/ui/WorkspaceSkeleton';
 import { SquaresFour, UsersThree, ChartBar, QrCode as PhQrCode, PaintBrush, Lightning, GearSix } from '@phosphor-icons/react';
 
 const SIDEBAR_ICONS = { overview: SquaresFour, leads: UsersThree, reports: ChartBar, campaigns: PhQrCode, designer: PaintBrush, automations: Lightning, settings: GearSix };
@@ -1415,14 +1416,7 @@ export default function App() {
   }
 
   if (!authReady || loadingWorkspace) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-page)] dark:bg-[var(--dark-page)]">
-        <div className="space-y-3 text-center">
-          <div className="w-8 h-8 border border-[var(--brand)] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm text-slate-600 dark:text-slate-400">Loading Kapt workspace...</p>
-        </div>
-      </div>
-    );
+    return <WorkspaceSkeleton />;
   }
 
   if (!user) {
@@ -1735,6 +1729,7 @@ export default function App() {
 
         {/* Main Workspace Content */}
         <main className="flex-1 max-w-[1300px] w-full mx-auto px-4 sm:px-6 py-6 pb-24 md:pb-12">
+          <div key={section} className="page-entrance">
           {section === 'overview' && (
             <OverviewDashboard
               workspace={workspace}
@@ -2080,6 +2075,7 @@ export default function App() {
               onToast={addToast}
             />
           )}
+          </div>
         </main>
         </div>
 

@@ -4,6 +4,7 @@ import type { Campaign, EventItem, Lead, WorkspaceMember } from '../types/expole
 import { exportLeadsToCsv } from '../lib/exportUtils';
 import { DonutChart } from './ui/DonutChart';
 import { LineChart, type LinePoint } from './ui/LineChart';
+import { CHART_COLORS } from '../lib/chartColors';
 
 interface ReportsAnalyticsProps {
   events: EventItem[];
@@ -23,6 +24,7 @@ export function ReportsAnalytics({
   onToast,
 }: ReportsAnalyticsProps) {
   const [compareMode, setCompareMode] = useState<'campaigns' | 'placements' | 'salespeople'>('campaigns');
+  const [timeRange, setTimeRange] = useState<'activity' | 'recent'>('activity');
 
   const eventCampaigns = activeEvent
     ? campaigns.filter((c) => c.eventId === activeEvent.id)
@@ -79,16 +81,19 @@ export function ReportsAnalytics({
   };
 
   const days = 14;
-  const today = new Date();
+  const captureTimes = eventLeads.map(lead => createdAtTime(lead.createdAt)).filter((time): time is number => time !== null && Number.isFinite(time));
+  const today = timeRange === 'activity' && captureTimes.length ? new Date(Math.max(...captureTimes)) : new Date();
   today.setHours(0, 0, 0, 0);
-  const dayKey = (d: Date) => `${d.getMonth() + 1}/${d.getDate()}`;
+  const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  const chartDays: Date[] = [];
   const leadsOverTime: LinePoint[] = [];
   for (let i = days - 1; i >= 0; i--) {
     const d = new Date(today);
     d.setDate(today.getDate() - i);
-    leadsOverTime.push({ label: dayKey(d), value: 0 });
+    chartDays.push(d);
+    leadsOverTime.push({ label: `${d.getMonth() + 1}/${d.getDate()}`, value: 0 });
   }
-  const dayIndex = new Map(leadsOverTime.map((s, i) => [s.label, i]));
+  const dayIndex = new Map(chartDays.map((date, i) => [dayKey(date), i]));
   eventLeads.forEach((l) => {
     const t = createdAtTime(l.createdAt);
     if (t === null) return;
@@ -185,11 +190,16 @@ export function ReportsAnalytics({
 
       {/* Leads captured over time */}
       <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
         <h2 className="font-display text-h2 font-semibold text-slate-900 dark:text-white">
           Leads Captured Over Time
         </h2>
+        <div className="flex gap-1 rounded-lg bg-[var(--bg-subtle)] p-1" role="group" aria-label="Chart date range">
+          {(['activity', 'recent'] as const).map(range => <button key={range} type="button" aria-pressed={timeRange === range} onClick={() => setTimeRange(range)} className={`px-3 py-1.5 rounded-md text-xs ${timeRange === range ? 'bg-[var(--surface-slate)] text-[var(--ink-slate)] font-medium' : 'text-[var(--text-tertiary)]'}`}>{range === 'activity' ? 'Event activity' : 'Last 14 days'}</button>)}
+        </div>
+        </div>
         <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-          Daily captures over the last 14 days
+          Daily captures · 14-day window ending {today.toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'})}
         </p>
         <LineChart series={leadsOverTime} height={240} ariaLabel="Leads captured per day" />
       </section>
@@ -227,7 +237,7 @@ export function ReportsAnalytics({
                   <div className="h-2.5 w-full rounded bg-slate-100 dark:bg-slate-800 overflow-hidden">
                     <div
                       className="h-full rounded bg-[var(--brand)] bar-in"
-                      style={{ width: `${widthPct}%`, opacity: 1 - idx * 0.08 }}
+                      style={{ width: `${widthPct}%`, backgroundColor: CHART_COLORS[Math.min(Math.floor(idx / 2), CHART_COLORS.length - 1)] }}
                     />
                   </div>
                 </div>
@@ -249,11 +259,12 @@ export function ReportsAnalytics({
           <div className="flex items-center gap-5">
             <DonutChart segments={interestRows.map(([label, value]) => ({ label, value }))} />
             <div className="space-y-3 flex-1 min-w-0">
-            {interestRows.map(([label, count]) => {
-              const pct = formsCompleted > 0 ? Math.round((count / formsCompleted) * 100) : 0;
+            {interestRows.map(([label, count], index) => {
+              const totalSelections = interestRows.reduce((sum, [, value]) => sum + value, 0);
+              const pct = totalSelections > 0 ? Math.round((count / totalSelections) * 100) : 0;
               return (
                 <div key={label} className="flex items-center justify-between text-sm">
-                  <span className="text-slate-800 dark:text-slate-200 truncate pr-4">{label}</span>
+                  <span className="text-slate-800 dark:text-slate-200 truncate pr-4 inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full shrink-0" style={{backgroundColor:CHART_COLORS[index % CHART_COLORS.length]}} />{label}</span>
                   <span className="font-mono-tabular text-xs font-medium text-slate-600 dark:text-slate-400 shrink-0">
                     {count} ({pct}%)
                   </span>

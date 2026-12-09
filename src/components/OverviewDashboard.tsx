@@ -98,6 +98,7 @@ export function OverviewDashboard({
 
   const totalScans = eventCampaigns.reduce((acc, c) => acc + (c.scans || 0), 0);
   const uniqueVisitors = eventCampaigns.reduce((acc, c) => acc + (c.uniqueScans || 0), 0);
+  const campaignAverage = uniqueVisitors > 0 ? eventCampaigns.reduce((sum, campaign) => sum + campaign.leadsCount, 0) / uniqueVisitors : 0;
   const leadsCaptured = eventLeads.length;
   const conversionRate = uniqueVisitors > 0 ? Math.round((leadsCaptured / uniqueVisitors) * 100) : 0;
   const qualifiedLeads = eventLeads.filter((l) =>
@@ -258,19 +259,25 @@ export function OverviewDashboard({
           <div className="flex items-center justify-between gap-4 mb-7">
             <div>
               <h2 className="text-base font-semibold tracking-tight">Campaign performance</h2>
-              <p className="text-xs text-[var(--text-tertiary)] mt-1">Unique visitors across your event placements</p>
+              <p className="text-xs text-[var(--text-tertiary)] mt-1">Unique visitors · colour shows conversion against the event average</p>
             </div>
-            <button type="button" onClick={() => onNavigate('reports')} className="text-xs text-[var(--text-secondary)] inline-flex items-center gap-2">View report <ArrowRight className="w-3.5 h-3.5" /></button>
+            <button type="button" onClick={() => onNavigate('reports')} className="text-xs text-[var(--text-secondary)] inline-flex items-center gap-2 shrink-0">View reports <ArrowRight className="w-3.5 h-3.5" /></button>
           </div>
           <div className="h-52 flex items-end gap-3 sm:gap-6 border-b border-[var(--border-default)] pt-5" role="img" aria-label={eventCampaigns.map(c => `${c.name}: ${c.uniqueScans} unique visitors`).join(', ')}>
-            {eventCampaigns.length ? eventCampaigns.map((campaign, index) => (
+            {eventCampaigns.length ? eventCampaigns.map((campaign) => {
+              const rate = campaign.uniqueScans > 0 ? campaign.leadsCount / campaign.uniqueScans : 0;
+              const performance = !campaign.uniqueScans ? 'neutral' : rate >= campaignAverage ? 'good' : rate >= campaignAverage * 0.8 ? 'watch' : 'low';
+              const description = !campaign.uniqueScans ? 'No visits yet' : performance === 'good' ? 'At or above average' : performance === 'watch' ? 'Near average' : 'Below average';
+              return (
               <div key={campaign.id} className="flex-1 h-full flex flex-col justify-end items-center gap-2 min-w-0">
                 <span className="text-xs font-medium tabular-nums">{campaign.uniqueScans.toLocaleString()}</span>
-                <div className="w-full rounded-t-lg performance-bar" style={{ height: `${Math.max(3, campaign.uniqueScans / Math.max(1, ...eventCampaigns.map(c => c.uniqueScans)) * 82)}%`, opacity: 1 - index * 0.12 }} />
+                <div className={`w-full rounded-t-lg performance-bar performance-${performance}`} title={`${campaign.name}: ${Math.round(rate * 100)}% conversion · ${description}`} style={{ height: `${Math.max(3, campaign.uniqueScans / Math.max(1, ...eventCampaigns.map(c => c.uniqueScans)) * 65)}%` }} />
+                <span className="text-[10px] text-[var(--text-secondary)]">{Math.round(rate * 100)}% · {description}</span>
               </div>
-            )) : <p className="text-sm text-[var(--text-tertiary)] pb-6">Create a campaign to see visitor activity here.</p>}
+            );}) : <p className="text-sm text-[var(--text-tertiary)] pb-6">Create a campaign to see visitor activity here.</p>}
           </div>
           <div className="flex gap-3 sm:gap-6 mt-3">{eventCampaigns.map(c => <span key={c.id} className="flex-1 min-w-0 truncate text-[11px] text-[var(--text-tertiary)] text-center" title={c.name}>{c.placement || c.name}</span>)}</div>
+          <p className="mt-5 text-[10px] text-[var(--text-tertiary)]">Event average: {Math.round(campaignAverage * 100)}% conversion · Green: at/above average · Amber: within 20% below · Red: more than 20% below</p>
         </div>
         <div className="p-6 sm:p-7 bg-[var(--bg-subtle)] border-t lg:border-t-0 lg:border-l border-[var(--border-default)]">
           <p className="text-sm font-medium text-[var(--text-secondary)]">Qualified pipeline</p>

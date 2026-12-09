@@ -130,6 +130,13 @@
 
 @layer base {
   :root {
+    --chart-blue: #5082D8;
+    --chart-green: #369C78;
+    --chart-violet: #9580C9;
+    --chart-amber: #C9943F;
+    --chart-rose: #CE6D7D;
+    --chart-teal: #4C9CA7;
+    --chart-negative: #CC7171;
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-display: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -361,6 +368,13 @@
   }
 
   .dark {
+    --chart-blue: #81A8EF;
+    --chart-green: #6FC6A3;
+    --chart-violet: #B4A3E0;
+    --chart-amber: #DDB778;
+    --chart-rose: #E19AA8;
+    --chart-teal: #7EC4CD;
+    --chart-negative: #E29393;
     color-scheme: dark;
 
     /* Surfaces: no color tint */
@@ -716,6 +730,40 @@
 
 .fade-in {
   animation: fade-in 260ms ease-out both;
+}
+
+@keyframes page-arrive {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: none; }
+}
+.page-entrance { animation: page-arrive 280ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.page-entrance > div > :is(section, div, aside) {
+  animation: page-arrive 340ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.page-entrance > div > :nth-child(2) { animation-delay: 35ms; }
+.page-entrance > div > :nth-child(3) { animation-delay: 65ms; }
+.page-entrance > div > :nth-child(4) { animation-delay: 90ms; }
+.page-entrance button, .lead-contact-action {
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+.page-entrance button:active:not(:disabled), .lead-contact-action:active { transform: scale(0.98); }
+.overview-refined .performance-bar {
+  transform-origin: bottom;
+  animation: chart-rise 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition: filter 180ms ease;
+}
+.overview-refined .performance-bar:hover { filter: brightness(1.08); }
+.performance-good { --analytics-accent: var(--chart-green); }
+.performance-watch { --analytics-accent: var(--chart-amber); }
+.performance-low { --analytics-accent: var(--chart-negative); }
+.performance-neutral { --analytics-accent: var(--text-disabled); }
+@keyframes chart-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.skeleton {
+  background-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bg-surface) 65%, transparent), transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-entrance, .page-entrance > div > :is(section, div, aside), .overview-refined .performance-bar { animation: none; transform: none; }
+  .page-entrance button:active:not(:disabled), .lead-contact-action:active { transform: none; }
 }
 
 @keyframes bar-in {
