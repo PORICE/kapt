@@ -1,0 +1,100 @@
+import { ArrowRight, Plus, Users, QrCode, Calendar, Settings, CheckCircle2, TrendingUp } from './ui/icons';
+import type { AppSection, Campaign, EventItem, Lead, Workspace } from '../types/expolead';
+import { Select } from './ui/Primitives';
+import { CountUp } from './ui/CountUp';
+
+interface Props {
+  workspace: Workspace;
+  events: EventItem[];
+  activeEvent: EventItem | null;
+  campaigns: Campaign[];
+  leads: Lead[];
+  onSelectEvent: (id: string) => void;
+  onNavigate: (page: AppSection) => void;
+  onOpenCaptureModal: () => void;
+  onCreateEvent: () => void;
+  onOpenLead: (lead: Lead) => void;
+}
+
+export function OverviewHome({ workspace, events, activeEvent, campaigns, leads, onSelectEvent, onNavigate, onOpenCaptureModal, onCreateEvent, onOpenLead }: Props) {
+  const eventCampaigns = campaigns.filter(c => !activeEvent || c.eventId === activeEvent.id);
+  const eventLeads = leads.filter(l => !activeEvent || l.eventId === activeEvent.id);
+  const visits = eventCampaigns.reduce((sum, c) => sum + c.uniqueScans, 0);
+  const goal = activeEvent?.leadGoal || 100;
+  const goalPercent = Math.min(100, Math.round(eventLeads.length / goal * 100));
+  const qualified = eventLeads.filter(l => ['qualified','proposal_sent','won'].includes(l.stage)).length;
+  const qualifiedPercent = eventLeads.length ? Math.round(qualified / eventLeads.length * 100) : 0;
+  const followups = eventLeads.filter(l => ['new','assigned'].includes(l.stage));
+  const average = visits ? eventCampaigns.reduce((sum,c) => sum + c.leadsCount,0) / visits : 0;
+  const maxVisits = Math.max(1, ...eventCampaigns.map(c=>c.uniqueScans));
+  const recent = [...eventLeads].slice(-3).reverse();
+  return (
+    <div className="reference-overview">
+      <header className="reference-heading">
+        <div><p className="reference-eyebrow">{workspace.name}</p><h1>Your <strong>Overview</strong></h1></div>
+        <div className="reference-heading-actions">
+          <button type="button" className="reference-button" onClick={()=>onNavigate('settings')}><Settings className="w-4 h-4" /> Settings</button>
+          <button type="button" className="reference-button reference-button-dark" onClick={onOpenCaptureModal}><Plus className="w-4 h-4" /> Capture lead</button>
+        </div>
+      </header>
+
+      <div className="reference-event-row">
+        <Select ariaLabel="Switch active event" value={activeEvent?.id || ''} onChange={onSelectEvent} size="sm" className="max-w-[330px]" options={events.map(e=>({value:e.id,label:e.name}))} />
+        <span className="text-xs text-[var(--text-tertiary)]">{activeEvent?.venue || 'Select your exhibition'}{activeEvent?.boothNumber ? ` · ${activeEvent.boothNumber}` : ''}</span>
+        <button type="button" className="text-xs font-medium ml-auto inline-flex items-center gap-1.5" onClick={onCreateEvent}><Plus className="w-3.5 h-3.5" /> New event</button>
+      </div>
+
+      <div className="reference-summary-grid">
+        <section className="reference-metric reference-lavender">
+          <div className="reference-card-heading"><span className="reference-icon-disc"><Users className="w-5 h-5" /></span><h2>Leads captured</h2><span className="reference-dark-pill">{goalPercent}% of goal</span></div>
+          <div className="reference-big-number"><CountUp value={eventLeads.length} /><span>/ {goal.toLocaleString()}</span></div>
+          <div className="reference-blocks" role="img" aria-label={`${eventLeads.length} of ${goal} lead goal`}>
+            {Array.from({length:8},(_,i)=><span key={i} className={i < Math.ceil(goalPercent / 12.5) ? 'is-filled' : ''} />)}
+          </div>
+          <p className="reference-card-footnote">Every conversation, ready for its next step.</p>
+        </section>
+        <section className="reference-metric reference-ice">
+          <div className="reference-card-heading"><span className="reference-icon-disc"><CheckCircle2 className="w-5 h-5" /></span><h2>Sales-ready</h2><span className="reference-dark-pill">{qualifiedPercent}% qualified</span></div>
+          <div className="reference-big-number"><CountUp value={qualified} /><span>/ {eventLeads.length} leads</span></div>
+          <div className="reference-blocks" role="img" aria-label={`${qualifiedPercent}% qualified`}>
+            {Array.from({length:8},(_,i)=><span key={i} className={i < Math.ceil(qualifiedPercent / 12.5) ? 'is-filled' : ''} />)}
+          </div>
+          <p className="reference-card-footnote">Qualified, proposal sent, and closed won.</p>
+        </section>
+        <section className="reference-focus-card">
+          <span className="reference-focus-label"><span /> Your next move</span>
+          <h2>{followups.length ? <>Good conversations<br />deserve a follow-up.</> : <>Your pipeline.<br />Ready to grow.</>}</h2>
+          <p>{followups.length ? `${followups.length} leads are waiting for your team.` : 'Capture your next stand conversation.'}</p>
+          <button type="button" onClick={()=>followups.length ? onOpenLead(followups[0]) : onOpenCaptureModal()}>{followups.length ? 'Start a follow-up' : 'Capture a lead'}<ArrowRight className="w-4 h-4" /></button>
+        </section>
+      </div>
+
+      <div className="reference-main-grid">
+        <section className="reference-statistics">
+          <div className="reference-section-heading"><div><h2>Campaign performance</h2><p>Visitors by placement · {Math.round(average * 100)}% average conversion</p></div><button type="button" onClick={()=>onNavigate('reports')}>View reports <ArrowRight className="w-4 h-4" /></button></div>
+          <div className="reference-chart">
+            <div className="reference-chart-bars" role="img" aria-label={eventCampaigns.map(c=>`${c.name}: ${c.uniqueScans} visitors, ${Math.round(c.leadsCount / Math.max(1,c.uniqueScans)*100)}% conversion`).join('; ')}>
+              {eventCampaigns.length ? eventCampaigns.map(c=>{
+                const rate=c.leadsCount / Math.max(1,c.uniqueScans);
+                const tone=!c.uniqueScans ? 'neutral' : rate>=average ? 'good' : rate>=average*.8 ? 'watch' : 'low';
+                return <div key={c.id} className="reference-chart-column"><span className="reference-chart-value">{c.uniqueScans.toLocaleString()}</span><div className={`reference-chart-bar reference-tone-${tone}`} style={{height:`${Math.max(3,c.uniqueScans/maxVisits*160)}px`}} title={`${Math.round(rate*100)}% conversion`} /><span className="reference-chart-caption" title={c.name}>{c.placement || c.name}</span><span className="reference-chart-rate">{Math.round(rate*100)}% conversion</span></div>;
+              }) : <p className="text-sm text-[var(--text-tertiary)] self-center">Create a campaign to see its performance here.</p>}
+            </div>
+          </div>
+          <div className="reference-chart-legend"><span><i className="reference-tone-good" />At / above average</span><span><i className="reference-tone-watch" />Within 20% below</span><span><i className="reference-tone-low" />Below average</span></div>
+        </section>
+        <section className="reference-destinations">
+          <div className="reference-section-heading"><h2>Your workspace</h2></div>
+          <div className="reference-destination-grid">
+            {[{label:'Leads',detail:`${eventLeads.length} conversations`,page:'leads' as AppSection,Icon:Users,tone:'pink'},{label:'Page Designer',detail:'Make it yours',page:'designer' as AppSection,Icon:QrCode,tone:'ice'},{label:'Reports',detail:'See what works',page:'reports' as AppSection,Icon:TrendingUp,tone:'lavender'},{label:'Campaigns',detail:`${eventCampaigns.length} placements`,page:'campaigns' as AppSection,Icon:Calendar,tone:'sand'}].map(({label,detail,page,Icon,tone})=><button type="button" key={page} onClick={()=>onNavigate(page)}><span className={`reference-destination-icon reference-${tone}`}><Icon className="w-5 h-5" /></span><strong>{label}</strong><span>{detail}</span></button>)}
+          </div>
+        </section>
+      </div>
+
+      <section className="reference-recent">
+        <div className="reference-section-heading"><h2>Latest conversations</h2><button type="button" onClick={()=>onNavigate('leads')}>All leads <ArrowRight className="w-4 h-4" /></button></div>
+        {recent.length ? recent.map(lead=><button type="button" key={lead.id} className="reference-recent-row" onClick={()=>onOpenLead(lead)}><span className="reference-avatar">{lead.fullName.split(' ').map(n=>n[0]).slice(0,2).join('')}</span><span className="min-w-0"><strong>{lead.fullName}</strong><span>{lead.company}</span></span><span className="ml-auto text-xs capitalize">{lead.stage.replaceAll('_',' ')}</span><ArrowRight className="w-4 h-4 shrink-0" /></button>) : <p className="text-sm text-[var(--text-tertiary)]">Your next conversation starts at the stand.</p>}
+      </section>
+    </div>
+  );
+}
