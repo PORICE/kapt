@@ -73,6 +73,72 @@ const LANGUAGES: Record<string, { submit: string; consentPrefix: string; resourc
   },
 };
 
+/**
+ * Event-scoped returning-visitor memory (device-local, 2-hour expiry).
+ * Remembers a visitor's already-submitted details for this event on this
+ * device so returning scans skip re-entry. Per-QR scan + delivery for the
+ * newly scanned QR are unaffected. Original timestamped consent on the
+ * first submission covers returning scans within the event window.
+ */
+const REMEMBERED_TTL_MS = 2 * 60 * 60 * 1000;
+const CONSENT_VERSION = 'v2.1-GDPA-KDPA';
+
+interface RememberedEventVisitor {
+  eventId: string;
+  savedAt: number;
+  refCode: string;
+  fullName: string;
+  company: string;
+  position?: string;
+  email?: string;
+  phone?: string;
+  countryCode?: string;
+  consentVersion: string;
+  firstSlug: string;
+}
+
+function rememberedKey(eventId: string): string {
+  return `kapt_event_remembered_${eventId}`;
+}
+
+function readRemembered(eventId: string | undefined | null): RememberedEventVisitor | null {
+  if (!eventId || typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(rememberedKey(eventId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as RememberedEventVisitor;
+    if (
+      !parsed.savedAt ||
+      parsed.eventId !== eventId ||
+      Date.now() - parsed.savedAt > REMEMBERED_TTL_MS
+    ) {
+      localStorage.removeItem(rememberedKey(eventId));
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeRemembered(record: RememberedEventVisitor): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(rememberedKey(record.eventId), JSON.stringify(record));
+  } catch {
+    // ignore quota / privacy-mode storage errors
+  }
+}
+
+function clearRemembered(eventId: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(rememberedKey(eventId));
+  } catch {
+    // ignore
+  }
+}
+
 export function PublicVisitorPage({
   page,
   isPreview = false,
@@ -99,6 +165,7 @@ export function PublicVisitorPage({
   const [error, setError] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [submittedInstantMsg, setSubmittedInstantMsg] = useState<boolean>(true);
+  const [remembered, setRemembered] = useState<RememberedEventVisitor | null>(null);
   const pageOpenedAtRef = useRef<number>(Date.now());
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -115,6 +182,12 @@ export function PublicVisitorPage({
     }
     scrollPageToTop();
   }, [page.slug, submittedRef, isPreview]);
+
+  // Check for a returning visitor already saved for this event (2h, per device)
+  useEffect(() => {
+    if (isPreview) return;
+    setRemembered(readRemembered(page.eventId));
+  }, [page.eventId, isPreview]);
 
   // Restore saved draft if connection dropped
   useEffect(() => {
@@ -225,9 +298,29 @@ export function PublicVisitorPage({
       resourceCatalog: page.resources,
     });
 
+    const rememberVisitor = (refCodeToRemember: string) => {
+      if (isPreview || !page.eventId) return;
+      const record: RememberedEventVisitor = {
+        eventId: page.eventId,
+        savedAt: Date.now(),
+        refCode: refCodeToRemember,
+        fullName: fullName.trim(),
+        company: company.trim(),
+        position: position.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        countryCode,
+        consentVersion: CONSENT_VERSION,
+        firstSlug: page.slug,
+      };
+      writeRemembered(record);
+      setRemembered(record);
+    };
+
     if (isPreview || !onSubmitVisitorLead) {
       setSubmittedInstantMsg(wantsInstantMessage);
       setSubmittedRef(refCode);
+      rememberVisitor(refCode);
       return;
     }
 
@@ -255,6 +348,7 @@ export function PublicVisitorPage({
       localStorage.removeItem(draftKey);
       setSubmittedInstantMsg(wantsInstantMessage);
       setSubmittedRef(refCode);
+      rememberVisitor(refCode);
     } catch (err) {
       setError(
         err instanceof Error
@@ -527,6 +621,78 @@ export function PublicVisitorPage({
                 Reset preview form
               </button>
             )}
+          </div>
+        ) : remembered ? (
+          <div
+            className={`${radiusClass} p-6 shadow-sm border border-black/10 space-y-5`}
+            style={{ backgroundColor: branding.cardBackground }}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+              <div>
+                <p className="text-xs font-mono-tabular opacity-70">Reference {remembered.refCode}</p>
+                <h2
+                  className="text-xl font-semibold leading-snug"
+                  style={{ fontFamily: branding.headingFont }}
+                >
+                  You're already saved!
+                </h2>
+              </div>
+            </div>
+
+            <div className="rounded-xl p-4 border border-black/10 bg-black/[0.03] text-xs space-y-1.5">
+              <p className="text-sm">
+                Lead saved for <strong>{page.companyName}</strong>
+                {content.eventName ? ` · ${content.eventName}` : ''}
+              </p>
+              {remembered.fullName && (
+                <p className="opacity-70">Saved for {remembered.fullName}</p>
+              )}
+              {remembered.company && (
+                <p className="opacity-70">Your company: {remembered.company}</p>
+              )}
+              <p className="opacity-60 pt-1">
+                We remembered your details on this device for 2 hours. No need to re-enter. You're receiving materials for this QR.
+              </p>
+            </div>
+
+            {/* Instant Resource Access for this QR */}
+            {visibleResources.length > 0 && (
+              <div className="space-y-2.5">
+                <p className="text-xs font-semibold uppercase tracking-wide opacity-70">
+                  Instant Resource Access
+                </p>
+                {visibleResources.map((res) => (
+                  <a
+                    key={res.id}
+                    href={res.url}
+                    onClick={(e) => {
+                      if (res.url.startsWith('#')) e.preventDefault();
+                    }}
+                    className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-black/10 hover:bg-black/[0.03] min-h-[48px]"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <FileText className="w-4 h-4 shrink-0" style={{ color: branding.accentColor }} />
+                      <span className="text-sm font-medium truncate">{res.label}</span>
+                    </div>
+                    <ExternalLink className="w-4 h-4 opacity-50 shrink-0" />
+                  </a>
+                ))}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                clearRemembered(page.eventId);
+                setRemembered(null);
+              }}
+              className="w-full text-xs underline opacity-70 pt-1 min-h-[44px]"
+            >
+              Not you? Re-enter my details
+            </button>
           </div>
         ) : (
           <form
