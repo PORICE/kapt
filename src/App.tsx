@@ -1,4 +1,4 @@
-import { useWorkspaceNavigation } from './lib/workspaceNavigation';
+import { requestWorkspaceNavigation, useWorkspaceNavigation } from './lib/workspaceNavigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
@@ -751,7 +751,7 @@ export default function App() {
     addToast('Workspace provisioned and ready', 'success');
   };
 
-  const handleUpdateWorkspace = async (patch: Partial<Workspace>) => {
+  const handleUpdateWorkspace = async (patch: Partial<Workspace>, reportSaveFailure = false) => {
     if (!workspace) return;
     if (workspace.id === 'ws_demo_horizon') {
       setWorkspace((prev) => (prev ? { ...prev, ...patch } : prev));
@@ -763,6 +763,7 @@ export default function App() {
         updatedAt: serverTimestamp(),
       });
     } catch (err) {
+      if (reportSaveFailure) throw err;
       handleFirestoreError(err, OperationType.UPDATE, `workspaces/${workspace.id}`);
     }
   };
@@ -1626,7 +1627,7 @@ export default function App() {
             </div>
             <button
               type="button"
-              onClick={() => signOut(auth)}
+              onClick={() => requestWorkspaceNavigation(() => { void signOut(auth); })}
               aria-label="Sign out"
               className={`w-full inline-flex items-center gap-[10px] px-[10px] rounded-lg text-[13px] font-medium text-[var(--text-secondary)] hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 dark:hover:text-red-400 transition-colors ${sidebarCollapsed ? 'h-10 justify-start' : 'h-9'}`}
             >
@@ -1918,7 +1919,7 @@ export default function App() {
               workspace={workspace}
               members={members}
               auditLogs={auditLogs}
-              onUpdateWorkspace={handleUpdateWorkspace}
+              onUpdateWorkspace={(patch) => handleUpdateWorkspace(patch, true)}
               onInviteMember={async (input) => {
                 const memId = `mem_${Date.now().toString(36)}`;
                 if (workspace.id === 'ws_demo_horizon') {
@@ -2141,7 +2142,7 @@ export default function App() {
               })}
               <button
                 type="button"
-                onClick={() => signOut(auth)}
+                onClick={() => requestWorkspaceNavigation(() => { void signOut(auth); })}
                 className="w-full min-h-[48px] px-4 rounded-xl border border-red-200 dark:border-red-900/40 text-red-600 flex items-center gap-3 text-sm font-medium"
               >
                 <LogOut className="w-4 h-4" />

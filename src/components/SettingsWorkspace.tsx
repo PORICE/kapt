@@ -1,28 +1,10 @@
 import { WorkspaceHeading } from './ui/WorkspaceDesign';
-import React, { useEffect, useState } from 'react';
-import {
-  Building2,
-  Users,
-  Shield,
-  CreditCard,
-  Sliders,
-  Plus,
-  Check,
-  Calendar,
-  ExternalLink,
-  Mail,
-  Smartphone,
-} from './ui/icons';
-import type {
-  AuditLog,
-  PlanTier,
-  UserRole,
-  Workspace,
-  WorkspaceMember,
-} from '../types/expolead';
+import React, { useEffect, useRef, useState } from 'react';
+import { Building2, Users, Shield, CreditCard, Sliders, Plus, Check, Calendar, ExternalLink, Mail, Smartphone } from './ui/icons';
+import type { AuditLog, PlanTier, UserRole, Workspace, WorkspaceMember } from '../types/expolead';
 import { formatTimestamp } from '../lib/exportUtils';
-import { THEME_COLORS } from '../lib/theme';
 import { Modal, Select, StatusLabel, scrollPageToTop } from './ui/Primitives';
+import { createSettingsDraft, sameSettings, buildSettingsPatch, validateSettingsDraft, type SettingsDraft } from '../lib/settingsDraft';
 
 interface SettingsWorkspaceProps {
   workspace: Workspace;
@@ -38,7 +20,6 @@ interface SettingsWorkspaceProps {
   onDisconnectGoogleCalendar: () => Promise<void>;
   onToast: (title: string, kind?: 'success' | 'error' | 'warning' | 'info') => void;
 }
-
 const PLANS: {
   id: PlanTier;
   name: string;
@@ -81,224 +62,129 @@ const PLANS: {
   },
 ];
 
+
 type SettingsTab = 'profile' | 'team' | 'calendars' | 'scoring' | 'security' | 'billing';
+const CATEGORIES = [
+  { id:'profile', label:'Company profile', description:'Identity & contact details', Icon:Building2, tone:'lavender' },
+  { id:'team', label:'Team & access', description:'People & permissions', Icon:Users, tone:'ice' },
+  { id:'calendars', label:'Preferences', description:'Calendar & meeting defaults', Icon:Calendar, tone:'sand' },
+  { id:'scoring', label:'Advanced', description:'Scoring, privacy & history', Icon:Sliders, tone:'pink' },
+] as const;
 
-const SETTINGS_SECTIONS: {
-  id: SettingsTab;
-  label: string;
-  description: string;
-  icon: typeof Building2;
-}[] = [
-  { id: 'profile', label: 'Business profile', description: 'Identity and data policy', icon: Building2 },
-  { id: 'team', label: 'Team & roles', description: 'People and permissions', icon: Users },
-  { id: 'calendars', label: 'Calendar sync', description: 'Meetings and handoffs', icon: Calendar },
-  { id: 'scoring', label: 'Scoring & pipeline', description: 'Qualification rules', icon: Sliders },
-  { id: 'security', label: 'Privacy & audit', description: 'Compliance activity', icon: Shield },
-  { id: 'billing', label: 'Billing & plan', description: 'Usage and subscription', icon: CreditCard },
-];
+function SettingsPanel({ title, description, tone = 'neutral', children }: { title:string; description:string; tone?:string; children:React.ReactNode }) {
+  return <section className={`settings-group-panel settings-tone-${tone}`}><header><h2>{title}</h2><p>{description}</p></header><div className="settings-panel-body">{children}</div></section>;
+}
 
-export function SettingsWorkspace({
-  workspace,
-  members,
-  auditLogs,
-  onUpdateWorkspace,
-  onInviteMember,
-  onUpdateMemberRole,
-  onRecalculateAllScores,
-  googleCalendarConnected,
-  googleCalendarEmail,
-  onConnectGoogleCalendar,
-  onDisconnectGoogleCalendar,
-  onToast,
-}: SettingsWorkspaceProps) {
+export function SettingsWorkspace({ workspace, members, auditLogs, onUpdateWorkspace, onInviteMember, onUpdateMemberRole, onRecalculateAllScores, googleCalendarConnected, googleCalendarEmail, onConnectGoogleCalendar, onDisconnectGoogleCalendar, onToast }: SettingsWorkspaceProps) {
   const [tab, setTab] = useState<SettingsTab>('profile');
   const [calendarBusy, setCalendarBusy] = useState(false);
-
-  useEffect(() => {
-    scrollPageToTop();
-  }, [tab]);
   const [annualBilling, setAnnualBilling] = useState(true);
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [invite, setInvite] = useState({ name: '', email: '', role: 'sales_rep' as UserRole });
-  const [profileForm, setProfileForm] = useState({
-    name: workspace.name,
-    industry: workspace.industry,
-    website: workspace.website,
-    primaryContact: workspace.primaryContact,
-    retentionDays: workspace.retentionDays || 365,
-  });
+  const [invite, setInvite] = useState({ name:'', email:'', role:'sales_rep' as UserRole });
+  const [draft, setDraft] = useState(() => createSettingsDraft(workspace));
+  const [savedDraft, setSavedDraft] = useState(draft);
+  const baseline = useRef(draft);
+  const workspaceId = useRef(workspace.id);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const pendingNavigation = useRef<(() => void) | null>(null);
+  const dirty = !sameSettings(draft, savedDraft);
+  const profileForm = draft.profile;
+  const calendarPrefs = draft.preferences;
+  const setProfileForm = (profile: SettingsDraft['profile']) => setDraft(current => ({ ...current, profile }));
+  const setPreferences = (patch: Partial<SettingsDraft['preferences']>) => setDraft(current => ({ ...current, preferences:{ ...current.preferences, ...patch } }));
 
-  const handleSaveProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await onUpdateWorkspace(profileForm);
-    onToast('Workspace profile saved', 'success');
+  useEffect(() => { scrollPageToTop(); }, [tab]);
+  useEffect(() => {
+    // Pending local database snapshots must not acknowledge an unfinished save.
+    if (saving) return;
+    const next = createSettingsDraft(workspace);
+    const previous = baseline.current;
+    const differentWorkspace = workspaceId.current !== workspace.id;
+    setDraft(current => differentWorkspace ? next : {
+      profile: sameSettings(current.profile,previous.profile) ? next.profile : current.profile,
+      scoring: sameSettings(current.scoring,previous.scoring) ? next.scoring : current.scoring,
+      preferences: sameSettings(current.preferences,previous.preferences) ? next.preferences : current.preferences,
+    });
+    baseline.current = next;
+    workspaceId.current = workspace.id;
+    setSavedDraft(next);
+  }, [workspace]);
+  useEffect(() => {
+    if (!dirty && !saving) return;
+    const unload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    const guard = (event: Event) => {
+      event.preventDefault();
+      if (saving) return;
+      pendingNavigation.current = (event as CustomEvent<{proceed:()=>void}>).detail?.proceed || null;
+      setLeaveOpen(true);
+    };
+    window.addEventListener('beforeunload',unload);
+    window.addEventListener('kapt:before-navigate',guard);
+    return () => { window.removeEventListener('beforeunload',unload); window.removeEventListener('kapt:before-navigate',guard); };
+  }, [dirty,saving]);
+
+  const handleSave = async (event:React.FormEvent) => {
+    event.preventDefault();
+    if (!dirty || saving) return;
+    const error = validateSettingsDraft(draft);
+    if (error) { setSaveError(error); return; }
+    const submitted = draft;
+    const patch = buildSettingsPatch(submitted,savedDraft,workspace);
+    setSaveError(''); setSaving(true);
+    try {
+      await onUpdateWorkspace(patch);
+      baseline.current = submitted;
+      setSavedDraft(submitted);
+      onToast('Settings saved','success');
+    } catch { setSaveError('Your changes could not be saved. Please try again.'); }
+    finally { setSaving(false); }
   };
-
-  const handleInviteSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleInviteSubmit = async (event:React.FormEvent) => {
+    event.preventDefault();
     if (!invite.name.trim() || !invite.email.trim()) return;
-    await onInviteMember(invite);
-    setInviteOpen(false);
-    setInvite({ name: '', email: '', role: 'sales_rep' });
+    await onInviteMember(invite); setInviteOpen(false); setInvite({name:'',email:'',role:'sales_rep'});
   };
+  const runCalendarAction = async (action:()=>Promise<void>) => {
+    setCalendarBusy(true);
+    try { await action(); } catch { onToast('Calendar connection could not be updated','error'); }
+    finally { setCalendarBusy(false); }
+  };
+  const advanced = tab === 'scoring' || tab === 'security';
 
-  const activeSection = SETTINGS_SECTIONS.find((section) => section.id === tab) || SETTINGS_SECTIONS[0];
-  const ActiveSectionIcon = activeSection.icon;
-
-  return (
-    <div className="workspace-refined settings-refined space-y-6">
-      <WorkspaceHeading title="Settings" description="Make this workspace yours." />
-      <div className="grid grid-cols-1 gap-5 items-start">
-        <aside className="lg:sticky lg:top-[88px] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] p-2.5 shadow-sm">
-          <div
-            role="tablist"
-            aria-label="Workspace settings sections"
-            className="flex flex-wrap gap-1"
-          >
-            {SETTINGS_SECTIONS.map((item) => {
-              const Icon = item.icon;
-              const active = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setTab(item.id)}
-                  className={`group flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-all min-w-0 ${
-                    active
-                      ? 'bg-[var(--brand-soft)] text-[var(--brand)]'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70'
-                  }`}
-                >
-                  <span className={`w-8 h-8 rounded-lg inline-flex items-center justify-center shrink-0 ${active ? 'bg-white/70 dark:bg-white/15' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 group-hover:text-[var(--brand)]'}`}>
-                    <Icon className="w-4 h-4" />
-                  </span>
-                  <span className="min-w-0 hidden sm:block">
-                    <span className="block text-xs font-semibold truncate">{item.label}</span>
-                    <span className={`block text-[10px] mt-0.5 truncate ${active ? 'text-[var(--text-secondary)] dark:text-blue-100' : 'text-slate-500 dark:text-slate-500'}`}>
-                      {item.description}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="hidden lg:block mt-2 pt-3 px-3 pb-2 border-t border-slate-100 dark:border-slate-800">
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="text-slate-500 dark:text-slate-400">Current plan</span>
-              <span className="font-bold uppercase tracking-wide text-[var(--brand)] dark:text-blue-400">{workspace.plan}</span>
-            </div>
-            <div className="flex items-center gap-2 text-[11px] mt-2 text-slate-500 dark:text-slate-400">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              Workspace operational
-            </div>
-          </div>
-        </aside>
-
-        <div className="min-w-0">
-
-      {tab === 'profile' && (
-        <form
-          onSubmit={handleSaveProfile}
-          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] shadow-sm overflow-hidden"
-        >
-          <div className="px-5 py-5 sm:px-6 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-            <div>
-              <h2 className="font-display text-xl font-semibold text-slate-950 dark:text-white">Business identity</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-5">
-                The information your team sees across events, visitor pages, and follow-up messages.
-              </p>
-            </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/30 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              Profile active
-            </span>
-          </div>
-
-          <div className="p-5 sm:p-6 space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Company name</label>
-              <input
-                type="text"
-                value={profileForm.name}
-                onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Industry</label>
-              <input
-                type="text"
-                value={profileForm.industry}
-                onChange={(e) => setProfileForm({ ...profileForm, industry: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)]"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Primary contact</label>
-              <input
-                type="text"
-                value={profileForm.primaryContact}
-                onChange={(e) => setProfileForm({ ...profileForm, primaryContact: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Website</label>
-              <input
-                type="text"
-                value={profileForm.website}
-                onChange={(e) => setProfileForm({ ...profileForm, website: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)]"
-              />
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[var(--dark-page)]/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <label htmlFor="retention-days" className="block text-sm font-semibold text-slate-900 dark:text-white">Lead data retention</label>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Automatically retain visitor records for the selected compliance period.</p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <input
-                id="retention-days"
-                type="number"
-                min={30}
-                max={3650}
-                value={profileForm.retentionDays}
-                onChange={(e) =>
-                  setProfileForm({ ...profileForm, retentionDays: Number(e.target.value) || 365 })
-                }
-                className="w-24 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm font-mono-tabular text-right outline-none focus:ring-2 focus:ring-[var(--brand)]/30"
-              />
-              <span className="text-xs font-medium text-slate-500">days</span>
-            </div>
-          </div>
-
-          <div className="pt-1 flex justify-end">
-            <button
-              type="submit"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-semibold hover:bg-[var(--brand-hover)] shadow-sm shadow-blue-900/20"
-            >
-              <Check className="w-4 h-4" />
-              Save Business Profile
-            </button>
-          </div>
-          </div>
-        </form>
-      )}
-
+  return <div className="workspace-refined settings-refined settings-organized space-y-6">
+    <WorkspaceHeading title="Settings" description="A workspace that works your way.">
+      <button type="button" className="reference-button" onClick={()=>setTab('billing')} aria-pressed={tab === 'billing'}><CreditCard className="w-4 h-4" /> Billing & plan <span className="settings-plan-label">{workspace.plan}</span></button>
+    </WorkspaceHeading>
+    <nav className="settings-category-grid" aria-label="Settings categories">
+      {CATEGORIES.map(({id,label,description,Icon,tone}) => <button type="button" key={id} className={`settings-category reference-${tone}`} aria-pressed={tab === id || (id === 'scoring' && advanced)} onClick={()=>setTab(id)}>
+        <span className="reference-icon-disc"><Icon className="w-5 h-5" /></span><strong>{label}</strong><span>{description}</span>
+      </button>)}
+    </nav>
+    {advanced && <div className="settings-advanced-tabs" role="group" aria-label="Advanced settings"><button type="button" aria-pressed={tab === 'scoring'} onClick={()=>setTab('scoring')}>Lead scoring</button><button type="button" aria-pressed={tab === 'security'} onClick={()=>setTab('security')}>Privacy & audit</button></div>}
+    <form id="workspace-settings-form" onSubmit={handleSave} className="settings-editor">
+    <fieldset disabled={saving} className="settings-editor-fields">
+    {tab === 'profile' && <div className="settings-profile-grid">
+      <SettingsPanel title="Company identity" description="How your company appears to your team." tone="lavender">
+        <div className="settings-company-preview"><span>{profileForm.name.split(' ').filter(Boolean).slice(0,2).map(word=>word[0]).join('') || 'CO'}</span><div><strong>{profileForm.name || 'Your company'}</strong><p>{profileForm.industry || 'Company profile'}</p></div></div>
+        <div className="settings-fields-grid">
+          <label>Company name<input required maxLength={120} value={profileForm.name} onChange={e=>setProfileForm({...profileForm,name:e.target.value})} /></label>
+          <label>Industry<input maxLength={80} value={profileForm.industry} onChange={e=>setProfileForm({...profileForm,industry:e.target.value})} /></label>
+        </div>
+      </SettingsPanel>
+      <SettingsPanel title="Contact details" description="Keep your company’s contact information up to date." tone="ice">
+        <div className="settings-fields-grid">
+          <label>Primary contact<input maxLength={120} value={profileForm.primaryContact} onChange={e=>setProfileForm({...profileForm,primaryContact:e.target.value})} /></label>
+          <label>Website<input maxLength={200} placeholder="https://yourcompany.com" value={profileForm.website} onChange={e=>setProfileForm({...profileForm,website:e.target.value})} /></label>
+        </div>
+      </SettingsPanel>
+    </div>}
       {tab === 'team' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              {members.length} team member(s) with role-based permissions
+              {members.length} people · Role changes apply immediately
             </p>
             <button
               type="button"
@@ -363,16 +249,16 @@ export function SettingsWorkspace({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
-                Smart Lead Scoring Weights
+                Lead scoring
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Weights specific requested resources (pricing, booking, technical specs) and visitor interaction duration.
+                Adjust what makes a lead qualified. Save changes before recalculating existing leads.
               </p>
             </div>
             {onRecalculateAllScores && (
               <button
                 type="button"
-                onClick={onRecalculateAllScores}
+                disabled={dirty || saving} title={dirty ? 'Save your scoring changes first' : undefined} onClick={onRecalculateAllScores}
                 className="px-3.5 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium hover:bg-[var(--brand-hover)]"
               >
                 Recalculate Existing Leads
@@ -383,19 +269,19 @@ export function SettingsWorkspace({
           <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[var(--dark-page)] cursor-pointer">
             <div>
               <p className="text-sm font-medium text-slate-900 dark:text-white">
-                Enable Smart Lead Scoring
+                Enable lead scoring
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Dynamically score resource intent depth, buyer-pack synergy, and interaction duration.
+                Prioritise leads by their interests and engagement.
               </p>
             </div>
             <input
               type="checkbox"
-              checked={workspace.scoringRules.smartScoringEnabled !== false}
+              checked={draft.scoring.smartScoringEnabled !== false}
               onChange={(e) =>
-                onUpdateWorkspace({
-                  scoringRules: {
-                    ...workspace.scoringRules,
+                setDraft({ ...draft,
+                  scoring: {
+                    ...draft.scoring,
                     smartScoringEnabled: e.target.checked,
                   },
                 })
@@ -418,16 +304,16 @@ export function SettingsWorkspace({
               <div key={item.key}>
                 <label className="block text-xs font-medium mb-1">{item.label}</label>
                 <input
-                  type="number"
+                  type="number" min={0} max={100} aria-label={item.label}
                   value={
-                    (workspace.scoringRules[
-                      item.key as keyof typeof workspace.scoringRules
+                    (draft.scoring[
+                      item.key as keyof typeof draft.scoring
                     ] as number | undefined) ?? item.fallback
                   }
                   onChange={(e) =>
-                    onUpdateWorkspace({
-                      scoringRules: {
-                        ...workspace.scoringRules,
+                    setDraft({ ...draft,
+                      scoring: {
+                        ...draft.scoring,
                         [item.key]: Number(e.target.value) || 0,
                       },
                     })
@@ -440,294 +326,29 @@ export function SettingsWorkspace({
         </div>
       )}
 
-      {tab === 'calendars' && (() => {
-        const googleSaved = workspace.integrations?.google_calendar;
-        const storedPrefs = workspace.integrations?.calendar_preferences;
-        const calendarPrefs = {
-          connected: true,
-          defaultDurationMinutes: storedPrefs?.defaultDurationMinutes || 30,
-          preferredProvider:
-            (storedPrefs?.preferredProvider as string) === 'outlook'
-              ? ('gmail' as const)
-              : storedPrefs?.preferredProvider || ('google' as const),
-          includeBoothLocation: storedPrefs?.includeBoothLocation !== false,
-        };
 
-        return (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              {/* Google Calendar Card */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6 flex flex-col justify-between gap-5">
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
-                        Google Calendar
-                      </h2>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        Sync exhibition follow-up meetings directly to Google Calendar with visitor invites and reminders.
-                      </p>
-                    </div>
-                    <StatusLabel
-                      tone={
-                        googleCalendarConnected
-                          ? 'success'
-                          : googleSaved?.connected
-                          ? 'warning'
-                          : 'neutral'
-                      }
-                      label={
-                        googleCalendarConnected
-                          ? 'Connected'
-                          : googleSaved?.connected
-                          ? 'Reconnect session'
-                          : 'Not connected'
-                      }
-                    />
-                  </div>
-
-                  {(googleCalendarEmail || googleSaved?.accountEmail) && (
-                    <p className="text-xs text-slate-600 dark:text-slate-300">
-                      Staff account:{' '}
-                      <span className="font-medium text-slate-900 dark:text-white">
-                        {googleCalendarEmail || googleSaved?.accountEmail}
-                      </span>
-                      {googleSaved?.lastSync ? ` · Last sync ${googleSaved.lastSync}` : ''}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
-                  <button
-                    type="button"
-                    disabled={calendarBusy}
-                    onClick={async () => {
-                      setCalendarBusy(true);
-                      try {
-                        await onConnectGoogleCalendar();
-                      } finally {
-                        setCalendarBusy(false);
-                      }
-                    }}
-                    className="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-60"
-                  >
-                    <svg viewBox="0 0 48 48" className="w-4 h-4 shrink-0" aria-hidden="true">
-                      <path fill={THEME_COLORS.googleRed} d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-                      <path fill={THEME_COLORS.googleBlue} d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-                      <path fill={THEME_COLORS.googleYellow} d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-                      <path fill={THEME_COLORS.googleGreen} d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-                    </svg>
-                    <span>
-                      {calendarBusy
-                        ? 'Connecting...'
-                        : googleCalendarConnected
-                        ? 'Refresh Google Calendar Access'
-                        : 'Connect Google Calendar'}
-                    </span>
-                  </button>
-
-                  {(googleCalendarConnected || googleSaved?.connected) && (
-                    <button
-                      type="button"
-                      disabled={calendarBusy}
-                      onClick={async () => {
-                        setCalendarBusy(true);
-                        try {
-                          await onDisconnectGoogleCalendar();
-                        } finally {
-                          setCalendarBusy(false);
-                        }
-                      }}
-                      className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-red-600 hover:border-red-300"
-                    >
-                      Disconnect
-                    </button>
-                  )}
-
-                  <a
-                    href="https://calendar.google.com"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[var(--brand)] hover:underline ml-auto"
-                  >
-                    Open Google Calendar
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-              </div>
-
-              {/* Gmail & Mobile Device App Handoff Card */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6 flex flex-col justify-between gap-5">
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
-                        Gmail & Mobile App Chooser
-                      </h2>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        Directs desktop users straight to Gmail Compose, or opens the phone’s app chooser popup on mobile devices.
-                      </p>
-                    </div>
-                    <StatusLabel tone="success" label="Ready" />
-                  </div>
-
-                  <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[var(--dark-page)] p-3 space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                    <div className="flex items-start gap-2">
-                      <Mail className="w-3.5 h-3.5 text-[var(--brand)] mt-0.5 shrink-0" />
-                      <p>
-                        <strong>Desktop:</strong> Opens Gmail directly with the lead’s email, meeting summary, time, and Google Calendar link pre-filled.
-                      </p>
-                    </div>
-                    <div className="flex items-start gap-2">
-                      <Smartphone className="w-3.5 h-3.5 text-[var(--brand)] mt-0.5 shrink-0" />
-                      <p>
-                        <strong>Phone / Tablet:</strong> Triggers the device popup asking which app you want to open (Gmail, Mail, Calendar, or Messaging).
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
-                  <a
-                    href="https://mail.google.com"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-                  >
-                    <Mail className="w-4 h-4 text-[var(--danger)]" />
-                    Open Gmail
-                    <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            {/* Staff Meeting Sync Preferences */}
-            <div className="max-w-2xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6 space-y-4">
-              <div>
-                <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
-                  Default Exhibition Meeting Preferences
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Pre-fills duration, booth location, and preferred calendar handoff when scheduling meetings from lead profiles.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-medium mb-1">Default Meeting Destination</label>
-                  <Select
-                    ariaLabel="Default calendar provider"
-                    value={calendarPrefs.preferredProvider || 'google'}
-                    onChange={(val) => {
-                      void onUpdateWorkspace({
-                        integrations: {
-                          ...workspace.integrations,
-                          calendar_preferences: {
-                            ...calendarPrefs,
-                            connected: true,
-                            preferredProvider: val as 'google' | 'gmail' | 'ask',
-                          },
-                        },
-                      });
-                      onToast('Updated default meeting destination', 'success');
-                    }}
-                    options={[
-                      { value: 'google', label: 'Google Calendar' },
-                      { value: 'gmail', label: 'Gmail / Phone App Chooser' },
-                      { value: 'ask', label: 'Choose per meeting' },
-                    ]}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium mb-1">Default Meeting Duration</label>
-                  <Select
-                    ariaLabel="Default meeting duration"
-                    value={String(calendarPrefs.defaultDurationMinutes || 30)}
-                    onChange={(val) => {
-                      void onUpdateWorkspace({
-                        integrations: {
-                          ...workspace.integrations,
-                          calendar_preferences: {
-                            ...calendarPrefs,
-                            connected: true,
-                            defaultDurationMinutes: Number(val) || 30,
-                          },
-                        },
-                      });
-                      onToast('Updated default meeting duration', 'success');
-                    }}
-                    options={[
-                      { value: '15', label: '15 minutes' },
-                      { value: '30', label: '30 minutes' },
-                      { value: '45', label: '45 minutes' },
-                      { value: '60', label: '60 minutes' },
-                    ]}
-                  />
-                </div>
-              </div>
-
-              <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[var(--dark-page)] cursor-pointer">
-                <div>
-                  <p className="text-sm font-medium text-slate-900 dark:text-white">
-                    Auto-fill exhibition booth & venue location
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Automatically populate the meeting location with the active event venue and booth number.
-                  </p>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={calendarPrefs.includeBoothLocation !== false}
-                  onChange={(e) => {
-                    void onUpdateWorkspace({
-                      integrations: {
-                        ...workspace.integrations,
-                        calendar_preferences: {
-                          ...calendarPrefs,
-                          connected: true,
-                          includeBoothLocation: e.target.checked,
-                        },
-                      },
-                    });
-                  }}
-                  className="w-4 h-4"
-                />
-              </label>
-            </div>
-          </div>
-        );
-      })()}
-
-      {tab === 'security' && (
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6 space-y-4">
-          <div>
-            <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
-              Immutable Compliance & Audit Log
-            </h2>
-            <p className="text-xs text-slate-500">
-              Records sign-ins, CSV exports, lead anonymizations, campaign publishing, and role updates.
-            </p>
-          </div>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-            {auditLogs.map((log) => (
-              <div key={log.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <p className="font-semibold text-slate-900 dark:text-white">
-                    {log.action} · {log.target}
-                  </p>
-                  <p className="text-slate-600 dark:text-slate-400">{log.details}</p>
-                </div>
-                <div className="text-slate-500 font-mono-tabular shrink-0">
-                  {log.actorEmail} · {formatTimestamp(log.createdAt)}
-                </div>
-              </div>
-            ))}
-          </div>
+    {tab === 'calendars' && <div className="settings-preferences-grid">
+      <SettingsPanel title="Meeting defaults" description="Start every follow-up with the right details." tone="sand">
+        <div className="settings-fields-grid">
+          <label>Calendar destination<Select ariaLabel="Default calendar provider" value={calendarPrefs.preferredProvider} onChange={value=>setPreferences({preferredProvider:value as 'google'|'gmail'|'ask'})} options={[{value:'google',label:'Google Calendar'},{value:'gmail',label:'Gmail / phone app'},{value:'ask',label:'Choose per meeting'}]} /></label>
+          <label>Meeting duration<Select ariaLabel="Default meeting duration" value={String(calendarPrefs.defaultDurationMinutes)} onChange={value=>setPreferences({defaultDurationMinutes:Number(value)})} options={[15,30,45,60].map(value=>({value:String(value),label:`${value} minutes`}))} /></label>
+          <label>Preferred follow-up channel<Select ariaLabel="Preferred follow-up channel" value={calendarPrefs.primaryChannel} onChange={value=>setPreferences({primaryChannel:value as Workspace['primaryChannel']})} options={[{value:'whatsapp',label:'WhatsApp'},{value:'email',label:'Email'},{value:'both',label:'WhatsApp & email'}]} /></label>
         </div>
-      )}
-
+        <label className="settings-toggle-row"><span><strong>Use the event’s booth location</strong><small>Pre-fill your venue and stand when scheduling a meeting.</small></span><input type="checkbox" checked={calendarPrefs.includeBoothLocation} onChange={e=>setPreferences({includeBoothLocation:e.target.checked})} /></label>
+      </SettingsPanel>
+      <SettingsPanel title="Connected calendars" description="Manage where your meetings are delivered." tone="ice">
+        <div className="settings-connection"><span className="reference-icon-disc"><Calendar className="w-5 h-5" /></span><div><strong>Google Calendar</strong><p>{googleCalendarEmail || workspace.integrations?.google_calendar?.accountEmail || 'Connect your account to sync meetings.'}</p></div><StatusLabel tone={googleCalendarConnected ? 'success':'neutral'} label={googleCalendarConnected ? 'Connected':'Not connected'} /></div>
+        <div className="settings-connection-actions"><button type="button" className="reference-button" disabled={calendarBusy} onClick={()=>runCalendarAction(onConnectGoogleCalendar)}>{calendarBusy ? 'Updating…' : googleCalendarConnected ? 'Refresh access' : 'Connect calendar'}</button>{(googleCalendarConnected || workspace.integrations?.google_calendar?.connected) && <button type="button" className="reference-button" disabled={calendarBusy} onClick={()=>runCalendarAction(onDisconnectGoogleCalendar)}>Disconnect</button>}</div>
+        <p className="settings-action-hint">Connection changes apply immediately.</p>
+        <div className="settings-connection settings-connection-secondary"><span className="reference-icon-disc"><Mail className="w-5 h-5" /></span><div><strong>Gmail & phone apps</strong><p>Share meeting details using Gmail or your device’s apps.</p></div><StatusLabel tone="success" label="Ready" /></div>
+      </SettingsPanel>
+    </div>}
+    {tab === 'security' && <div className="space-y-6">
+      <SettingsPanel title="Data retention" description="Choose how long your workspace retains lead records." tone="pink"><div className="settings-retention-row"><label htmlFor="retention-days">Lead retention period</label><div><input id="retention-days" type="number" min={30} max={3650} value={profileForm.retentionDays} onChange={e=>setProfileForm({...profileForm,retentionDays:Number(e.target.value)})} /><span>days</span></div></div><p className="settings-action-hint">From 30 days to 10 years. Your existing retention policy is used until you save.</p></SettingsPanel>
+      <SettingsPanel title="Audit history" description="A record of workspace access, exports, and account changes.">
+        <div className="settings-audit-list">{auditLogs.length ? auditLogs.map(log=><div key={log.id}><span className="reference-icon-disc"><Shield className="w-4 h-4" /></span><div><strong>{log.action}</strong><p>{log.target}{log.details ? ` · ${log.details}` : ''}</p><small>{log.actorEmail} · {formatTimestamp(log.createdAt)}</small></div></div>) : <p className="text-sm text-[var(--text-secondary)]">Workspace activity will appear here.</p>}</div>
+      </SettingsPanel>
+    </div>}
       {tab === 'billing' && (
         <div className="space-y-5">
           <div className="flex items-center justify-between">
@@ -794,9 +415,11 @@ export function SettingsWorkspace({
                   <button
                     type="button"
                     disabled={current}
-                    onClick={() => {
-                      onUpdateWorkspace({ plan: p.id });
-                      onToast(`Switched workspace plan to ${p.name}`, 'success');
+                    onClick={async () => {
+                      try {
+                        await onUpdateWorkspace({ plan: p.id });
+                        onToast(`Switched workspace plan to ${p.name}`, 'success');
+                      } catch { onToast('Plan could not be updated', 'error'); }
                     }}
                     className={`w-full py-2 rounded-lg text-xs font-medium ${
                       current
@@ -813,8 +436,16 @@ export function SettingsWorkspace({
         </div>
       )}
 
+    </fieldset>
+    </form>
+    {dirty && <div className="settings-save-bar" role="region" aria-label="Unsaved settings"><div><strong>{saving ? 'Saving your changes…' : 'You have unsaved changes'}</strong><p role={saveError ? 'alert' : undefined}>{saveError || 'Changes across your settings will be saved together.'}</p></div><div><button type="button" disabled={saving} className="reference-button" onClick={()=>{setDraft(savedDraft);setSaveError('');}}>Discard changes</button><button type="submit" form="workspace-settings-form" disabled={saving} className="reference-button reference-button-dark"><Check className="w-4 h-4" /> {saving ? 'Saving…' : 'Save changes'}</button></div></div>}
+      <Modal open={leaveOpen} onClose={()=>{setLeaveOpen(false);pendingNavigation.current=null;}} title="Leave without saving?" subtitle="Your settings have unsaved changes.">
+        <p className="text-sm text-[var(--text-secondary)]">Stay here to keep editing or save your changes. Leaving will discard these edits.</p>
+        <div className="flex flex-wrap justify-end gap-2 mt-6">
+          <button type="button" className="reference-button" onClick={()=>{setLeaveOpen(false);pendingNavigation.current=null;}}>Stay here</button>
+          <button type="button" className="reference-button reference-button-dark" onClick={()=>{const proceed=pendingNavigation.current;pendingNavigation.current=null;setDraft(savedDraft);setLeaveOpen(false);proceed?.();}}>Discard and leave</button>
         </div>
-      </div>
+      </Modal>
 
       <Modal
         open={inviteOpen}
@@ -875,6 +506,5 @@ export function SettingsWorkspace({
           </div>
         </form>
       </Modal>
-    </div>
-  );
+  </div>;
 }
