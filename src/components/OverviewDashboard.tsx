@@ -153,12 +153,11 @@ export function OverviewDashboard({
   );
 
   return (
-    <div className="space-y-5">
+    <div className="overview-refined space-y-6">
       {/* Event Status Banner */}
       <section className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] p-5 sm:p-6 shadow-sm">
-        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[var(--brand)] via-indigo-500 to-cyan-400" />
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div>
+        <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-5">
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400 mb-2">
               <StatusLabel
                 tone={activeEvent?.status === 'live' ? 'success' : 'info'}
@@ -244,13 +243,44 @@ export function OverviewDashboard({
             >
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">{metric.label}</p>
               <CountUp
-                className={`block font-mono-tabular text-[32px] leading-[40px] font-bold tabular-nums mt-1 ${metric.tone}`}
+                className={`block font-mono-tabular text-[36px] leading-[44px] font-medium tracking-[-0.04em] tabular-nums mt-2 ${metric.tone}`}
                 value={metric.value}
                 format={metric.label === 'Conversion' ? (n: number) => `${n}%` : (n: number) => n.toLocaleString()}
               />
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{metric.sub}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section className="analytics-panel grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_260px] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] overflow-hidden">
+        <div className="p-6 sm:p-7 min-w-0">
+          <div className="flex items-center justify-between gap-4 mb-7">
+            <div>
+              <h2 className="text-base font-semibold tracking-tight">Campaign performance</h2>
+              <p className="text-xs text-[var(--text-tertiary)] mt-1">Unique visitors across your event placements</p>
+            </div>
+            <button type="button" onClick={() => onNavigate('reports')} className="text-xs text-[var(--text-secondary)] inline-flex items-center gap-2">View report <ArrowRight className="w-3.5 h-3.5" /></button>
+          </div>
+          <div className="h-52 flex items-end gap-3 sm:gap-6 border-b border-[var(--border-default)] pt-5" role="img" aria-label={eventCampaigns.map(c => `${c.name}: ${c.uniqueScans} unique visitors`).join(', ')}>
+            {eventCampaigns.length ? eventCampaigns.map((campaign, index) => (
+              <div key={campaign.id} className="flex-1 h-full flex flex-col justify-end items-center gap-2 min-w-0">
+                <span className="text-xs font-medium tabular-nums">{campaign.uniqueScans.toLocaleString()}</span>
+                <div className="w-full rounded-t-lg performance-bar" style={{ height: `${Math.max(3, campaign.uniqueScans / Math.max(1, ...eventCampaigns.map(c => c.uniqueScans)) * 82)}%`, opacity: 1 - index * 0.12 }} />
+              </div>
+            )) : <p className="text-sm text-[var(--text-tertiary)] pb-6">Create a campaign to see visitor activity here.</p>}
+          </div>
+          <div className="flex gap-3 sm:gap-6 mt-3">{eventCampaigns.map(c => <span key={c.id} className="flex-1 min-w-0 truncate text-[11px] text-[var(--text-tertiary)] text-center" title={c.name}>{c.placement || c.name}</span>)}</div>
+        </div>
+        <div className="p-6 sm:p-7 bg-[var(--bg-subtle)] border-t lg:border-t-0 lg:border-l border-[var(--border-default)]">
+          <p className="text-sm font-medium text-[var(--text-secondary)]">Qualified pipeline</p>
+          <p className="text-[44px] leading-tight font-medium tracking-[-0.05em] tabular-nums mt-4">{qualifiedLeads.toLocaleString()}</p>
+          <p className="text-xs text-[var(--text-tertiary)] mt-2">Sales-ready conversations</p>
+          <div className="mt-7 space-y-4">
+            {[{label:'Qualified', count:eventLeads.filter(l=>l.stage==='qualified').length}, {label:'Proposal sent',count:eventLeads.filter(l=>l.stage==='proposal_sent').length}, {label:'Won',count:eventLeads.filter(l=>l.stage==='won').length}].map(item => (
+              <div key={item.label}><div className="flex justify-between text-xs mb-2"><span className="text-[var(--text-secondary)]">{item.label}</span><span className="tabular-nums">{item.count}</span></div><div className="h-1.5 rounded-full bg-[var(--bg-muted)] overflow-hidden"><div className="h-full rounded-full bg-[var(--text-primary)]" style={{width:`${qualifiedLeads ? item.count / qualifiedLeads * 100 : 0}%`}} /></div></div>
+            ))}
+          </div>
         </div>
       </section>
 

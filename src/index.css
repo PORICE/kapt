@@ -81,11 +81,35 @@
   stroke-width: 1.5;
 }
 
+.overview-refined {
+  --analytics-accent: #3971F6;
+}
+.overview-refined > section,
+.overview-refined > div > section {
+  box-shadow: 0 1px 2px rgb(20 24 32 / 0.025);
+  border-radius: 16px;
+}
+.overview-refined h2 {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+.overview-refined .performance-bar {
+  background: linear-gradient(180deg, var(--analytics-accent), color-mix(in srgb, var(--analytics-accent) 12%, transparent));
+}
+.overview-refined [aria-label="Exhibition metrics"] > div {
+  gap: 16px;
+}
+.overview-refined [aria-label="Exhibition metrics"] > div > div {
+  padding: 24px;
+  box-shadow: none;
+  border-radius: 16px;
+}
+
 @layer base {
   :root {
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --font-display: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     /* Monochrome palette: zero color tint; accents remapped to neutral grayscale */
     --color-slate-50: #FAFAFA;
     --color-slate-100: #F4F4F4;
@@ -245,7 +269,7 @@
 
 
     /* Light theme tokens — strict monochrome, zero color tint */
-    --bg-page: #FFFFFF;
+    --bg-page: #F5F6F8;
     --bg-sidebar: #FAFAFA;
     --bg-surface: #FFFFFF;
     --bg-subtle: #FAFAFA;  /* hover */
@@ -257,7 +281,7 @@
     --border-strong: #CFCFCF;
     --border-hover: #A3A3A3;
 
-    --text-primary: #0A0A0A;
+    --text-primary: #191B20;
     --text-secondary: #525252;
     --text-tertiary: #737373;
     --text-disabled: #A3A3A3;
