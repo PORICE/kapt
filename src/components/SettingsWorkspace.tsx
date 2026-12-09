@@ -148,12 +148,12 @@ export function SettingsWorkspace({
     <div className="workspace-refined settings-refined space-y-6">
 
 
-      <div className="grid grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)] gap-5 items-start">
+      <div className="grid grid-cols-1 gap-5 items-start">
         <aside className="lg:sticky lg:top-[88px] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] p-2.5 shadow-sm">
           <div
             role="tablist"
             aria-label="Workspace settings sections"
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1"
+            className="flex flex-wrap gap-1"
           >
             {SETTINGS_SECTIONS.map((item) => {
               const Icon = item.icon;

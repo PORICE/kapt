@@ -111,7 +111,7 @@ export function AutomationsCenter({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="workspace-refined automations-refined space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">

@@ -1041,24 +1041,6 @@ export function LeadsWorkspace({
                               </div>
                             </div>
 
-                            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">
-                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-medium truncate max-w-[160px]">
-                                {lead.interests[0] || 'General'}
-                              </span>
-                              <span className="text-slate-400">·</span>
-                              <span className="text-slate-500 dark:text-slate-400">
-                                {lead.requestedResources.length} pack(s)
-                              </span>
-                              {lead.interactionDurationSeconds !== undefined && (
-                                <>
-                                  <span className="text-slate-400">·</span>
-                                  <span className="font-mono-tabular text-slate-500 dark:text-slate-400">
-                                    {formatDuration(lead.interactionDurationSeconds)}
-                                  </span>
-                                </>
-                              )}
-                            </div>
-
                             <div className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px]">
                               <span className="text-slate-500 dark:text-slate-400 truncate">
                                 {lead.assignedName || 'Unassigned'}
@@ -1100,12 +1082,10 @@ export function LeadsWorkspace({
                       onChange={toggleSelectAll}
                     />
                   </th>
-                  <th className="py-3 pr-4">Visitor & Company</th>
-                  <th className="py-3 pr-4">Interest & Pack</th>
-                  <th className="py-3 pr-4">Source QR</th>
-                  <th className="py-3 pr-4">Assigned</th>
-                  <th className="py-3 pr-4">Stage & Delivery</th>
-                  <th className="py-3 pr-4 text-right">Score</th>
+                  <th className="py-3 pr-4">Contact</th>
+                  <th className="py-3 pr-4">Owner</th>
+                  <th className="py-3 pr-4">Stage</th>
+                  <th className="py-3 pr-4 text-right">Priority</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
@@ -1142,50 +1122,22 @@ export function LeadsWorkspace({
                     >
                       <p className="font-medium text-slate-900 dark:text-white">{lead.fullName}</p>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {lead.company || 'Individual'} · {lead.position || 'Visitor'} ·{' '}
-                        <span className="font-mono-tabular">{lead.referenceCode}</span>
+                        {lead.company || 'Individual'}
                       </p>
-                    </td>
-                    <td
-                      onClick={() => onSelectLead(lead)}
-                      className="py-3.5 pr-4 cursor-pointer text-xs text-slate-700 dark:text-slate-300"
-                    >
-                      <p className="font-medium">{lead.interests[0] || 'General'}</p>
-                      <p className="text-slate-500 dark:text-slate-400">
-                        {lead.requestedResources.length} resource(s)
-                        {lead.interactionDurationSeconds !== undefined
-                          ? ` · ${formatDuration(lead.interactionDurationSeconds)}`
-                          : ''}
-                      </p>
-                    </td>
-                    <td className="py-3.5 pr-4 text-xs text-slate-600 dark:text-slate-400">
-                      {lead.campaignName}
                     </td>
                     <td className="py-3.5 pr-4 text-xs text-slate-700 dark:text-slate-300">
                       {lead.assignedName || 'Unassigned'}
                     </td>
                     <td className="py-3.5 pr-4">
                       <div className="flex flex-col gap-0.5">
-                        <span className="text-xs font-medium capitalize text-slate-900 dark:text-white">
-                          {lead.stage.replace('_', ' ')}
+                        <span className={`lead-stage-pill lead-stage-${lead.stage}`}>
+                          {STAGE_META[lead.stage].label}
                         </span>
-                        <StatusLabel
-                          tone={
-                            lead.deliveryStatus === 'failed'
-                              ? 'error'
-                              : lead.deliveryStatus === 'read' || lead.deliveryStatus === 'delivered'
-                              ? 'success'
-                              : lead.deliveryStatus === 'fallback_sent'
-                              ? 'info'
-                              : 'neutral'
-                          }
-                          label={`${lead.deliveryChannel} · ${lead.deliveryStatus.replace('_', ' ')}`}
-                        />
+                        {lead.deliveryStatus === 'failed' && <span className="text-[11px] text-[var(--danger)] mt-1">Delivery needs attention</span>}
                       </div>
                     </td>
                     <td className="py-3.5 pr-4 text-right font-mono-tabular">
-                      <span className="font-semibold text-slate-900 dark:text-white">{lead.score}</span>
-                      <span className="block text-[11px] uppercase text-slate-500 dark:text-slate-400">
+                      <span className="text-xs font-medium capitalize text-slate-700 dark:text-slate-300" title={`Score: ${lead.score}`}>
                         {lead.scoreCategory}
                       </span>
                     </td>
