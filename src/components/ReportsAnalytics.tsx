@@ -158,14 +158,14 @@ export function ReportsAnalytics({
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div className="workspace-refined reports-refined space-y-6">
+      <div className="workspace-page-heading flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-h1 font-bold text-slate-900 dark:text-white tracking-tight">
-            Reports & Exhibition ROI
+            Reports & event performance
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Commercial funnel conversion, team velocity, placement attribution, and return on stand investment.
+            Understand conversion, campaign performance, and the return on your event.
           </p>
         </div>
 

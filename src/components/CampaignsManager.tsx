@@ -114,14 +114,14 @@ export function CampaignsManager({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div className="workspace-refined campaigns-refined space-y-6">
+      <div className="workspace-page-heading flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-h1 font-bold text-slate-900 dark:text-white tracking-tight">
-            QR Campaigns & Placements
+            Campaigns & placements
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Generate print-ready QR codes per stand touchpoint, customize styling, and redirect anytime without reprinting.
+            Track every placement with a shareable link and print-ready QR code.
           </p>
         </div>
 

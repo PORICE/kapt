@@ -305,9 +305,9 @@ export function PageDesigner({
   const publicLink = `${window.location.origin}/?visit=${previewCampaign?.slug || 'your-campaign'}`;
 
   return (
-    <div className="space-y-4">
+    <div className="workspace-refined designer-refined space-y-6">
       {/* Designer Top Bar */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[var(--dark-panel)]/95 backdrop-blur px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 sticky top-[76px] z-20 shadow-sm">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] px-5 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-4 relative z-20">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[var(--brand)] dark:text-blue-400 flex items-center justify-center">
             <LayoutTemplate className="w-4.5 h-4.5" />
@@ -1161,7 +1161,7 @@ export function PageDesigner({
                 <span className="absolute -left-[13px] top-28 h-14 w-[4px] rounded-l bg-slate-700" aria-hidden="true" />
                 <span className="absolute -left-[13px] top-48 h-20 w-[4px] rounded-l bg-slate-700" aria-hidden="true" />
                 <span className="absolute -right-[13px] top-44 h-24 w-[4px] rounded-r bg-slate-700" aria-hidden="true" />
-                <div className="relative overflow-hidden rounded-[44px] bg-white min-h-[760px]">
+                <div className="visitor-preview relative overflow-hidden rounded-[44px] bg-white min-h-[760px]">
                   <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-10 flex items-center justify-center">
                     <div className="h-[26px] w-[104px] rounded-full bg-black shadow-inner flex items-center justify-end pr-2.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-slate-800 ring-1 ring-slate-700" />

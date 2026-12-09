@@ -145,19 +145,18 @@ export function SettingsWorkspace({
   const ActiveSectionIcon = activeSection.icon;
 
   return (
-    <div className="space-y-5">
+    <div className="workspace-refined settings-refined space-y-6">
       <section className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] px-5 py-5 sm:px-6 sm:py-6 shadow-sm">
-        <div className="absolute inset-y-0 right-0 w-72 bg-gradient-to-l from-blue-50/80 to-transparent dark:from-blue-950/20 pointer-events-none" />
         <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--brand)] dark:text-blue-400">
-              Workspace control centre
+              Workspace preferences
             </p>
             <h1 className="font-display text-h1 font-bold text-slate-950 dark:text-white tracking-tight mt-1">
               Settings
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5 max-w-2xl leading-6">
-              Configure how {workspace.name} captures, qualifies, and follows up with exhibition leads.
+              Manage your company, team, and preferences in one place.
             </p>
           </div>
           <div className="flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-[var(--dark-surface)]/80 px-4 py-3 shrink-0">
