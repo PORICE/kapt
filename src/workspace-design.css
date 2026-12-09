@@ -373,26 +373,3 @@
   .page-entrance:has(.workspace-refined) { padding:0; background:none; }
   .workspace-refined .workspace-metric { break-inside:avoid; }
 }
-
-/* Light surfaces need an explicit edge against the pale workspace canvas. */
-:root:not(.dark) .workspace-main > .page-entrance {
-  border:1px solid #C7CEDA;
-  box-shadow:0 3px 18px rgb(25 27 32 / .045);
-}
-:root:not(.dark) .workspace-main :is(.workspace-refined,.reference-overview) {
-  --border-subtle:#E0E4EC;
-  --border-default:#CCD3DF;
-  --border-strong:#B5BECD;
-}
-:root:not(.dark) .workspace-main :is(
-  .reference-metric,.reference-statistics,.reference-destinations,.reference-recent,
-  .workspace-metric,.workspace-filter-panel,.settings-group-panel,
-  .designer-editor-panel,.designer-preview-column > div,
-  .campaign-information,.campaign-qr-downloads,
-  .lead-detail-content > section,.lead-page-manage,.lead-detail-extra
-) {
-  box-shadow:inset 0 0 0 1px #D2D9E4;
-}
-@media print {
-  :root:not(.dark) .workspace-main > .page-entrance { border:0; box-shadow:none; }
-}
