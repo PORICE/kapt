@@ -20,14 +20,16 @@ export function CountUp({ value, format, duration = MOTION.durations.countUp, de
   const fromRef = useRef(0);
   const rafRef = useRef<number>(0);
   const formatRef = useRef<(n: number) => string>(format ?? ((n: number) => formatNumber(n)));
-  const [display, setDisplay] = useState<string>(() => formatRef.current(value));
+  const [display, setDisplay] = useState<string>(() => formatRef.current(Math.round(value)));
   const [started, setStarted] = useState(false);
+
+  const fmt = (n: number): string => formatRef.current(Math.round(n));
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     if (prefersReducedMotion()) {
-      setDisplay(formatRef.current(value));
+      setDisplay(fmt(value));
       return;
     }
     const io = new IntersectionObserver(
@@ -49,14 +51,14 @@ export function CountUp({ value, format, duration = MOTION.durations.countUp, de
     const to = value;
     fromRef.current = to;
     if (prefersReducedMotion()) {
-      setDisplay(formatRef.current(to));
+      setDisplay(fmt(to));
       return;
     }
     const t0 = performance.now() + delay;
     const tick = (now: number) => {
       const t = Math.min((now - t0) / duration, 1);
       const eased = t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
-      setDisplay(formatRef.current(from + (to - from) * eased));
+      setDisplay(fmt(from + (to - from) * eased));
       if (t < 1) rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
@@ -64,7 +66,7 @@ export function CountUp({ value, format, duration = MOTION.durations.countUp, de
   }, [started, value, duration, delay]);
 
   return (
-    <span ref={ref} className={className} aria-label={formatRef.current(value)}>
+    <span ref={ref} className={className} aria-label={fmt(value)}>
       {display}
     </span>
   );
