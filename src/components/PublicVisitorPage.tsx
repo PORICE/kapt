@@ -1,3 +1,4 @@
+import { VisitorFormFields, missingRequiredField } from './VisitorFormFields';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
@@ -22,6 +23,7 @@ import { Select, scrollPageToTop } from './ui/Primitives';
 interface PublicVisitorPageProps {
   page: PublicPage;
   isPreview?: boolean;
+  previewStage?: 'thankyou';
   modeOverride?: PublicPageMode;
   onExitPublic?: () => void;
   onSubmitVisitorLead?: (payload: {
@@ -142,6 +144,7 @@ function clearRemembered(eventId: string): void {
 export function PublicVisitorPage({
   page,
   isPreview = false,
+  previewStage,
   modeOverride,
   onExitPublic,
   onSubmitVisitorLead,
@@ -226,7 +229,7 @@ export function PublicVisitorPage({
   const content = page.content;
   const pageMode = modeOverride || getPublicPageMode(page.schedule);
   const visibleResources = page.resources.filter((r) => r.visible);
-  const interestField = page.fields.find((f) => f.type === 'multiple_choice' || f.type === 'checkboxes');
+  const interestField = page.fields.find(field=>field.id === 'fld_interest') || page.fields.find((f) => f.type === 'multiple_choice' || f.type === 'checkboxes');
   const interestOptions = interestField?.options || [
     'Request a quotation',
     'Book a product demo',
@@ -277,6 +280,8 @@ export function PublicVisitorPage({
       setError('Please enter a WhatsApp number or email address to receive your materials.');
       return;
     }
+    const missing = missingRequiredField(page.fields,{fullName,phone,email,company,position},customAnswers,interestField?.id,selectedInterests);
+    if (missing) { setError(`Please complete: ${missing.label}.`); return; }
     if (!consentGiven) {
       setError('Please confirm consent so we can deliver your requested pack.');
       return;
@@ -512,7 +517,7 @@ export function PublicVisitorPage({
         )}
 
         {/* Main Card: Form OR Thank You Screen */}
-        {submittedRef ? (
+        {submittedRef || (isPreview && previewStage === 'thankyou') ? (
           <div
             className={`${radiusClass} p-6 shadow-sm border border-black/10 space-y-5`}
             style={{ backgroundColor: branding.cardBackground }}
@@ -523,7 +528,7 @@ export function PublicVisitorPage({
               </div>
               <div>
                 <p className="text-xs font-mono-tabular opacity-70">
-                  Reference {submittedRef}
+                  Reference {submittedRef || 'PREVIEW'}
                 </p>
                 <h2
                   className="text-xl font-semibold leading-snug"
@@ -612,7 +617,7 @@ export function PublicVisitorPage({
               </a>
             </div>
 
-            {isPreview && (
+            {isPreview && !previewStage && (
               <button
                 type="button"
                 onClick={() => setSubmittedRef(null)}
@@ -741,131 +746,7 @@ export function PublicVisitorPage({
             <div className="pt-2 border-t border-black/10 space-y-4">
               <p className="text-sm font-semibold">{content.formHeading}</p>
 
-              <div>
-                <label className="block text-xs font-medium mb-1">Full name *</label>
-                <input
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Amara Okafor"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 bg-white text-base"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium mb-1">WhatsApp number *</label>
-                <div className="flex gap-2">
-                  <Select
-                    ariaLabel="Country code"
-                    value={countryCode}
-                    onChange={setCountryCode}
-                    variant="light"
-                    size="md"
-                    className="w-[114px] shrink-0"
-                    options={COUNTRY_CODES.map((c) => ({
-                      value: c.code,
-                      label: c.label,
-                    }))}
-                  />
-                  <input
-                    type="tel"
-                    inputMode="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="712 345 678"
-                    className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 bg-white text-base"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium mb-1">Work email</label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@company.com"
-                    className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 bg-white text-base"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium mb-1">Company</label>
-                  <input
-                    type="text"
-                    value={company}
-                    onChange={(e) => setCompany(e.target.value)}
-                    placeholder="Organization"
-                    className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 bg-white text-base"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium mb-1">Job title</label>
-                <input
-                  type="text"
-                  value={position}
-                  onChange={(e) => setPosition(e.target.value)}
-                  placeholder="e.g. Operations Director"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 bg-white text-base"
-                />
-              </div>
-
-              {/* Additional custom qualifying questions */}
-              {page.fields
-                .filter(
-                  (f) =>
-                    !['fld_name', 'fld_phone', 'fld_email', 'fld_company', 'fld_title', 'fld_interest', 'fld_consent'].includes(f.id) &&
-                    f.type !== 'consent'
-                )
-                .map((fld) => (
-                  <div key={fld.id}>
-                    <label className="block text-xs font-medium mb-1">
-                      {fld.label} {fld.required ? '*' : ''}
-                    </label>
-                    <input
-                      type="text"
-                      required={fld.required}
-                      value={customAnswers[fld.id] || ''}
-                      onChange={(e) =>
-                        setCustomAnswers({ ...customAnswers, [fld.id]: e.target.value })
-                      }
-                      placeholder={fld.placeholder || 'Your answer'}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 bg-white text-base"
-                    />
-                  </div>
-                ))}
-
-              {/* Interest selector */}
-              <div>
-                <p className="text-xs font-medium mb-2">How can our team help you?</p>
-                <div className="flex flex-wrap gap-2">
-                  {interestOptions.map((opt) => {
-                    const active = selectedInterests.includes(opt);
-                    return (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => toggleInterest(opt)}
-                        className="min-h-[40px] px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors"
-                        style={
-                          active
-                            ? {
-                                backgroundColor: branding.accentColor,
-                                borderColor: branding.accentColor,
-                                color: 'var(--bg-surface)',
-                              }
-                            : { borderColor: 'rgba(148,163,184,0.45)' }
-                        }
-                      >
-                        {opt}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              <VisitorFormFields fields={page.fields} contact={{fullName,phone,email,company,position}} onContact={(key,value)=>({fullName:setFullName,phone:setPhone,email:setEmail,company:setCompany,position:setPosition}[key](value))} countryCode={countryCode} onCountryCode={setCountryCode} countries={COUNTRY_CODES} answers={customAnswers} onAnswer={(id,value)=>setCustomAnswers(current=>({...current,[id]:value}))} interestFieldId={interestField?.id} interests={selectedInterests} onInterests={setSelectedInterests} interestOptions={interestOptions} accentColor={branding.accentColor} />
 
               {/* Resource Checkboxes */}
               <div>

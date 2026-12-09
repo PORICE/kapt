@@ -1,5 +1,5 @@
 import { WorkspaceHeading } from './ui/WorkspaceDesign';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Undo2,
   Redo2,
@@ -53,14 +53,21 @@ interface PageDesignerProps {
 type DesignerSection = 'schedule' | 'templates' | 'branding' | 'content' | 'form' | 'resources' | 'thankyou';
 
 const DESIGNER_SECTIONS: { id: DesignerSection; label: string; description: string; icon: typeof LayoutTemplate }[] = [
-  { id: 'schedule', label: 'Smart link', description: 'Meeting and event-hour switching', icon: CalendarClock },
-  { id: 'templates', label: 'Template', description: 'Choose the starting layout', icon: LayoutTemplate },
-  { id: 'branding', label: 'Brand', description: 'Colours, type and logo mark', icon: Palette },
-  { id: 'content', label: 'Page copy', description: 'Headline, offer and call to action', icon: Type },
-  { id: 'form', label: 'Form fields', description: 'Questions visitors will answer', icon: ListChecks },
-  { id: 'resources', label: 'Resources', description: 'Files and links visitors receive', icon: Files },
-  { id: 'thankyou', label: 'Thank you', description: 'Confirmation and contact details', icon: BadgeCheck },
+  { id:'content', label:'Page content', description:'Write the headline, introduction, and call to action visitors will see.', icon:Type },
+  { id:'branding', label:'Brand & style', description:'Make the page feel like your company. Changes appear in the phone.', icon:Palette },
+  { id:'templates', label:'Choose a layout', description:'Pick a starting design. Your content and questions stay in place.', icon:LayoutTemplate },
+  { id:'form', label:'Visitor questions', description:'Choose what to ask. Open a question to edit its label, type, or answers.', icon:ListChecks },
+  { id:'resources', label:'Company resources', description:'Add files and links to share with visitors after they submit.', icon:Files },
+  { id:'thankyou', label:'After submission', description:'Personalise the confirmation visitors see after completing the form.', icon:BadgeCheck },
+  { id:'schedule', label:'Event & meeting link', description:'Set your opening hours and the booking page shown outside event hours.', icon:CalendarClock },
 ];
+const DESIGNER_GROUPS = [
+  {id:'content',label:'Content',icon:Type},
+  {id:'branding',label:'Design',icon:Palette},
+  {id:'form',label:'Form',icon:ListChecks},
+  {id:'resources',label:'Resources',icon:Files},
+  {id:'schedule',label:'Event link',icon:CalendarClock},
+] as const;
 
 const FIELD_TYPES: { type: FormFieldType; label: string }[] = [
   { type: 'short_text', label: 'Short text' },
@@ -105,9 +112,9 @@ export function PageDesigner({
   const [draft, setDraft] = useState<VisitorPage>(initialPage);
   const [history, setHistory] = useState<VisitorPage[]>([initialPage]);
   const [historyIdx, setHistoryIdx] = useState(0);
-  const [section, setSection] = useState<DesignerSection>('schedule');
+  const [section, setSection] = useState<DesignerSection>('content');
   const [mobileMode, setMobileMode] = useState<'edit' | 'preview'>('edit');
-  const [previewMode, setPreviewMode] = useState<'meetings' | 'visitor'>('meetings');
+  const [previewMode, setPreviewMode] = useState<'meetings' | 'visitor' | 'thankyou'>('visitor');
   const [showAdvancedSchedule, setShowAdvancedSchedule] = useState(false);
   const [showMeetingCopy, setShowMeetingCopy] = useState(false);
 
@@ -115,8 +122,28 @@ export function PageDesigner({
     scrollPageToTop();
   }, [section, mobileMode]);
   const [saving, setSaving] = useState(false);
-  const [dirty, setDirty] = useState(false);
+  const [savedDraft, setSavedDraft] = useState(initialPage);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(savedDraft);
+  const [expandedFieldId, setExpandedFieldId] = useState<string | null>(null);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const pendingNavigation = useRef<(() => void) | null>(null);
   const [versionsOpen, setVersionsOpen] = useState(false);
+
+  useEffect(() => {
+    if (!dirty && !saving) return;
+    const unload = (event:BeforeUnloadEvent) => {event.preventDefault();event.returnValue='';};
+    const guard = (event:Event) => {
+      event.preventDefault(); if (saving) return;
+      pendingNavigation.current=(event as CustomEvent<{proceed:()=>void}>).detail?.proceed || null;
+      setLeaveOpen(true);
+    };
+    window.addEventListener('beforeunload',unload);window.addEventListener('kapt:before-navigate',guard);
+    return () => {window.removeEventListener('beforeunload',unload);window.removeEventListener('kapt:before-navigate',guard);};
+  },[dirty,saving]);
+  const chooseSection = (next:DesignerSection) => {
+    setSection(next);setMobileMode('edit');
+    setPreviewMode(next === 'schedule' ? 'meetings' : next === 'thankyou' || next === 'resources' ? 'thankyou' : 'visitor');
+  };
 
   const [newFieldLabel, setNewFieldLabel] = useState('');
   const [newFieldType, setNewFieldType] = useState<FormFieldType>('short_text');
@@ -129,7 +156,6 @@ export function PageDesigner({
     setHistory([...sliced, next]);
     setHistoryIdx(sliced.length);
     setDraft(next);
-    setDirty(true);
   };
 
   const handleUndo = () => {
@@ -137,7 +163,6 @@ export function PageDesigner({
     const nextIdx = historyIdx - 1;
     setHistoryIdx(nextIdx);
     setDraft(history[nextIdx]);
-    setDirty(true);
   };
 
   const handleRedo = () => {
@@ -145,7 +170,6 @@ export function PageDesigner({
     const nextIdx = historyIdx + 1;
     setHistoryIdx(nextIdx);
     setDraft(history[nextIdx]);
-    setDirty(true);
   };
 
   const handleSave = async (publish: boolean) => {
@@ -159,7 +183,9 @@ export function PageDesigner({
       };
       await onSavePage(next, publish);
       setDraft(next);
-      setDirty(false);
+      setSavedDraft(next);
+    } catch {
+      onToast('Your page could not be saved. Please try again.', 'error');
     } finally {
       setSaving(false);
     }
@@ -175,6 +201,7 @@ export function PageDesigner({
       placeholder: 'Enter response',
       required: false,
       isQualifying: true,
+      ...(['dropdown','multiple_choice','checkboxes'].includes(newFieldType) ? {options:['Option 1','Option 2']} : {}),
     };
     commitDraft({ ...draft, fields: [...draft.fields, fld] });
     setNewFieldLabel('');
@@ -259,125 +286,29 @@ export function PageDesigner({
   const publicLink = `${window.location.origin}/?visit=${previewCampaign?.slug || 'your-campaign'}`;
 
   return (
-    <div className="workspace-refined designer-refined space-y-6">
-      <WorkspaceHeading title="Page Designer" description={`${dirty ? 'Unsaved changes' : 'All changes saved'} · ${draft.fields.length} fields · ${draft.resources.length} resources`}>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Mobile Edit / Preview Switch */}
-          <div className="lg:hidden inline-flex p-1 rounded-lg bg-slate-100 dark:bg-[var(--dark-page)]">
-            <button
-              type="button"
-              onClick={() => setMobileMode('edit')}
-              aria-pressed={mobileMode === 'edit'}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-medium ${
-                mobileMode === 'edit' ? 'bg-white dark:bg-[var(--dark-surface)] shadow-xs' : ''
-              }`}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              Edit
-            </button>
-            <button
-              type="button"
-              onClick={() => setMobileMode('preview')}
-              aria-pressed={mobileMode === 'preview'}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-medium ${
-                mobileMode === 'preview' ? 'bg-white dark:bg-[var(--dark-surface)] shadow-xs' : ''
-              }`}
-            >
-              <Eye className="w-3.5 h-3.5" />
-              Preview
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleUndo}
-            disabled={historyIdx <= 0}
-            aria-label="Undo"
-            className="p-2 rounded-lg border border-slate-300 dark:border-slate-700 disabled:opacity-40"
-          >
-            <Undo2 className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={handleRedo}
-            disabled={historyIdx >= history.length - 1}
-            aria-label="Redo"
-            className="p-2 rounded-lg border border-slate-300 dark:border-slate-700 disabled:opacity-40"
-          >
-            <Redo2 className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setVersionsOpen(true)}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium"
-          >
-            <History className="w-3.5 h-3.5" />
-            Versions
-          </button>
-          {previewCampaign && (
-            <button
-              type="button"
-              onClick={() => onOpenPublicSlug(previewCampaign.slug)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              Preview Live
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => handleSave(false)}
-            disabled={saving}
-            className="px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800"
-          >
-            Save Draft
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSave(true)}
-            disabled={saving}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-semibold hover:bg-[var(--brand-hover)] disabled:opacity-60"
-          >
-            <Check className="w-3.5 h-3.5" />
-            {saving ? 'Publishing...' : 'Publish Live'}
-          </button>
-        </div>
+    <div className="workspace-refined designer-refined designer-simplified space-y-6">
+      <WorkspaceHeading title="Page Designer" description={activeEvent?.name || 'Create the page visitors see when they scan.'}>
+        <button type="button" onClick={()=>handleSave(false)} disabled={saving || !dirty} className="reference-button">{saving ? 'Saving…' : 'Save draft'}</button>
+        <button type="button" onClick={()=>handleSave(true)} disabled={saving} className="reference-button reference-button-dark"><Check className="w-4 h-4" /> {saving ? 'Saving…' : 'Publish page'}</button>
       </WorkspaceHeading>
+      <nav className="designer-section-nav" aria-label="Page editing sections">
+        {DESIGNER_GROUPS.map(({id,label,icon:Icon}) => <button type="button" key={id} aria-pressed={section === id || (id === 'branding' && section === 'templates') || (id === 'form' && section === 'thankyou')} onClick={()=>chooseSection(id)}><Icon className="w-4 h-4" />{label}</button>)}
+      </nav>
+      <div className="designer-mobile-view lg:hidden" role="group" aria-label="Designer view"><button type="button" aria-pressed={mobileMode === 'edit'} onClick={()=>setMobileMode('edit')}><SlidersHorizontal className="w-4 h-4" /> Edit page</button><button type="button" aria-pressed={mobileMode === 'preview'} onClick={()=>setMobileMode('preview')}><Eye className="w-4 h-4" /> Phone preview</button></div>
 
       {/* Desktop Split / Mobile Mode Switch */}
       <div className="workspace-designer-grid grid grid-cols-1 lg:grid-cols-[minmax(280px,0.9fr)_minmax(0,1.1fr)] gap-5 items-start">
         {/* Left Controls */}
         <div
-          className={`rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] overflow-hidden shadow-sm lg:max-h-[calc(100vh-164px)] lg:overflow-y-auto ${
+          className={`designer-editor-panel rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] overflow-hidden ${
             mobileMode === 'preview' ? 'hidden lg:block' : 'block'
           }`}
         >
-          {/* Simple section picker */}
-          <div className="border-b border-slate-200 dark:border-slate-800 p-4 bg-slate-50/70 dark:bg-[var(--dark-page)]/35">
-            <label className="block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400 mb-2">
-              Edit section
-            </label>
-            <div className="flex items-center gap-3">
-              <span className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[var(--brand)] dark:text-blue-400 inline-flex items-center justify-center shrink-0">
-                <ActiveDesignerIcon className="w-4.5 h-4.5" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <Select
-                  ariaLabel="Page section to edit"
-                  value={section}
-                  onChange={(value) => setSection(value as DesignerSection)}
-                  size="sm"
-                  options={DESIGNER_SECTIONS.map((item) => ({ value: item.id, label: item.label }))}
-                />
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1.5 truncate">{activeDesignerSection.description}</p>
-              </div>
-              <span className="text-[10px] font-mono-tabular text-slate-400 shrink-0">
-                {DESIGNER_SECTIONS.findIndex((item) => item.id === section) + 1}/{DESIGNER_SECTIONS.length}
-              </span>
-            </div>
-          </div>
-
-          <div className="p-4 sm:p-5 space-y-5">
+          <div className="designer-editor-toolbar"><span className={dirty ? 'designer-unsaved' : ''}><i />{saving ? 'Saving…' : dirty ? 'Unsaved changes' : 'All changes saved'}</span><div><button type="button" onClick={handleUndo} disabled={saving || historyIdx <= 0} aria-label="Undo" title="Undo"><Undo2 className="w-4 h-4" /></button><button type="button" onClick={handleRedo} disabled={saving || historyIdx >= history.length - 1} aria-label="Redo" title="Redo"><Redo2 className="w-4 h-4" /></button><button type="button" onClick={()=>setVersionsOpen(true)} aria-label="Version history" title="Version history"><History className="w-4 h-4" /></button></div></div>
+          <div className="designer-editor-intro"><span className="reference-icon-disc"><ActiveDesignerIcon className="w-5 h-5" /></span><div><h2>{activeDesignerSection.label}</h2><p>{activeDesignerSection.description}</p></div></div>
+          {(section === 'branding' || section === 'templates') && <div className="designer-subsections" role="group" aria-label="Design options"><button type="button" aria-pressed={section === 'branding'} onClick={()=>chooseSection('branding')}>Brand & style</button><button type="button" aria-pressed={section === 'templates'} onClick={()=>chooseSection('templates')}>Layouts</button></div>}
+          {(section === 'form' || section === 'thankyou') && <div className="designer-subsections" role="group" aria-label="Form options"><button type="button" aria-pressed={section === 'form'} onClick={()=>chooseSection('form')}>Questions · {draft.fields.length}</button><button type="button" aria-pressed={section === 'thankyou'} onClick={()=>chooseSection('thankyou')}>After submission</button></div>}
+          <fieldset disabled={saving} className="designer-editor-body p-4 sm:p-5 space-y-5">
             {section === 'schedule' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-4">
@@ -401,15 +332,15 @@ export function PageDesigner({
                     <span className="w-7 h-7 rounded-full bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-bold flex items-center justify-center shrink-0">1</span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-slate-950 dark:text-white">When is your stand open?</p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">{schedule.eventStartDate} → {schedule.eventEndDate} · Nairobi time</p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">{schedule.eventStartDate} → {schedule.eventEndDate} · {schedule.timezone}</p>
                       <div className="grid grid-cols-2 gap-3 mt-3">
                         <div>
                           <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Opens</label>
-                          <input type="time" value={schedule.dailyStartTime} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, dailyStartTime: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm" />
+                          <input type="time" aria-label="Stand opening time" value={schedule.dailyStartTime} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, dailyStartTime: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm" />
                         </div>
                         <div>
                           <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Closes</label>
-                          <input type="time" value={schedule.dailyEndTime} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, dailyEndTime: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm" />
+                          <input type="time" aria-label="Stand closing time" value={schedule.dailyEndTime} onChange={(event) => commitDraft({ ...draft, schedule: { ...schedule, dailyEndTime: event.target.value } })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm" />
                         </div>
                       </div>
                       <button type="button" onClick={() => setShowAdvancedSchedule((value) => !value)} className="mt-3 text-[11px] font-semibold text-[var(--brand)] hover:underline">
@@ -466,15 +397,6 @@ export function PageDesigner({
 
             {section === 'templates' && (
               <div className="space-y-4">
-                <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-                    Visitor Page Templates
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Free templates are ready immediately. Premium industry templates show the required plan tier.
-                  </p>
-                </div>
-
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {VISITOR_TEMPLATES.map((tpl) => {
                     const isFree = tpl.tier === 'free';
@@ -510,12 +432,14 @@ export function PageDesigner({
                             },
                           });
                         }}
-                        className={`p-4 rounded-xl border text-left transition-colors ${
+                        aria-pressed={selected}
+                        className={`designer-template p-4 rounded-xl border text-left transition-colors ${
                           selected
                             ? 'border-[var(--brand)] bg-[var(--brand)]/5'
                             : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
                         } ${!isAllowed ? 'opacity-75' : ''}`}
                       >
+                        <span className="designer-template-sample" aria-hidden="true" style={{background:tpl.pageBackground}}><i style={{background:tpl.primaryColor}} /><span style={{background:tpl.cardBackground}}><i style={{background:tpl.primaryColor}} /><i style={{background:tpl.accentColor}} /></span></span>
                         <div className="flex items-center justify-between gap-2 mb-1">
                           <span className="font-semibold text-sm text-slate-900 dark:text-white">
                             {tpl.name}
@@ -543,17 +467,18 @@ export function PageDesigner({
 
             {section === 'branding' && (
               <div className="space-y-4">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="designer-colour-grid grid grid-cols-2 gap-3">
                   {[
                     { key: 'primaryColor', label: 'Primary' },
-                    { key: 'accentColor', label: 'Accent CTA' },
-                    { key: 'pageBackground', label: 'Page Bg' },
-                    { key: 'cardBackground', label: 'Card Bg' },
+                    { key: 'accentColor', label: 'Buttons' },
+                    { key: 'pageBackground', label: 'Page background' },
+                    { key: 'cardBackground', label: 'Card background' },
                   ].map((item) => (
                     <div key={item.key}>
                       <label className="block text-xs font-medium mb-1">{item.label}</label>
                       <input
                         type="color"
+                        aria-label={item.label}
                         value={draft.branding[item.key as keyof typeof draft.branding] as string}
                         onChange={(e) =>
                           commitDraft({
@@ -633,235 +558,32 @@ export function PageDesigner({
               </div>
             )}
 
-            {section === 'content' && (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Visitor Offer & Copy
-                  </span>
+            {section === 'content' && <div className="designer-copy-fields space-y-5">
+              <label>Headline<input aria-label="Page headline" value={draft.content.headline} onChange={event=>commitDraft({...draft,content:{...draft.content,headline:event.target.value}})} /><small>A short introduction that makes visitors want to connect.</small></label>
+              <label>Introduction<textarea aria-label="Page introduction" rows={4} value={draft.content.description} onChange={event=>commitDraft({...draft,content:{...draft.content,description:event.target.value}})} /></label>
+              <label>Offer badge<input aria-label="Offer badge" value={draft.content.offerLabel} onChange={event=>commitDraft({...draft,content:{...draft.content,offerLabel:event.target.value}})} /><small>For example, “Get our product catalogue”.</small></label>
+              <label>Form button text<input aria-label="Form button text" value={draft.content.buttonText} onChange={event=>commitDraft({...draft,content:{...draft.content,buttonText:event.target.value}})} /></label>
+              <details className="designer-add-item"><summary>Company & stand details</summary><div className="space-y-4"><label>Company name<input value={draft.content.companyName} onChange={event=>commitDraft({...draft,content:{...draft.content,companyName:event.target.value}})} /></label><label>Booth number<input value={draft.content.boothNumber} onChange={event=>commitDraft({...draft,content:{...draft.content,boothNumber:event.target.value}})} /></label></div></details>
+            </div>}
 
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium mb-1">Company name</label>
-                    <input
-                      type="text"
-                      value={draft.content.companyName}
-                      onChange={(e) =>
-                        commitDraft({
-                          ...draft,
-                          content: { ...draft.content, companyName: e.target.value },
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium mb-1">Booth number</label>
-                    <input
-                      type="text"
-                      value={draft.content.boothNumber}
-                      onChange={(e) =>
-                        commitDraft({
-                          ...draft,
-                          content: { ...draft.content, boothNumber: e.target.value },
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium mb-1">Offer label</label>
-                  <input
-                    type="text"
-                    value={draft.content.offerLabel}
-                    onChange={(e) =>
-                      commitDraft({
-                        ...draft,
-                        content: { ...draft.content, offerLabel: e.target.value },
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium mb-1">Headline</label>
-                  <input
-                    type="text"
-                    value={draft.content.headline}
-                    onChange={(e) =>
-                      commitDraft({
-                        ...draft,
-                        content: { ...draft.content, headline: e.target.value },
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium mb-1">Description</label>
-                  <textarea
-                    rows={2}
-                    value={draft.content.description}
-                    onChange={(e) =>
-                      commitDraft({
-                        ...draft,
-                        content: { ...draft.content, description: e.target.value },
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium mb-1">Submit CTA text</label>
-                    <input
-                      type="text"
-                      value={draft.content.buttonText}
-                      onChange={(e) =>
-                        commitDraft({
-                          ...draft,
-                          content: { ...draft.content, buttonText: e.target.value },
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium mb-1">Consent notice</label>
-                    <input
-                      type="text"
-                      value={draft.content.privacyNotice}
-                      onChange={(e) =>
-                        commitDraft({
-                          ...draft,
-                          content: { ...draft.content, privacyNotice: e.target.value },
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {section === 'form' && (
-              <div className="space-y-4">
-                <form onSubmit={handleAddField} className="flex flex-wrap gap-2">
-                  <input
-                    type="text"
-                    value={newFieldLabel}
-                    onChange={(e) => setNewFieldLabel(e.target.value)}
-                    placeholder="Add qualifying question or field..."
-                    className="flex-1 min-w-[180px] px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-xs"
-                  />
-                  <Select
-                    ariaLabel="New field type"
-                    value={newFieldType}
-                    size="sm"
-                    className="min-w-[165px]"
-                    onChange={(val) => setNewFieldType(val as FormFieldType)}
-                    options={FIELD_TYPES.map((ft) => ({
-                      value: ft.type,
-                      label: ft.label,
-                    }))}
-                  />
-                  <button
-                    type="submit"
-                    className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Add Field
-                  </button>
-                </form>
-
-                <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl">
-                  {draft.fields.map((fld, idx) => (
-                    <div key={fld.id} className="p-3.5 flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <input
-                          type="text"
-                          aria-label={`Label for ${fld.label}`}
-                          value={fld.label}
-                          onChange={(e) => commitDraft({ ...draft, fields: draft.fields.map((f) => f.id === fld.id ? { ...f, label: e.target.value } : f) })}
-                          className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-xs font-medium outline-none focus:ring-2 focus:ring-[var(--brand)]/25"
-                        />
-                        <div className="flex items-center gap-2">
-                          <Select
-                            ariaLabel={`Type for ${fld.label}`}
-                            value={fld.type}
-                            size="xs"
-                            className="min-w-[145px]"
-                            onChange={(val) => commitDraft({ ...draft, fields: draft.fields.map((f) => f.id === fld.id ? { ...f, type: val as FormFieldType } : f) })}
-                            options={FIELD_TYPES.map((fieldType) => ({ value: fieldType.type, label: fieldType.label }))}
-                          />
-                          <span className="text-[10px] text-slate-500">{fld.isQualifying ? 'Qualifying' : 'Contact field'}</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0 pt-0.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const updated = draft.fields.map((f) =>
-                              f.id === fld.id ? { ...f, required: !f.required } : f
-                            );
-                            commitDraft({ ...draft, fields: updated });
-                          }}
-                          className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 text-[11px]"
-                        >
-                          {fld.required ? 'Req' : 'Opt'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => moveField(idx, -1)}
-                          aria-label="Move field up"
-                          className="p-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800"
-                        >
-                          <ArrowUp className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => moveField(idx, 1)}
-                          aria-label="Move field down"
-                          className="p-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800"
-                        >
-                          <ArrowDown className="w-3.5 h-3.5" />
-                        </button>
-                        {fld.type !== 'consent' && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              commitDraft({
-                                ...draft,
-                                fields: draft.fields.filter((f) => f.id !== fld.id),
-                              })
-                            }
-                            aria-label="Remove field"
-                            className="p-1.5 rounded text-red-600 hover:bg-red-50"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            {section === 'form' && <div className="space-y-4">
+              <div className="designer-field-list">{draft.fields.map((field,index) => <div className="designer-field-card" key={field.id}>
+                <button type="button" className="designer-field-summary" aria-expanded={expandedFieldId === field.id} onClick={()=>setExpandedFieldId(expandedFieldId === field.id ? null : field.id)}><span className="designer-item-number">{index+1}</span><span><strong>{field.label}</strong><small>{field.type === 'consent' ? 'Consent' : FIELD_TYPES.find(type=>type.type === field.type)?.label} · {field.required ? 'Required' : 'Optional'}</small></span><span>{expandedFieldId === field.id ? 'Done' : 'Edit'}</span></button>
+                {expandedFieldId === field.id && <div className="designer-field-options space-y-4">
+                  <label>Question label<input aria-label="Question label" disabled={field.type === 'consent'} value={field.label} onChange={event=>commitDraft({...draft,fields:draft.fields.map(item=>item.id === field.id ? {...item,label:event.target.value} : item)})} /></label>
+                  <label>Answer type<Select ariaLabel="Answer type" disabled={['fld_name','fld_phone','fld_email','fld_company','fld_title','fld_consent'].includes(field.id) || field.type === 'consent'} value={field.type} onChange={value=>commitDraft({...draft,fields:draft.fields.map(item=>item.id === field.id ? {...item,type:value as FormFieldType} : item)})} options={field.type === 'consent' ? [{value:'consent',label:'Consent'}] : FIELD_TYPES.map(type=>({value:type.type,label:type.label}))} /></label>
+                  {['fld_name','fld_phone'].includes(field.id) && <p className="text-xs text-[var(--text-secondary)]">Core contact field. You can rename or reorder it while keeping lead capture working.</p>}
+                  {['dropdown','multiple_choice','checkboxes'].includes(field.type) && <label>Answer choices <small>One choice per line</small><textarea rows={4} aria-label="Answer choices" value={(field.options || []).join('\n')} onChange={event=>commitDraft({...draft,fields:draft.fields.map(item=>item.id === field.id ? {...item,options:event.target.value.split('\n')} : item)})} /></label>}
+                  <label className="designer-required-toggle"><span>Required question</span><input type="checkbox" disabled={['fld_name','fld_phone','fld_consent'].includes(field.id) || field.type === 'consent'} checked={field.required} onChange={event=>commitDraft({...draft,fields:draft.fields.map(item=>item.id === field.id ? {...item,required:event.target.checked} : item)})} /></label>
+                  <div className="designer-item-actions"><button type="button" disabled={index === 0} onClick={()=>moveField(index,-1)}><ArrowUp className="w-4 h-4" />Move up</button><button type="button" disabled={index === draft.fields.length-1} onClick={()=>moveField(index,1)}><ArrowDown className="w-4 h-4" />Move down</button>{!['fld_name','fld_phone','fld_consent'].includes(field.id) && field.type !== 'consent' && <button type="button" className="text-[var(--danger)]" onClick={()=>commitDraft({...draft,fields:draft.fields.filter(item=>item.id !== field.id)})}><Trash2 className="w-4 h-4" />Remove</button>}</div>
+                </div>}
+              </div>)}</div>
+              <details className="designer-add-item"><summary><Plus className="w-4 h-4" />Add a question</summary><form onSubmit={handleAddField} className="space-y-3"><label>Question label<input required value={newFieldLabel} onChange={event=>setNewFieldLabel(event.target.value)} placeholder="What are you interested in?" /></label><label>Answer type<Select ariaLabel="New field type" value={newFieldType} onChange={value=>setNewFieldType(value as FormFieldType)} options={FIELD_TYPES.map(type=>({value:type.type,label:type.label}))} /></label><button type="submit" className="reference-button reference-button-dark"><Plus className="w-4 h-4" />Add question</button></form></details>
+              <details className="designer-add-item"><summary>Consent notice</summary><label>Notice shown with the form<textarea rows={3} aria-label="Consent notice" value={draft.content.privacyNotice} onChange={event=>commitDraft({...draft,content:{...draft.content,privacyNotice:event.target.value}})} /></label></details>
+            </div>}
 
             {section === 'resources' && (
               <div className="space-y-4">
-                <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">Company resources</h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Give visitors brochures, catalogues, price lists, videos, or booking links after they submit.</p>
-                </div>
-
                 <label className="group block rounded-xl border border-dashed border-[var(--border-strong)] dark:border-slate-700 hover:border-[var(--brand)] bg-[var(--bg-subtle)] dark:bg-[var(--dark-page)] p-5 text-center cursor-pointer transition-colors">
                   <input
                     type="file"
@@ -876,21 +598,19 @@ export function PageDesigner({
                     <Upload className="w-4.5 h-4.5" />
                   </span>
                   <span className="block text-sm font-semibold text-slate-900 dark:text-white mt-2">Upload a company file</span>
-                  <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-1">PDF or image · up to 500 KB for embedded preview files</span>
+                  <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-1">PDF, image or text · up to 500 KB</span>
                 </label>
 
-                <div className="flex items-center gap-3 text-[10px] uppercase tracking-[0.12em] font-semibold text-slate-400">
-                  <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
-                  or add a hosted link
-                  <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
-                </div>
 
+
+                <details className="designer-add-item"><summary><Link2 className="w-4 h-4" />Add a resource link</summary>
                 <form onSubmit={handleAddResource} className="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Resource name</label>
                       <input
                         type="text"
+                        aria-label="Resource name"
                         value={newResLabel}
                         onChange={(e) => setNewResLabel(e.target.value)}
                         placeholder="Technical specification sheet"
@@ -923,6 +643,7 @@ export function PageDesigner({
                       <input
                         type="url"
                         required
+                        aria-label="Resource URL"
                         value={newResUrl}
                         onChange={(e) => setNewResUrl(e.target.value)}
                         placeholder="https://company.com/resources/catalogue.pdf"
@@ -935,14 +656,12 @@ export function PageDesigner({
                     Add resource link
                   </button>
                 </form>
+                </details>
 
                 <div className="space-y-2.5">
                   {draft.resources.map((res) => (
-                    <div
-                      key={res.id}
-                      className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-[var(--dark-page)]/35 flex items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
+                    <details key={res.id} className="designer-resource-card">
+                      <summary><Files className="w-4 h-4" /><div className="min-w-0">
                         <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
                           {res.label}
                         </p>
@@ -952,8 +671,8 @@ export function PageDesigner({
                             ? 'Available immediately'
                             : 'Delivered after form'}
                         </p>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
+                      </div><span>Manage</span></summary>
+                      <div className="designer-item-actions flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={() => commitDraft({ ...draft, resources: draft.resources.map((r) => r.id === res.id ? { ...r, visible: !r.visible } : r) })}
@@ -997,7 +716,7 @@ export function PageDesigner({
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                    </div>
+                    </details>
                   ))}
                 </div>
               </div>
@@ -1009,6 +728,7 @@ export function PageDesigner({
                   <label className="block text-xs font-medium mb-1">Thank-you heading</label>
                   <input
                     type="text"
+                    aria-label="Thank-you heading"
                     value={draft.content.thankYouMessage}
                     onChange={(e) =>
                       commitDraft({
@@ -1051,46 +771,21 @@ export function PageDesigner({
                 </div>
               </div>
             )}
-          </div>
+          </fieldset>
+          <p className="designer-publish-hint">Changes appear here immediately. Publish when you’re ready to share them.</p>
         </div>
 
         {/* Right: Live page preview */}
         <div
-          className={`lg:sticky lg:top-[164px] min-w-0 ${
+          className={`designer-preview-column min-w-0 ${
             mobileMode === 'edit' ? 'hidden lg:flex' : 'flex'
           }`}
         >
           <div className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] shadow-sm overflow-hidden">
-            <div className="h-14 px-4 flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[var(--dark-page)]/55">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-900 dark:text-white">Live iPhone preview</p>
-                <p className="text-[10px] text-slate-500 truncate">Every edit appears instantly</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="inline-flex p-0.5 rounded-lg bg-slate-200/80 dark:bg-slate-800">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewMode('meetings')}
-                    className={`px-2 py-1 rounded-md text-[10px] font-semibold ${previewMode === 'meetings' ? 'bg-[var(--brand-soft)] text-[var(--brand)] dark:bg-[var(--dark-panel)] dark:text-blue-400' : 'text-slate-500'}`}
-                  >
-                    Meetings
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewMode('visitor')}
-                    className={`px-2 py-1 rounded-md text-[10px] font-semibold ${previewMode === 'visitor' ? 'bg-[var(--brand-soft)] text-[var(--brand)] dark:bg-[var(--dark-panel)] dark:text-blue-400' : 'text-slate-500'}`}
-                  >
-                    Event live
-                  </button>
-                </div>
-                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[var(--dark-panel)] border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
-                  <Smartphone className="w-3 h-3" />
-                  Pro Max
-                </span>
-              </div>
-            </div>
-            <div className="h-[calc(100vh-230px)] min-h-[610px] overflow-y-auto bg-[var(--bg-muted)] dark:bg-[var(--dark-page)] p-5 sm:p-7">
-              <div className="relative mx-auto w-full max-w-[430px] rounded-[54px] bg-[var(--device-frame)] p-[10px] shadow-[0_28px_80px_rgba(15,23,42,0.35)] ring-1 ring-white/15">
+            <div className="designer-preview-heading"><div><h2>Live preview</h2><p>Your changes appear as you type.</p></div>{previewCampaign && <button type="button" onClick={()=>onOpenPublicSlug(previewCampaign.slug)} aria-label="Open published page" title="Open published page"><ExternalLink className="w-4 h-4" /></button>}</div>
+            <div className="designer-preview-modes" role="group" aria-label="Preview screen">{([{id:'visitor',label:'Visitor page'},{id:'meetings',label:'Meetings'},{id:'thankyou',label:'After submit'}] as const).map(mode=><button type="button" key={mode.id} aria-pressed={previewMode === mode.id} onClick={()=>setPreviewMode(mode.id)}>{mode.label}</button>)}</div>
+            <div className="designer-preview-stage">
+              <div className="designer-device relative mx-auto w-full max-w-[430px] rounded-[54px] bg-[var(--device-frame)] p-[10px] shadow-[0_28px_80px_rgba(15,23,42,0.35)] ring-1 ring-white/15">
                 <span className="absolute -left-[13px] top-28 h-14 w-[4px] rounded-l bg-slate-700" aria-hidden="true" />
                 <span className="absolute -left-[13px] top-48 h-20 w-[4px] rounded-l bg-slate-700" aria-hidden="true" />
                 <span className="absolute -right-[13px] top-44 h-24 w-[4px] rounded-r bg-slate-700" aria-hidden="true" />
@@ -1100,8 +795,8 @@ export function PageDesigner({
                       <span className="w-1.5 h-1.5 rounded-full bg-slate-800 ring-1 ring-slate-700" />
                     </div>
                   </div>
-                  <div className="h-[760px] overflow-y-auto pt-2 bg-white">
-                    <PublicVisitorPage page={previewPublicPage} isPreview modeOverride={previewMode} />
+                  <div className="designer-phone-screen overflow-y-auto pt-2 bg-white">
+                    <PublicVisitorPage key={previewMode} page={previewPublicPage} isPreview modeOverride={previewMode === 'meetings' ? 'meetings' : 'visitor'} previewStage={previewMode === 'thankyou' ? 'thankyou' : undefined} />
                   </div>
                   <div className="pointer-events-none absolute bottom-2 inset-x-0 z-20 flex justify-center">
                     <div className="w-32 h-1.5 rounded-full bg-black/80" />
@@ -1112,6 +807,8 @@ export function PageDesigner({
           </div>
         </div>
       </div>
+
+      <Modal open={leaveOpen} onClose={()=>{setLeaveOpen(false);pendingNavigation.current=null;}} title="Leave without saving?" subtitle="Your page has unsaved changes."><p className="text-sm text-[var(--text-secondary)]">Save your draft before leaving to keep these edits.</p><div className="flex flex-wrap justify-end gap-2 mt-6"><button type="button" className="reference-button" onClick={()=>{setLeaveOpen(false);pendingNavigation.current=null;}}>Stay here</button><button type="button" className="reference-button reference-button-dark" onClick={()=>{const proceed=pendingNavigation.current;pendingNavigation.current=null;setDraft(savedDraft);setLeaveOpen(false);proceed?.();}}>Discard and leave</button></div></Modal>
 
       <Modal
         open={versionsOpen}

@@ -1295,6 +1295,7 @@ export default function App() {
       }
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `workspaces/${workspace.id}/pages/${updated.id}`);
+      throw err;
     }
   };
 
@@ -1788,7 +1789,7 @@ export default function App() {
               leads={leads}
               onCreateCampaign={handleCreateCampaign}
               onUpdateCampaign={handleUpdateCampaign}
-              onOpenPublicSlug={(slug) => setPublicSlug(slug)}
+              onOpenPublicSlug={(slug) => requestWorkspaceNavigation(() => setPublicSlug(slug))}
               onSimulateScan={async (camp) => {
                 await handleUpdateCampaign(camp.id, {
                   scans: (camp.scans || 0) + 1,
@@ -1815,7 +1816,7 @@ export default function App() {
               page={designerPage}
               campaigns={campaigns}
               onSavePage={handleSaveVisitorPage}
-              onOpenPublicSlug={(slug) => setPublicSlug(slug)}
+              onOpenPublicSlug={(slug) => requestWorkspaceNavigation(() => setPublicSlug(slug))}
               onToast={addToast}
             />
           )}
