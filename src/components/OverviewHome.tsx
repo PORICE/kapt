@@ -46,20 +46,22 @@ export function OverviewHome({ workspace, events, activeEvent, campaigns, leads,
 
       <div className="reference-summary-grid">
         <section className="reference-metric reference-lavender">
-          <div className="reference-card-heading"><span className="reference-icon-disc"><Users className="w-5 h-5" /></span><h2>Leads captured</h2><span className="reference-dark-pill">{goalPercent}% of goal</span></div>
+          <div className="reference-card-heading"><span className="reference-icon-disc"><Users className="w-5 h-5" /></span><h2>Leads captured</h2></div>
           <div className="reference-big-number"><CountUp value={eventLeads.length} /><span>/ {goal.toLocaleString()}</span></div>
-          <div className="reference-blocks" role="img" aria-label={`${eventLeads.length} of ${goal} lead goal`}>
-            {Array.from({length:8},(_,i)=><span key={i} className={i < Math.ceil(goalPercent / 12.5) ? 'is-filled' : ''} />)}
+          <div className="reference-progress-label"><span>Goal progress</span><strong>{goalPercent}% complete</strong></div>
+          <div className="reference-progress-track" role="progressbar" aria-label="Lead capture goal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={goalPercent} aria-valuetext={`${eventLeads.length} of ${goal} leads captured`}>
+            <span style={{width:`${Math.min(100, eventLeads.length / goal * 100)}%`}} />
           </div>
-          <p className="reference-card-footnote">Every conversation, ready for its next step.</p>
+          <p className="reference-progress-description">{eventLeads.length < goal ? `${(goal - eventLeads.length).toLocaleString()} more leads to reach your goal` : eventLeads.length === goal ? 'Goal reached — well done.' : `Goal reached · ${(eventLeads.length - goal).toLocaleString()} leads above target`}</p>
         </section>
         <section className="reference-metric reference-ice">
-          <div className="reference-card-heading"><span className="reference-icon-disc"><CheckCircle2 className="w-5 h-5" /></span><h2>Sales-ready</h2><span className="reference-dark-pill">{qualifiedPercent}% qualified</span></div>
+          <div className="reference-card-heading"><span className="reference-icon-disc"><CheckCircle2 className="w-5 h-5" /></span><h2>Sales-ready</h2></div>
           <div className="reference-big-number"><CountUp value={qualified} /><span>/ {eventLeads.length} leads</span></div>
-          <div className="reference-blocks" role="img" aria-label={`${qualifiedPercent}% qualified`}>
-            {Array.from({length:8},(_,i)=><span key={i} className={i < Math.ceil(qualifiedPercent / 12.5) ? 'is-filled' : ''} />)}
+          <div className="reference-progress-label"><span>Qualified share</span><strong>{qualifiedPercent}% of leads</strong></div>
+          <div className="reference-progress-track" role="progressbar" aria-label="Sales-ready share" aria-valuemin={0} aria-valuemax={100} aria-valuenow={qualifiedPercent} aria-valuetext={`${qualified} of ${eventLeads.length} leads are sales-ready`}>
+            <span style={{width:`${eventLeads.length ? qualified / eventLeads.length * 100 : 0}%`}} />
           </div>
-          <p className="reference-card-footnote">Qualified, proposal sent, and closed won.</p>
+          <p className="reference-progress-description">{eventLeads.length ? `${qualified} sales-ready · ${eventLeads.length - qualified} other leads` : 'Capture leads to start building your pipeline'}</p>
         </section>
         <section className="reference-focus-card">
           <span className="reference-focus-label"><span /> Your next move</span>
