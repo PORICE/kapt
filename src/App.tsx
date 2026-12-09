@@ -182,10 +182,11 @@ const USE_LOCAL_DEMO_DATA =
 
 export default function App() {
   const [dark, setDark] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    const stored = localStorage.getItem('kapt_theme') || localStorage.getItem('expolead_theme');
-    if (stored) return stored === 'dark';
-    return Boolean(window.matchMedia('(prefers-color-scheme: dark)').matches);
+    if (typeof window === 'undefined') return true;
+    try {
+      const stored = localStorage.getItem('kapt_theme') || localStorage.getItem('expolead_theme');
+      return stored !== 'light';
+    } catch { return true; }
   });
 
   useEffect(() => {
