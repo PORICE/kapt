@@ -443,21 +443,12 @@ export function LeadsWorkspace({
       <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] shadow-sm">
         <div className="lead-actions relative px-5 py-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">
-            <div className="hidden">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-blue-700 dark:text-blue-300">
-                  <Sparkles className="w-3 h-3" />
-                  Lead workspace
-                </span>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  {activeEvent?.name || 'All exhibitions'}
-                </span>
-              </div>
+            <div className="min-w-0 flex-1">
               <h1 className="font-display text-h1 font-bold text-slate-950 dark:text-white tracking-tight">
-                Leads & Follow-Up
+                Leads
               </h1>
               <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5 max-w-xl leading-6">
-                Prioritise leads, track conversations, and plan the next follow-up.
+                {activeEvent?.name || 'All exhibitions'}
               </p>
             </div>
 

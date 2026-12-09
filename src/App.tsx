@@ -166,16 +166,6 @@ const PAGE_SHORTCUTS: Partial<Record<AppSection, string>> = {
   settings: 'G S',
 };
 
-const PAGE_TITLES: Record<AppSection, { title: string; subtitle: string }> = {
-  overview: { title: 'Overview', subtitle: 'Event health, leads, and next actions at a glance.' },
-  leads: { title: 'Leads', subtitle: 'Every captured conversation, scored and ready to follow up.' },
-  campaigns: { title: 'Campaigns', subtitle: 'Per-placement QR codes and scan attribution.' },
-  designer: { title: 'Page Designer', subtitle: 'Customize the visitor experience and consent flow.' },
-  reports: { title: 'Reports', subtitle: 'Conversion, attribution, team velocity, and event ROI.' },
-  automations: { title: 'Automations', subtitle: 'Assignment, tagging, reminders, and follow-up rules.' },
-  settings: { title: 'Settings', subtitle: 'Workspace, team, branding, consent, and integrations.' },
-};
-
 const NAV_ITEMS: { id: AppSection; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'leads', label: 'Leads', icon: Users },
@@ -1482,11 +1472,6 @@ export default function App() {
         },
       }));
 
-  // Per-page contextual actions for the top bar
-  const PAGE_TITLE = PAGE_TITLES[section];
-  type PageAction = { key: string; label: string; icon?: typeof LayoutDashboard; onClick: () => void; primary?: boolean; disabled?: boolean };
-  const pageActions: PageAction[] = [{ key: "search", label: "Search workspace", icon: Search, onClick: () => setCommandOpen(true) }];
-
   return (
     <ErrorBoundary>
       <div className="min-h-screen flex flex-col md:flex-row bg-[var(--bg-page)] dark:bg-[var(--dark-page)] text-[var(--text-primary)] dark:text-[var(--dark-text)]">
@@ -1656,34 +1641,12 @@ export default function App() {
         </aside>
 
         <div className="flex-1 min-w-0 flex flex-col">
-        {/* Desktop page top bar */}
-        <header className="kapt-action-bar hidden md:flex sticky z-30 min-h-[76px] shrink-0 items-center justify-between flex-wrap gap-4 px-5 py-4 bg-[var(--bg-surface)] dark:bg-[var(--dark-header)] border border-[var(--border-default)] no-print">
-          <div className="min-w-0">
-            <h1 className="font-display text-lg font-semibold leading-5 text-slate-950 dark:text-white truncate">{PAGE_TITLE.title}</h1>
-            <p className="text-[11px] leading-4 text-slate-500 dark:text-slate-400 truncate">{PAGE_TITLE.subtitle}</p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
-            {[...pageActions].sort((a,b) => Number(Boolean(a.primary))-Number(Boolean(b.primary))).map((a) => {
-              const Icon = a.icon;
-              return (
-                <button
-                  key={a.key}
-                  type="button"
-                  onClick={a.onClick}
-                  disabled={a.disabled}
-                  className={
-                    a.primary
-                      ? 'inline-flex items-center gap-2 px-4 h-10 rounded-xl bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-semibold hover:bg-[var(--brand-hover)] whitespace-nowrap disabled:opacity-60'
-                      : 'inline-flex items-center gap-2 px-3.5 h-10 rounded-xl bg-[var(--bg-subtle)] dark:bg-[var(--dark-surface)] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-[var(--bg-muted)] whitespace-nowrap disabled:opacity-50'
-                  }
-                >
-                  {Icon && <Icon className="w-3.5 h-3.5" />}
-                  <span>{a.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </header>
+        {/* Minimal global utility: page titles live inside their content panels. */}
+        <div className="desktop-utility hidden md:flex justify-end px-6 pt-3 no-print">
+          <button type="button" onClick={() => setCommandOpen(true)} aria-label="Search workspace" title="Search workspace (⌘K)" className="w-10 h-10 inline-flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] transition-colors">
+            <Search className="w-5 h-5" />
+          </button>
+        </div>
 
         {/* Mobile Compact Top Bar */}
         <header className="md:hidden sticky top-0 z-30 h-14 px-4 bg-white/95 dark:bg-[var(--dark-surface)]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 no-print">
