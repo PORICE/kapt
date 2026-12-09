@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, ArrowLeft, Check, Building2, Users, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Check, Building2, Users, Sparkles } from './ui/icons';
 import type { OnboardingInput } from '../lib/seedData';
 import { THEME_COLORS } from '../lib/theme';
 import { Select, scrollPageToTop } from './ui/Primitives';

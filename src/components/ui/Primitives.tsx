@@ -10,7 +10,7 @@ import {
   Clock,
   ChevronDown,
   Check,
-} from 'lucide-react';
+} from './icons';
 
 export type ToastKind = 'success' | 'error' | 'warning' | 'info';
 

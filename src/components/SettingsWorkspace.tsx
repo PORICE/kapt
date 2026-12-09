@@ -11,7 +11,7 @@ import {
   ExternalLink,
   Mail,
   Smartphone,
-} from 'lucide-react';
+} from './ui/icons';
 import type {
   AuditLog,
   PlanTier,
@@ -146,30 +146,7 @@ export function SettingsWorkspace({
 
   return (
     <div className="workspace-refined settings-refined space-y-6">
-      <section className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] px-5 py-5 sm:px-6 sm:py-6 shadow-sm">
-        <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--brand)] dark:text-blue-400">
-              Workspace preferences
-            </p>
-            <h1 className="font-display text-h1 font-bold text-slate-950 dark:text-white tracking-tight mt-1">
-              Settings
-            </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5 max-w-2xl leading-6">
-              Manage your company, team, and preferences in one place.
-            </p>
-          </div>
-          <div className="flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-[var(--dark-surface)]/80 px-4 py-3 shrink-0">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[var(--brand)] dark:text-blue-400 flex items-center justify-center">
-              <ActiveSectionIcon className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">{activeSection.label}</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">{activeSection.description}</p>
-            </div>
-          </div>
-        </div>
-      </section>
+
 
       <div className="grid grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)] gap-5 items-start">
         <aside className="lg:sticky lg:top-[88px] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] p-2.5 shadow-sm">

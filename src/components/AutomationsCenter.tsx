@@ -8,7 +8,7 @@ import {
   Play,
   CheckCircle2,
   RefreshCw,
-} from 'lucide-react';
+} from './ui/icons';
 import type { AutomationRule, Workspace } from '../types/expolead';
 import { Modal, Select, StatusLabel, scrollPageToTop } from './ui/Primitives';
 

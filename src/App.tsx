@@ -40,7 +40,7 @@ import {
   HelpCircle,
   PanelLeftClose,
   PanelLeftOpen,
-} from 'lucide-react';
+} from './components/ui/icons';
 import {
   auth,
   clearGoogleCalendarToken,
@@ -1491,56 +1491,7 @@ export default function App() {
   // Per-page contextual actions for the top bar
   const PAGE_TITLE = PAGE_TITLES[section];
   type PageAction = { key: string; label: string; icon?: typeof LayoutDashboard; onClick: () => void; primary?: boolean; disabled?: boolean };
-  let pageActions: PageAction[] = [];
-  switch (section) {
-    case 'overview':
-      pageActions = [
-        { key: 'new-lead', label: 'New lead', icon: Plus, onClick: () => setCaptureOpen(true), primary: true },
-        { key: 'campaigns', label: 'Manage campaigns', icon: QrCode, onClick: () => setSection('campaigns') },
-        { key: 'reports', label: 'View reports', icon: BarChart3, onClick: () => setSection('reports') },
-        ...(offlineQueue.length > 0 ? [{ key: 'sync-offline', label: `Sync offline (${offlineQueue.length})`, icon: RefreshCw, onClick: () => { void handleSyncOfflineQueue(); } }] : []),
-      ];
-      break;
-    case 'leads':
-      pageActions = [
-        { key: 'new-lead', label: 'New lead', icon: Plus, onClick: () => setCaptureOpen(true), primary: true },
-        { key: 'export', label: 'Export CSV', icon: Download, onClick: () => { exportLeadsToCsv(leads, `kapt-leads-${new Date().toISOString().slice(0, 10)}.csv`); addToast('Leads exported to CSV', 'success'); } },
-        ...(offlineQueue.length > 0 ? [{ key: 'sync-offline', label: `Sync offline (${offlineQueue.length})`, icon: RefreshCw, onClick: () => { void handleSyncOfflineQueue(); } }] : []),
-      ];
-      break;
-    case 'campaigns':
-      pageActions = [
-        { key: 'designer', label: 'Page Designer', icon: Palette, onClick: () => setSection('designer') },
-        { key: 'leads', label: 'View leads', icon: Users, onClick: () => setSection('leads') },
-        { key: 'reports', label: 'Reports', icon: BarChart3, onClick: () => setSection('reports') },
-      ];
-      break;
-    case 'designer':
-      pageActions = [
-        { key: 'open-live', label: 'Open live page', icon: ExternalLink, onClick: () => { const previewCampaign = campaigns.find((c) => c.eventId === activeEvent?.id) || campaigns[0]; const slug = previewCampaign?.slug; if (slug) setPublicSlug(slug); }, disabled: !(campaigns.find((c) => c.eventId === activeEvent?.id) || campaigns[0])?.slug, primary: true },
-        { key: 'campaigns', label: 'Campaigns', icon: QrCode, onClick: () => setSection('campaigns') },
-      ];
-      break;
-    case 'reports':
-      pageActions = [
-        { key: 'export', label: 'Export CSV', icon: Download, onClick: () => { exportLeadsToCsv(leads, 'kapt-report.csv'); addToast('Report exported as CSV', 'success'); }, primary: true },
-        { key: 'print', label: 'Print / PDF', icon: Printer, onClick: () => window.print() },
-      ];
-      break;
-    case 'automations':
-      pageActions = [
-        { key: 'connect-calendar', label: 'Connect Google Calendar', icon: Calendar, onClick: () => { void handleConnectGoogleCalendar(); }, primary: true },
-        { key: 'leads', label: 'View leads', icon: Users, onClick: () => setSection('leads') },
-      ];
-      break;
-    case 'settings':
-      pageActions = [
-        { key: 'connect-calendar', label: 'Connect Google Calendar', icon: Calendar, onClick: () => { void handleConnectGoogleCalendar(); }, primary: true },
-        { key: 'disconnect-calendar', label: 'Disconnect Google Calendar', icon: X, onClick: () => { void handleDisconnectGoogleCalendar(); }, disabled: !googleCalendarConnected },
-        { key: 'leads', label: 'View leads', icon: Users, onClick: () => setSection('leads') },
-      ];
-      break;
-  }
+  const pageActions: PageAction[] = [{ key: "search", label: "Search workspace", icon: Search, onClick: () => setCommandOpen(true) }];
 
   return (
     <ErrorBoundary>
@@ -1582,32 +1533,6 @@ export default function App() {
             </button>
           </div>
 
-          {/* Search / command row */}
-          <div className="px-3 pt-4 shrink-0">
-            {sidebarCollapsed ? (
-              <button
-                type="button"
-                onClick={() => setCommandOpen(true)}
-                aria-label="Quick search"
-                className="group relative w-full h-10 inline-flex items-center justify-start px-[10px] rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] transition-colors"
-              >
-                <Search className="w-5 h-5 shrink-0" />
-                <span className="pointer-events-none absolute left-full ml-2 z-50 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-[var(--shadow-md)] text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity delay-300">
-                  Search <kbd className="ml-1 px-1 py-0.5 rounded border border-[var(--border-default)] text-[10px]">⌘K</kbd>
-                </span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setCommandOpen(true)}
-                className="w-full h-9 inline-flex items-center gap-[10px] px-[10px] rounded-lg border border-[var(--border-default)] bg-[var(--bg-page)] text-[13px] font-medium text-[var(--text-tertiary)] hover:border-[var(--border-hover)] transition-colors"
-              >
-                <Search className="w-4 h-4 shrink-0" />
-                <span>Search</span>
-                <kbd className="ml-auto text-[10px] font-mono px-1.5 py-0.5 rounded border border-[var(--border-default)] text-[var(--text-tertiary)]">⌘K</kbd>
-              </button>
-            )}
-          </div>
 
           {/* Primary action */}
           <div className="px-3 pt-3 shrink-0">
@@ -1709,16 +1634,6 @@ export default function App() {
             >
               {dark ? <Sun className="w-5 h-5 shrink-0" /> : <Moon className="w-5 h-5 shrink-0" />}
               {!sidebarCollapsed && <span>{dark ? 'Light mode' : 'Dark mode'}</span>}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSection('settings')}
-              aria-current={section === 'settings' ? 'page' : undefined}
-              aria-label="Workspace settings"
-              className={`w-full inline-flex items-center gap-[10px] px-[10px] rounded-lg text-[13px] font-medium transition-colors ${sidebarCollapsed ? 'h-10 justify-start' : 'h-9'} ${section === 'settings' ? 'text-[var(--text-primary)] bg-[var(--bg-muted)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)]'}`}
-            >
-              <Settings className="w-5 h-5 shrink-0" />
-              {!sidebarCollapsed && <span>Settings</span>}
             </button>
 
             {/* User row + sign out */}

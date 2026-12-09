@@ -12,7 +12,7 @@ import {
   Globe,
   Clock3,
   MapPin,
-} from 'lucide-react';
+} from './ui/icons';
 import type { PublicPage } from '../types/expolead';
 import { downloadVCard } from '../lib/exportUtils';
 import { formatScheduleDateRange, getPublicPageMode, type PublicPageMode } from '../lib/pageSchedule';

@@ -24,7 +24,7 @@ import {
   Link2,
   CalendarClock,
   Copy,
-} from 'lucide-react';
+} from './ui/icons';
 import type {
   Campaign,
   EventItem,
@@ -313,9 +313,7 @@ export function PageDesigner({
             <LayoutTemplate className="w-4.5 h-4.5" />
           </div>
           <div>
-            <h1 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
-              Page Designer
-            </h1>
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">Visitor page</p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {dirty ? 'Unsaved changes' : 'Saved'} · {draft.fields.length} fields · {draft.resources.length} resources
             </p>

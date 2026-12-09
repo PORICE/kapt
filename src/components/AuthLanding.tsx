@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { QrCode, ArrowRight, ShieldCheck, Smartphone, BarChart3, Sun, Moon } from 'lucide-react';
+import { QrCode, ArrowRight, ShieldCheck, Smartphone, BarChart3, Sun, Moon } from './ui/icons';
 
 interface AuthLandingProps {
   onGoogleSignIn: () => Promise<void>;

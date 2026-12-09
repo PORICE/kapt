@@ -10,7 +10,7 @@ import {
   UserPlus,
   RefreshCw,
   TrendingUp,
-} from 'lucide-react';
+} from './ui/icons';
 import type {
   AppSection,
   Campaign,

@@ -772,6 +772,36 @@
 }
 
 @layer overrides {
+  /* Navigation rail: every glyph has the same square hit area and centre. */
+  .kapt-floating-sidebar[data-collapsed="true"] > div:not(:first-child) > button,
+  .kapt-floating-sidebar[data-collapsed="true"] .kapt-sidebar-nav button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    margin-inline: auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0;
+    border-radius: 12px;
+  }
+  .kapt-floating-sidebar[data-collapsed="true"] > div:last-child > div { padding-inline: 0; justify-content: center; }
+  .kapt-floating-sidebar[data-collapsed="true"] > div:last-child { padding-inline: 12px; }
+  .lead-actions > div { flex-direction: row; justify-content: flex-end; }
+  .leads-refined > section:first-child > .lead-actions { padding: 16px 20px; }
+  .leads-refined > div:nth-child(2) > div:has(> div > input) { grid-template-columns: minmax(200px, 2fr) minmax(140px, 1fr) minmax(140px, 1fr); }
+  .leads-refined > div:nth-child(2) > div:has(> div > input) > div { grid-column: auto; }
+  .lead-filter-details > div:last-child { align-items: flex-start; gap: 16px; }
+  .lead-filter-details > div:last-child > div:last-child { flex-wrap: wrap; }
+  .workspace-page-heading { padding: 16px 20px; }
+  .workspace-page-heading h1 { display: none; }
+  .workspace-page-heading p { margin-top: 0; font-size: 13px; }
+  .settings-refined > div { gap: 24px; }
+  .designer-refined > div:first-child h1 { font-size: 16px; }
+  @media (max-width: 767px) {
+    .leads-refined > div:nth-child(2) > div:has(> div > input) { grid-template-columns: 1fr; }
+    .lead-actions > div { flex-wrap: wrap; }
+  }
   /* Shared workspace language. The exhibitor's branded phone preview is excluded. */
   .workspace-refined {
     --workspace-panel-radius: 16px;

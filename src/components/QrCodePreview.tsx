@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { THEME_COLORS } from '../lib/theme';
-import { Download, Printer, Copy, ExternalLink, Check } from 'lucide-react';
+import { Download, Printer, Copy, ExternalLink, Check } from './ui/icons';
 
 interface QrCodePreviewProps {
   url: string;

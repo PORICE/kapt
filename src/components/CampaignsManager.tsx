@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Pause, Play, QrCode, Smartphone, ExternalLink, Download, CalendarClock } from 'lucide-react';
+import { Plus, Pause, Play, QrCode, Smartphone, ExternalLink, Download, CalendarClock } from './ui/icons';
 import type { Campaign, EventItem, Lead, Workspace } from '../types/expolead';
 import { CAMPAIGN_PLACEMENTS } from '../lib/templates';
 import { exportCampaignStatsToCsv } from '../lib/exportUtils';
@@ -204,7 +204,9 @@ export function CampaignsManager({
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                    <details className="text-xs" onClick={(e) => e.stopPropagation()}>
+                      <summary className="cursor-pointer text-[var(--text-secondary)] py-1">Campaign actions</summary>
+                      <div className="flex flex-wrap items-center gap-2 mt-2">
                       <Tooltip content={`Export CSV statistics for ${camp.name}`}>
                       <button
                         type="button"
@@ -247,7 +249,8 @@ export function CampaignsManager({
                         <ExternalLink className="w-3.5 h-3.5" />
                         Open
                       </button>
-                    </div>
+                      </div>
+                    </details>
                   </div>
 
                   <div className="grid grid-cols-4 gap-3 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs">
@@ -335,7 +338,8 @@ export function CampaignsManager({
               />
 
               {/* Customization Controls */}
-              <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 space-y-4">
+              <details className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 space-y-4">
+                <summary className="cursor-pointer text-xs font-medium text-[var(--text-secondary)]">QR appearance & advanced settings</summary>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
@@ -467,7 +471,7 @@ export function CampaignsManager({
                   />
                   Show placement border & campaign label on print card
                 </label>
-              </div>
+              </details>
             </div>
           )}
         </div>

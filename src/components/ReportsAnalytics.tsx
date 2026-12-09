@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, Printer, Sparkles, TrendingUp, BarChart2 } from 'lucide-react';
+import { Download, Printer, Sparkles, TrendingUp, BarChart2 } from './ui/icons';
 import type { Campaign, EventItem, Lead, WorkspaceMember } from '../types/expolead';
 import { exportLeadsToCsv } from '../lib/exportUtils';
 import { DonutChart } from './ui/DonutChart';
