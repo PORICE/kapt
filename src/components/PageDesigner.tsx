@@ -1,3 +1,4 @@
+import { WorkspaceHeading } from './ui/WorkspaceDesign';
 import React, { useEffect, useState } from 'react';
 import {
   Undo2,
@@ -259,26 +260,14 @@ export function PageDesigner({
 
   return (
     <div className="workspace-refined designer-refined space-y-6">
-      {/* Designer Top Bar */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] px-5 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-4 relative z-20">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[var(--brand)] dark:text-blue-400 flex items-center justify-center">
-            <LayoutTemplate className="w-4.5 h-4.5" />
-          </div>
-          <div>
-            <h1 className="font-display text-3xl font-semibold text-slate-900 dark:text-white">Page Designer</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {dirty ? 'Unsaved changes' : 'Saved'} · {draft.fields.length} fields · {draft.resources.length} resources
-            </p>
-          </div>
-        </div>
-
+      <WorkspaceHeading title="Page Designer" description={`${dirty ? 'Unsaved changes' : 'All changes saved'} · ${draft.fields.length} fields · ${draft.resources.length} resources`}>
         <div className="flex flex-wrap items-center gap-2">
           {/* Mobile Edit / Preview Switch */}
           <div className="lg:hidden inline-flex p-1 rounded-lg bg-slate-100 dark:bg-[var(--dark-page)]">
             <button
               type="button"
               onClick={() => setMobileMode('edit')}
+              aria-pressed={mobileMode === 'edit'}
               className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-medium ${
                 mobileMode === 'edit' ? 'bg-white dark:bg-[var(--dark-surface)] shadow-xs' : ''
               }`}
@@ -289,6 +278,7 @@ export function PageDesigner({
             <button
               type="button"
               onClick={() => setMobileMode('preview')}
+              aria-pressed={mobileMode === 'preview'}
               className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-medium ${
                 mobileMode === 'preview' ? 'bg-white dark:bg-[var(--dark-surface)] shadow-xs' : ''
               }`}
@@ -352,10 +342,10 @@ export function PageDesigner({
             {saving ? 'Publishing...' : 'Publish Live'}
           </button>
         </div>
-      </div>
+      </WorkspaceHeading>
 
       {/* Desktop Split / Mobile Mode Switch */}
-      <div className="grid grid-cols-1 lg:grid-cols-[420px_minmax(0,1fr)] gap-5 items-start">
+      <div className="workspace-designer-grid grid grid-cols-1 lg:grid-cols-[minmax(280px,0.9fr)_minmax(0,1.1fr)] gap-5 items-start">
         {/* Left Controls */}
         <div
           className={`rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] overflow-hidden shadow-sm lg:max-h-[calc(100vh-164px)] lg:overflow-y-auto ${

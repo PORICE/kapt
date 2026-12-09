@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import {
@@ -308,7 +308,7 @@ export default function App() {
   }, []);
 
   // Ensure every page/section always loads at the top
-  useEffect(() => {
+  useLayoutEffect(() => {
     scrollPageToTop();
   }, [section, publicSlug, loadingPublicPage, authReady, loadingWorkspace, user?.uid, needsOnboarding, workspace?.id]);
 
@@ -1649,7 +1649,7 @@ export default function App() {
         </div>
 
         {/* Mobile Compact Top Bar */}
-        <header className="md:hidden sticky top-0 z-30 h-14 px-4 bg-white/95 dark:bg-[var(--dark-surface)]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 no-print">
+        <header className="workspace-mobile-header md:hidden sticky top-0 z-30 h-14 px-4 bg-white/95 dark:bg-[var(--dark-surface)]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 no-print">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-7 h-7 rounded-md bg-[var(--dark-page)] dark:bg-[var(--brand)] text-[var(--brand-foreground)] flex items-center justify-center shrink-0" aria-label="Kapt">
               <QrCode className="w-4 h-4" />
@@ -2043,7 +2043,7 @@ export default function App() {
         </div>
 
         {/* Mobile Bottom Navigation Bar */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[var(--dark-surface)]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center no-print">
+        <nav className="workspace-mobile-nav md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[var(--dark-surface)]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center no-print">
           {[
             { id: 'overview', label: 'Overview', icon: LayoutDashboard },
             { id: 'leads', label: 'Leads', icon: Users },
@@ -2060,6 +2060,7 @@ export default function App() {
                   setSection(item.id as AppSection);
                   setMobileMoreOpen(false);
                 }}
+                aria-current={active ? 'page' : undefined}
                 className={`flex flex-col items-center justify-center h-full min-h-[44px] ${
                   active ? 'text-[var(--brand)]' : 'text-slate-500 dark:text-slate-400'
                 }`}
@@ -2072,6 +2073,8 @@ export default function App() {
           <button
             type="button"
             onClick={() => setMobileMoreOpen(true)}
+            aria-label="More workspace pages"
+            aria-expanded={mobileMoreOpen}
             className={`flex flex-col items-center justify-center h-full min-h-[44px] ${
               ['designer', 'automations', 'settings'].includes(section)
                 ? 'text-[var(--brand)]'

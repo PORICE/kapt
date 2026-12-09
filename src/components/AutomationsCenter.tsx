@@ -1,3 +1,4 @@
+import { WorkspaceHeading } from './ui/WorkspaceDesign';
 import React, { useEffect, useState } from 'react';
 import {
   Zap,
@@ -112,17 +113,8 @@ export function AutomationsCenter({
 
   return (
     <div className="workspace-refined automations-refined space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
-            Automations & Delivery Channels
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Configure WhatsApp Business templates, email fallback, SLA escalation rules, and CRM sync.
-          </p>
-        </div>
-
-        <div className="inline-flex p-1 rounded-lg bg-slate-200/70 dark:bg-[var(--dark-surface)] self-start">
+      <WorkspaceHeading title="Automations" description="Thoughtful follow-ups, delivered on time.">
+        <div role="group" aria-label="Automation sections" className="inline-flex p-1 rounded-lg bg-slate-200/70 dark:bg-[var(--dark-surface)] self-start">
           {[
             { id: 'rules', label: 'Automation Rules' },
             { id: 'whatsapp', label: 'WhatsApp & Email' },
@@ -132,6 +124,7 @@ export function AutomationsCenter({
               key={t.id}
               type="button"
               onClick={() => setTab(t.id as typeof tab)}
+              aria-pressed={tab === t.id}
               className={`px-3.5 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                 tab === t.id
                   ? 'bg-[var(--brand-soft)] text-[var(--brand)] dark:bg-[var(--brand)] dark:text-white'
@@ -142,7 +135,7 @@ export function AutomationsCenter({
             </button>
           ))}
         </div>
-      </div>
+      </WorkspaceHeading>
 
       {tab === 'rules' && (
         <div className="space-y-4">

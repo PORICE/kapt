@@ -1,3 +1,4 @@
+import { WorkspaceHeading, WorkspaceMetric } from './ui/WorkspaceDesign';
 import React, { useState } from 'react';
 import { Plus, Pause, Play, QrCode, Smartphone, ExternalLink, Download, CalendarClock } from './ui/icons';
 import type { Campaign, EventItem, Lead, Workspace } from '../types/expolead';
@@ -115,15 +116,7 @@ export function CampaignsManager({
 
   return (
     <div className="workspace-refined campaigns-refined space-y-6">
-      <div className="workspace-page-heading flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-h1 font-bold text-slate-900 dark:text-white tracking-tight">
-            Campaigns & placements
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Track every placement with a shareable link and print-ready QR code.
-          </p>
-        </div>
+      <WorkspaceHeading title="Campaigns" description="Every placement. Every conversation. One clear picture.">
 
         <button
           type="button"
@@ -133,8 +126,13 @@ export function CampaignsManager({
           <Plus className="w-4 h-4" />
           New QR Campaign
         </button>
-      </div>
+      </WorkspaceHeading>
 
+      <section className="workspace-metrics workspace-metrics-three" aria-label="Campaign summary">
+        <WorkspaceMetric label="Placements" value={campaigns.length} detail="Trackable QR campaigns" />
+        <WorkspaceMetric label="Visitors" value={campaigns.reduce((sum,c) => sum + c.uniqueScans, 0)} detail="Across your placements" tone="ice" />
+        <WorkspaceMetric label="Leads captured" value={campaigns.reduce((sum,c) => sum + c.leadsCount, 0)} detail="Attributed to campaigns" tone="pink" />
+      </section>
       {campaigns.length === 0 ? (
         <EmptyState
           icon={<QrCode className="w-5 h-5" />}
@@ -157,7 +155,11 @@ export function CampaignsManager({
                 <div
                   key={camp.id}
                   onClick={() => setSelectedCampaignId(camp.id)}
-                  className={`rounded-xl border p-5 cursor-pointer transition-colors ${
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isSelected}
+                  onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setSelectedCampaignId(camp.id); } }}
+                  className={`workspace-campaign-card rounded-xl border p-5 cursor-pointer transition-colors ${
                     isSelected
                       ? 'border-[var(--border-default)] bg-[var(--brand-soft)] dark:bg-[var(--dark-surface)] shadow-[var(--shadow-xs)]'
                       : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] hover:border-slate-300 dark:hover:border-slate-700'

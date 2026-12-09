@@ -1,3 +1,4 @@
+import { WorkspaceHeading } from './ui/WorkspaceDesign';
 import React, { useEffect, useState } from 'react';
 import {
   Building2,
@@ -146,10 +147,7 @@ export function SettingsWorkspace({
 
   return (
     <div className="workspace-refined settings-refined space-y-6">
-      <section className="page-title-panel">
-        <h1>Settings</h1>
-        <p>Manage your company, team, and workspace.</p>
-      </section>
+      <WorkspaceHeading title="Settings" description="Make this workspace yours." />
       <div className="grid grid-cols-1 gap-5 items-start">
         <aside className="lg:sticky lg:top-[88px] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] p-2.5 shadow-sm">
           <div

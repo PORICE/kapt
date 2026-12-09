@@ -176,7 +176,7 @@ export function Modal({
       aria-modal="true"
     >
       <div
-        className={`w-full ${maxWidth} bg-white dark:bg-[var(--dark-surface)] border border-slate-200 dark:border-slate-800 rounded-t-2xl md:rounded-xl shadow-[var(--shadow-lg)] max-h-[90vh] flex flex-col overflow-hidden touch-none sheet-in`}
+        className={`workspace-dialog w-full ${maxWidth} bg-white dark:bg-[var(--dark-surface)] border border-slate-200 dark:border-slate-800 rounded-t-2xl md:rounded-xl shadow-[var(--shadow-lg)] max-h-[90vh] flex flex-col overflow-hidden touch-none sheet-in`}
         style={{
           transform: dragY ? `translateY(${dragY}px)` : undefined,
           transition: dragY ? 'none' : 'transform 260ms cubic-bezier(0.32, 0.72, 0, 1)',

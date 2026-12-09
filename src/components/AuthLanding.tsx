@@ -29,7 +29,7 @@ export function AuthLanding({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-page)] dark:bg-[var(--dark-page)] text-[var(--text-primary)] dark:text-[var(--dark-text)]">
+    <div className="product-surface auth-surface min-h-screen flex flex-col bg-[var(--bg-page)] dark:bg-[var(--dark-page)] text-[var(--text-primary)] dark:text-[var(--dark-text)]">
       {/* Top bar */}
       <header className="sticky top-0 z-30 w-full border-b border-slate-200 dark:border-slate-800 bg-[var(--bg-page)]/90 dark:bg-[var(--dark-page)]/90 backdrop-blur-md">
         <div className="max-w-[1300px] mx-auto px-6 h-16 flex items-center justify-between gap-8">

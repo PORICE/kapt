@@ -1,3 +1,4 @@
+import { WorkspaceHeading, WorkspaceMetric } from './ui/WorkspaceDesign';
 import React, { useState } from 'react';
 import { Download, Printer, Sparkles, TrendingUp, BarChart2 } from './ui/icons';
 import type { Campaign, EventItem, Lead, WorkspaceMember } from '../types/expolead';
@@ -123,15 +124,7 @@ export function ReportsAnalytics({
 
   return (
     <div className="workspace-refined reports-refined space-y-6">
-      <div className="workspace-page-heading flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-h1 font-bold text-slate-900 dark:text-white tracking-tight">
-            Reports & event performance
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Understand conversion, campaign performance, and the return on your event.
-          </p>
-        </div>
+      <WorkspaceHeading title="Reports" description="A clear picture of your event performance.">
 
         <div className="flex items-center gap-2.5 no-print">
           <button
@@ -154,38 +147,13 @@ export function ReportsAnalytics({
             Print / PDF Report
           </button>
         </div>
-      </div>
+      </WorkspaceHeading>
 
-      {/* ROI Summary Cards */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-5">
-          <p className="text-xs text-slate-500 dark:text-slate-400">Stand & Event Budget</p>
-          <p className="font-mono-tabular text-2xl font-semibold text-slate-900 dark:text-white mt-1">
-            ${boothCost.toLocaleString()}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">{events.length} total event(s)</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-5">
-          <p className="text-xs text-slate-500 dark:text-slate-400">Pipeline Generated</p>
-          <p className="font-mono-tabular text-2xl font-semibold text-[var(--brand)] mt-1">
-            ${pipelineValue.toLocaleString()}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">Across {formsCompleted} captured leads</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-5">
-          <p className="text-xs text-slate-500 dark:text-slate-400">Cost Per Captured Lead</p>
-          <p className="font-mono-tabular text-2xl font-semibold text-slate-900 dark:text-white mt-1">
-            ${costPerLead.toLocaleString()}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">Qualified rate: {formsCompleted > 0 ? Math.round((qualified / formsCompleted) * 100) : 0}%</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-5">
-          <p className="text-xs text-slate-500 dark:text-slate-400">Closed-Won ROI</p>
-          <p className="font-mono-tabular text-2xl font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
-            {roiPct >= 0 ? `+${roiPct}%` : `${roiPct}%`}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">${wonValue.toLocaleString()} closed revenue</p>
-        </div>
+      <section className="workspace-metrics" aria-label="Event return summary">
+        <WorkspaceMetric label="Event budget" value={`$${boothCost.toLocaleString()}`} detail={`${events.length} exhibitions`} />
+        <WorkspaceMetric label="Pipeline value" value={`$${pipelineValue.toLocaleString()}`} detail={`${formsCompleted} captured leads`} tone="ice" />
+        <WorkspaceMetric label="Cost per lead" value={`$${costPerLead.toLocaleString()}`} detail={`${formsCompleted ? Math.round(qualified / formsCompleted * 100) : 0}% qualified`} tone="sand" />
+        <WorkspaceMetric label="Closed-won ROI" value={`${roiPct >= 0 ? '+' : ''}${roiPct}%`} detail={`$${wonValue.toLocaleString()} closed revenue`} tone="pink" />
       </section>
 
       {/* Leads captured over time */}
@@ -256,7 +224,7 @@ export function ReportsAnalytics({
             </p>
           </div>
 
-          <div className="flex items-center gap-5">
+          <div className="report-interest-layout">
             <DonutChart segments={interestRows.map(([label, value]) => ({ label, value }))} />
             <div className="space-y-3 flex-1 min-w-0">
             {interestRows.map(([label, count], index) => {
@@ -264,7 +232,7 @@ export function ReportsAnalytics({
               const pct = totalSelections > 0 ? Math.round((count / totalSelections) * 100) : 0;
               return (
                 <div key={label} className="flex items-center justify-between text-sm">
-                  <span className="text-slate-800 dark:text-slate-200 truncate pr-4 inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full shrink-0" style={{backgroundColor:CHART_COLORS[index % CHART_COLORS.length]}} />{label}</span>
+                  <span className="text-slate-800 dark:text-slate-200 pr-4 inline-flex items-center gap-2 min-w-0"><span className="h-2.5 w-2.5 rounded-full shrink-0" style={{backgroundColor:CHART_COLORS[index % CHART_COLORS.length]}} />{label}</span>
                   <span className="font-mono-tabular text-xs font-medium text-slate-600 dark:text-slate-400 shrink-0">
                     {count} ({pct}%)
                   </span>

@@ -138,11 +138,11 @@ export function CaptureLeadModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={isOfflineMode ? 'Capture Lead (Offline Queue Mode)' : 'Quick Stand Lead Capture'}
+      title={isOfflineMode ? 'Capture lead offline' : 'Capture a lead'}
       subtitle={
         isOfflineMode
           ? 'Saved locally on this device and synchronized automatically when online.'
-          : 'Captures visitor details, computes Smart Lead Score from requested resources & interaction time, and delivers packs.'
+          : 'Save the conversation and share the resources they need.'
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">

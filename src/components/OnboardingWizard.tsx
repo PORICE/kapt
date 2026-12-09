@@ -63,7 +63,7 @@ export function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-page)] dark:bg-[var(--dark-page)] text-[var(--text-primary)] dark:text-[var(--dark-text)] py-12 px-4 sm:px-6 flex items-center justify-center">
+    <div className="product-surface onboarding-surface min-h-screen bg-[var(--bg-page)] dark:bg-[var(--dark-page)] text-[var(--text-primary)] dark:text-[var(--dark-text)] py-12 px-4 sm:px-6 flex items-center justify-center">
       <div className="max-w-2xl w-full bg-white dark:bg-[var(--dark-surface)] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm">
         <div className="flex items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800 mb-6">
           <div>

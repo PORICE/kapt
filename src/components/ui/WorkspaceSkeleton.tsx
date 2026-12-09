@@ -1,9 +1,9 @@
 export function WorkspaceSkeleton() {
   return (
-    <div className="min-h-screen bg-[var(--bg-page)] p-4 sm:p-6 flex gap-6" role="status" aria-label="Loading workspace" aria-busy="true">
+    <div className="workspace-loading min-h-screen bg-[var(--bg-page)] p-4 sm:p-6 flex gap-6" role="status" aria-label="Loading workspace" aria-busy="true">
       <span className="sr-only">Loading your workspace</span>
-      <aside aria-hidden="true" className="hidden md:block w-56 shrink-0 rounded-2xl bg-[var(--bg-surface)] p-5 space-y-7">
-        <div className="skeleton h-9 w-28 rounded-lg" />
+      <aside aria-hidden="true" className="hidden md:block w-[76px] shrink-0 rounded-[30px] bg-[#191A1E] p-5 space-y-7">
+        <div className="skeleton h-9 w-9 rounded-lg" />
         {Array.from({ length: 7 }, (_, i) => <div key={i} className="skeleton h-8 rounded-lg" />)}
       </aside>
       <div aria-hidden="true" className="flex-1 space-y-6">

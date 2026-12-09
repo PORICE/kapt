@@ -1,3 +1,4 @@
+import { WorkspaceHeading, WorkspaceMetric } from './ui/WorkspaceDesign';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -439,19 +440,7 @@ export function LeadsWorkspace({
 
   return (
     <div className="workspace-refined leads-refined space-y-6">
-      {/* Compact lead actions and summary */}
-      <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] shadow-sm">
-        <div className="lead-actions relative px-5 py-4 border-b border-slate-200 dark:border-slate-800">
-          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">
-            <div className="min-w-0 flex-1">
-              <h1 className="font-display text-h1 font-bold text-slate-950 dark:text-white tracking-tight">
-                Leads
-              </h1>
-              <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5 max-w-xl leading-6">
-                {activeEvent?.name || 'All exhibitions'}
-              </p>
-            </div>
-
+      <WorkspaceHeading title="Leads" description={activeEvent?.name || 'Every conversation, in one place.'}>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -484,65 +473,16 @@ export function LeadsWorkspace({
                 Capture lead
               </button>
             </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-slate-200 dark:divide-slate-800">
-          {[
-            {
-              label: 'Total leads',
-              value: leadSummary.total,
-              detail: `${filteredLeads.length} in current view`,
-              icon: <MessageSquare className="w-4 h-4" />,
-              tone: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40',
-            },
-            {
-              label: 'Hot opportunities',
-              value: leadSummary.hot,
-              detail: 'Prioritise today',
-              icon: <Sparkles className="w-4 h-4" />,
-              tone: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40',
-            },
-            {
-              label: 'Awaiting follow-up',
-              value: leadSummary.awaitingFollowUp,
-              detail: 'New or unassigned',
-              icon: <Clock className="w-4 h-4" />,
-              tone: 'text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-950/40',
-            },
-            {
-              label: 'Qualified pipeline',
-              value: `${leadSummary.qualificationRate}%`,
-              detail:
-                leadSummary.deliveryIssues > 0
-                  ? `${leadSummary.deliveryIssues} delivery issue${leadSummary.deliveryIssues === 1 ? '' : 's'}`
-                  : `${leadSummary.qualified} sales-ready`,
-              icon: <CheckCircle2 className="w-4 h-4" />,
-              tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40',
-            },
-          ].map((metric) => (
-            <div key={metric.label} className="px-4 py-4 sm:px-5 flex items-center gap-3 min-w-0">
-              <span className={`w-9 h-9 rounded-lg inline-flex items-center justify-center shrink-0 ${metric.tone}`}>
-                {metric.icon}
-              </span>
-              <div className="min-w-0">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-xl font-semibold font-mono-tabular text-slate-950 dark:text-white">
-                    {metric.value}
-                  </span>
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
-                    {metric.label}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-500 truncate">{metric.detail}</p>
-              </div>
-            </div>
-          ))}
-        </div>
+      </WorkspaceHeading>
+      <section className="workspace-metrics" aria-label="Lead summary">
+        <WorkspaceMetric label="Total leads" value={leadSummary.total} detail={`${filteredLeads.length} in current view`} />
+        <WorkspaceMetric label="Hot opportunities" value={leadSummary.hot} detail="Prioritise today" tone="pink" />
+        <WorkspaceMetric label="Awaiting follow-up" value={leadSummary.awaitingFollowUp} detail="New or unassigned" tone="sand" />
+        <WorkspaceMetric label="Sales-ready" value={`${leadSummary.qualificationRate}%`} detail={`${leadSummary.qualified} qualified leads`} tone="ice" />
       </section>
 
       {/* View and filter controls */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] p-3.5 sm:p-4 shadow-sm space-y-3.5">
+      <div className="workspace-filter-panel rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] p-3.5 sm:p-4 shadow-sm space-y-3.5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">
@@ -1200,7 +1140,7 @@ export function LeadsWorkspace({
                     <span className="block text-[10px] uppercase text-slate-500">{lead.scoreCategory}</span>
                   </div>
                 </div>
-                <div className="flex items-center justify-between text-xs">
+                <div className="mobile-lead-actions flex flex-wrap items-center justify-between gap-3 text-xs">
                   <StatusLabel
                     tone={lead.deliveryStatus === 'failed' ? 'error' : 'success'}
                     label={`${lead.stage.replace('_', ' ')} · ${lead.deliveryChannel}`}
