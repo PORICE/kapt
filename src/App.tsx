@@ -31,6 +31,11 @@ import {
   LogOut,
   Plus,
   X,
+  Download,
+  Printer,
+  Calendar,
+  RefreshCw,
+  ExternalLink,
 } from 'lucide-react';
 import {
   auth,
@@ -46,6 +51,7 @@ import {
 import { provisionWorkspaceWithSampleData, type OnboardingInput } from './lib/seedData';
 import { createDemoDataset } from './lib/demoData';
 import { THEME_COLORS } from './lib/theme';
+import { exportLeadsToCsv } from './lib/exportUtils';
 import { calculateLeadScore, DEFAULT_SCORING_RULES } from './lib/scoring';
 import { ASSET_IMAGES, DEFAULT_FORM_FIELDS, DEFAULT_RESOURCES } from './lib/templates';
 import type {
@@ -134,6 +140,16 @@ const DEMO_PUBLIC_PAGE: PublicPage = {
     contactPhone: '+254 711 840 220',
     contactEmail: 'sales@horizonindustrial.co',
   },
+};
+
+const PAGE_TITLES: Record<AppSection, { title: string; subtitle: string }> = {
+  overview: { title: 'Overview', subtitle: 'Event health, leads, and next actions at a glance.' },
+  leads: { title: 'Leads', subtitle: 'Every captured conversation, scored and ready to follow up.' },
+  campaigns: { title: 'Campaigns', subtitle: 'Per-placement QR codes and scan attribution.' },
+  designer: { title: 'Page Designer', subtitle: 'Customize the visitor experience and consent flow.' },
+  reports: { title: 'Reports', subtitle: 'Conversion, attribution, team velocity, and event ROI.' },
+  automations: { title: 'Automations', subtitle: 'Assignment, tagging, reminders, and follow-up rules.' },
+  settings: { title: 'Settings', subtitle: 'Workspace, team, branding, consent, and integrations.' },
 };
 
 const NAV_ITEMS: { id: AppSection; label: string; icon: typeof LayoutDashboard }[] = [
@@ -1403,23 +1419,73 @@ export default function App() {
         },
       }));
 
+  // Per-page contextual actions for the top bar
+  const PAGE_TITLE = PAGE_TITLES[section];
+  type PageAction = { key: string; label: string; icon?: typeof LayoutDashboard; onClick: () => void; primary?: boolean; disabled?: boolean };
+  let pageActions: PageAction[] = [];
+  switch (section) {
+    case 'overview':
+      pageActions = [
+        { key: 'new-lead', label: 'New lead', icon: Plus, onClick: () => setCaptureOpen(true), primary: true },
+        { key: 'campaigns', label: 'Manage campaigns', icon: QrCode, onClick: () => setSection('campaigns') },
+        { key: 'reports', label: 'View reports', icon: BarChart3, onClick: () => setSection('reports') },
+        ...(offlineQueue.length > 0 ? [{ key: 'sync-offline', label: `Sync offline (${offlineQueue.length})`, icon: RefreshCw, onClick: () => { void handleSyncOfflineQueue(); } }] : []),
+      ];
+      break;
+    case 'leads':
+      pageActions = [
+        { key: 'new-lead', label: 'New lead', icon: Plus, onClick: () => setCaptureOpen(true), primary: true },
+        { key: 'export', label: 'Export CSV', icon: Download, onClick: () => { exportLeadsToCsv(leads, `kapt-leads-${new Date().toISOString().slice(0, 10)}.csv`); addToast('Leads exported to CSV', 'success'); } },
+        ...(offlineQueue.length > 0 ? [{ key: 'sync-offline', label: `Sync offline (${offlineQueue.length})`, icon: RefreshCw, onClick: () => { void handleSyncOfflineQueue(); } }] : []),
+      ];
+      break;
+    case 'campaigns':
+      pageActions = [
+        { key: 'designer', label: 'Page Designer', icon: Palette, onClick: () => setSection('designer') },
+        { key: 'leads', label: 'View leads', icon: Users, onClick: () => setSection('leads') },
+        { key: 'reports', label: 'Reports', icon: BarChart3, onClick: () => setSection('reports') },
+      ];
+      break;
+    case 'designer':
+      pageActions = [
+        { key: 'open-live', label: 'Open live page', icon: ExternalLink, onClick: () => { const previewCampaign = campaigns.find((c) => c.eventId === activeEvent?.id) || campaigns[0]; const slug = previewCampaign?.slug; if (slug) setPublicSlug(slug); }, disabled: !(campaigns.find((c) => c.eventId === activeEvent?.id) || campaigns[0])?.slug, primary: true },
+        { key: 'campaigns', label: 'Campaigns', icon: QrCode, onClick: () => setSection('campaigns') },
+      ];
+      break;
+    case 'reports':
+      pageActions = [
+        { key: 'export', label: 'Export CSV', icon: Download, onClick: () => { exportLeadsToCsv(leads, 'kapt-report.csv'); addToast('Report exported as CSV', 'success'); }, primary: true },
+        { key: 'print', label: 'Print / PDF', icon: Printer, onClick: () => window.print() },
+      ];
+      break;
+    case 'automations':
+      pageActions = [
+        { key: 'connect-calendar', label: 'Connect Google Calendar', icon: Calendar, onClick: () => { void handleConnectGoogleCalendar(); }, primary: true },
+        { key: 'leads', label: 'View leads', icon: Users, onClick: () => setSection('leads') },
+      ];
+      break;
+    case 'settings':
+      pageActions = [
+        { key: 'connect-calendar', label: 'Connect Google Calendar', icon: Calendar, onClick: () => { void handleConnectGoogleCalendar(); }, primary: true },
+        { key: 'disconnect-calendar', label: 'Disconnect Google Calendar', icon: X, onClick: () => { void handleDisconnectGoogleCalendar(); }, disabled: !googleCalendarConnected },
+        { key: 'leads', label: 'View leads', icon: Users, onClick: () => setSection('leads') },
+      ];
+      break;
+  }
+
   return (
     <ErrorBoundary>
-      <div className="min-h-screen flex flex-col bg-[var(--bg-page)] dark:bg-[var(--dark-page)] text-[var(--text-primary)] dark:text-[var(--dark-text)]">
+      <div className="min-h-screen flex flex-col md:flex-row bg-[var(--bg-page)] dark:bg-[var(--dark-page)] text-[var(--text-primary)] dark:text-[var(--dark-text)]">
         {/* Subtle background depth: blurred brand blobs + dot grid, parallax on scroll */}
         <div aria-hidden="true" className="bg-depth pointer-events-none">
           <div className="bg-depth__blob bg-depth__blob-a" />
           <div className="bg-depth__blob bg-depth__blob-b" />
           <div className="bg-depth__dot" />
-        </div>
-        {/* Desktop app navigation */}
-        <header className="hidden md:block sticky top-0 z-30 bg-[var(--bg-surface)] dark:bg-[var(--dark-header)] border-b border-[var(--border-default)] dark:border-slate-800 no-print">
-          <div className="max-w-[1400px] mx-auto px-4 lg:px-6 h-[68px] flex items-center gap-4 lg:gap-6">
-            <button
-              type="button"
-              onClick={() => setSection('overview')}
-              className="flex items-center gap-2.5 whitespace-nowrap shrink-0 min-w-0 lg:w-[175px]"
-            >
+        </div>        {/* Desktop sidebar navigation */}
+        <aside className="hidden md:flex w-[248px] shrink-0 flex-col bg-[var(--bg-subtle)] dark:bg-[var(--dark-page)] border-r border-[var(--border-default)] h-screen sticky top-0 overflow-y-auto no-print">
+          {/* Logo + workspace */}
+          <div className="h-[68px] px-4 flex items-center gap-2.5 border-b border-[var(--border-default)] shrink-0">
+            <button type="button" onClick={() => setSection('overview')} className="flex items-center gap-2.5 min-w-0">
               <div
                 className="w-9 h-9 rounded-xl bg-[var(--brand)] text-[var(--brand-foreground)] flex items-center justify-center shadow-[var(--shadow-xs)] shrink-0"
                 aria-label="Kapt"
@@ -1427,83 +1493,116 @@ export default function App() {
                 <QrCode className="w-[18px] h-[18px]" />
               </div>
               <span className="min-w-0 text-left">
-                <span className="block font-display text-lg font-semibold leading-5 text-slate-950 dark:text-white">Kapt</span>
-                <span className="hidden lg:block text-[10px] leading-4 text-slate-500 dark:text-slate-400 truncate max-w-[120px]">
+                <span className="block font-display text-lg font-semibold leading-5 text-slate-950 dark:text-white truncate">Kapt</span>
+                <span className="block text-[10px] leading-4 text-slate-500 dark:text-slate-400 truncate max-w-[150px]">
                   {workspace.name}
                 </span>
               </span>
             </button>
+          </div>
 
-            <nav className="flex-1 min-w-0 flex items-center justify-center gap-1 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden max-w-[760px] mx-auto" aria-label="Main navigation">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const active = section === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setSection(item.id)}
-                    aria-current={active ? 'page' : undefined}
-                    className={`relative shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[12px] font-semibold transition-colors whitespace-nowrap ${
-                      active
-                        ? 'text-[var(--brand)]'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)]'
-                    }`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="main-nav-active-pill"
-                        className="absolute inset-0 rounded-lg bg-[var(--brand-soft)]"
-                        transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                      />
-                    )}
-                    <Icon className={`relative z-10 w-4 h-4 shrink-0 ${active ? 'text-[var(--brand)]' : ''}`} />
-                    <span className="relative z-10">{item.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
+          {/* Primary action */}
+          <div className="px-3 pt-4 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCaptureOpen(true)}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-semibold hover:bg-[var(--brand-hover)] shadow-[var(--shadow-xs)]"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>New lead</span>
+            </button>
+          </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              <Tooltip content="Quick search (⌘K)">
+          {/* Main navigation */}
+          <nav className="flex-1 px-3 py-4 space-y-1" aria-label="Main navigation">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = section === item.id;
+              return (
                 <button
+                  key={item.id}
                   type="button"
-                  onClick={() => setCommandOpen(true)}
-                  aria-label="Quick search"
-                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors"
+                  onClick={() => setSection(item.id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`relative w-full min-h-[44px] inline-flex items-center justify-start gap-3 px-3 py-2.5 rounded-lg text-[13px] font-semibold transition-colors ${
+                    active
+                      ? 'text-[var(--brand)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)]'
+                  }`}
                 >
-                  <Search className="w-4 h-4" />
+                  {active && (
+                    <motion.span
+                      layoutId="main-nav-active-pill"
+                      className="absolute inset-0 rounded-lg bg-[var(--brand-soft)]"
+                      transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                    />
+                  )}
+                  <Icon className={`relative z-10 w-5 h-5 shrink-0 ${active ? 'text-[var(--brand)]' : ''}`} />
+                  <span className="relative z-10">{item.label}</span>
                 </button>
-              </Tooltip>
-              <Tooltip content={dark ? 'Use light theme' : 'Use dark theme'}>
+              );
+            })}
+          </nav>
+
+          {/* Footer cluster */}
+          <div className="p-3 border-t border-[var(--border-default)] space-y-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              className="w-full inline-flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)]"
+            >
+              <Search className="w-4 h-4 shrink-0" />
+              <span>Quick search</span>
+              <kbd className="ml-auto text-[10px] font-mono px-1.5 py-0.5 rounded border border-[var(--border-default)] text-[var(--text-tertiary)]">⌘K</kbd>
+            </button>
+            <button
+              type="button"
+              onClick={() => setDark(!dark)}
+              aria-label={dark ? 'Use light theme' : 'Use dark theme'}
+              className="w-full inline-flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)]"
+            >
+              {dark ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
+              <span>{dark ? 'Light mode' : 'Dark mode'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => signOut(auth)}
+              aria-label="Sign out"
+              className="w-full inline-flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium text-[var(--text-secondary)] hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 dark:hover:text-red-400"
+            >
+              <LogOut className="w-4 h-4 shrink-0" />
+              <span>Sign out</span>
+            </button>
+          </div>
+        </aside>
+
+        <div className="flex-1 min-w-0 flex flex-col">
+        {/* Desktop page top bar */}
+        <header className="hidden md:flex sticky top-0 z-30 h-[68px] shrink-0 items-center justify-between gap-4 px-4 lg:px-6 bg-[var(--bg-surface)]/95 dark:bg-[var(--dark-header)]/95 backdrop-blur-md border-b border-[var(--border-default)] dark:border-slate-800 no-print">
+          <div className="min-w-0">
+            <h1 className="font-display text-lg font-semibold leading-5 text-slate-950 dark:text-white truncate">{PAGE_TITLE.title}</h1>
+            <p className="text-[11px] leading-4 text-slate-500 dark:text-slate-400 truncate">{PAGE_TITLE.subtitle}</p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            {pageActions.map((a) => {
+              const Icon = a.icon;
+              return (
                 <button
+                  key={a.key}
                   type="button"
-                  onClick={() => setDark(!dark)}
-                  aria-label={dark ? 'Use light theme' : 'Use dark theme'}
-                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  onClick={a.onClick}
+                  disabled={a.disabled}
+                  className={
+                    a.primary
+                      ? 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-semibold hover:bg-[var(--brand-hover)] shadow-[var(--shadow-xs)] whitespace-nowrap disabled:opacity-60'
+                      : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] dark:bg-[var(--dark-surface)] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap disabled:opacity-50'
+                  }
                 >
-                  {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                  {Icon && <Icon className="w-3.5 h-3.5" />}
+                  <span>{a.label}</span>
                 </button>
-              </Tooltip>
-              <button
-                type="button"
-                onClick={() => setCaptureOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-semibold hover:bg-[var(--brand-hover)] shadow-[var(--shadow-xs)] whitespace-nowrap"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span className="hidden lg:inline">New lead</span>
-              </button>
-              <Tooltip content="Sign out">
-                <button
-                  type="button"
-                  onClick={() => signOut(auth)}
-                  aria-label="Sign out"
-                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-300 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 dark:hover:text-red-400 transition-colors"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-              </Tooltip>
-            </div>
+              );
+            })}
           </div>
         </header>
 
@@ -1897,6 +1996,7 @@ export default function App() {
             />
           )}
         </main>
+        </div>
 
         {/* Mobile Bottom Navigation Bar */}
         <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[var(--dark-surface)]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center no-print">
