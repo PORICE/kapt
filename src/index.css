@@ -244,17 +244,6 @@
     accent-color: var(--brand);
   }
 
-  [aria-current="page"] {
-    background: var(--brand-soft) !important;
-    border-color: transparent !important;
-    color: var(--brand) !important;
-    box-shadow: none !important;
-  }
-
-  [aria-current="page"] svg {
-    color: var(--brand) !important;
-  }
-
   thead {
     background: var(--bg-subtle);
     color: var(--text-secondary);
@@ -335,17 +324,6 @@
   html:not(.dark) input[type="checkbox"],
   html:not(.dark) input[type="radio"] {
     accent-color: var(--brand);
-  }
-
-  html:not(.dark) [aria-current="page"] {
-    background: var(--brand-soft) !important;
-    border-color: transparent !important;
-    color: var(--brand) !important;
-    box-shadow: none !important;
-  }
-
-  html:not(.dark) [aria-current="page"] svg {
-    color: var(--brand) !important;
   }
 
   html:not(.dark) thead {

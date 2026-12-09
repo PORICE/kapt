@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import {
   collection,
@@ -1433,26 +1434,32 @@ export default function App() {
               </span>
             </button>
 
-            <nav className="flex-1 min-w-0 flex items-center justify-center gap-0.5 overflow-x-auto rounded-xl bg-[var(--bg-subtle)] dark:bg-[var(--dark-page)] border border-[var(--border-default)] dark:border-slate-800 p-1" aria-label="Main navigation">
+            <nav className="flex-1 min-w-0 flex items-center justify-center gap-1 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden max-w-[760px] mx-auto" aria-label="Main navigation">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active = section === item.id;
                 return (
-                  <Tooltip key={item.id} content={item.label}>
                   <button
+                    key={item.id}
                     type="button"
                     onClick={() => setSection(item.id)}
                     aria-current={active ? 'page' : undefined}
-                    className={`inline-flex items-center justify-center gap-1.5 px-2 lg:px-2.5 xl:px-3 py-2 rounded-lg text-[11px] xl:text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
+                    className={`relative shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[12px] font-semibold transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-[var(--brand-soft)] dark:bg-[var(--dark-active)] text-[var(--brand)] dark:text-white'
-                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-800/60'
+                        ? 'text-[var(--brand)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)]'
                     }`}
                   >
-                    <Icon className={`hidden xl:block w-3.5 h-3.5 ${active ? 'text-[var(--brand)] dark:text-blue-400' : ''}`} />
-                    <span>{item.label}</span>
+                    {active && (
+                      <motion.span
+                        layoutId="main-nav-active-pill"
+                        className="absolute inset-0 rounded-lg bg-[var(--brand-soft)]"
+                        transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                      />
+                    )}
+                    <Icon className={`relative z-10 w-4 h-4 shrink-0 ${active ? 'text-[var(--brand)]' : ''}`} />
+                    <span className="relative z-10">{item.label}</span>
                   </button>
-                  </Tooltip>
                 );
               })}
             </nav>
