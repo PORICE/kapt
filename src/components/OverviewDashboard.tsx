@@ -233,10 +233,10 @@ export function OverviewDashboard({
       <section aria-label="Exhibition metrics">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { label: 'QR scans', value: totalScans, sub: `${uniqueVisitors} unique visitors`, tone: 'text-blue-600 dark:text-blue-400' },
-            { label: 'Leads captured', value: leadsCaptured, sub: `${qualifiedLeads} qualified`, tone: 'text-indigo-600 dark:text-indigo-400' },
-            { label: 'Conversion', value: conversionRate, sub: 'Visitors who became leads', tone: 'text-emerald-600 dark:text-emerald-400' },
-            { label: 'Needs follow-up', value: awaitingFollowup, sub: 'New or unassigned', tone: awaitingFollowup > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400' },
+            { label: 'QR scans', value: totalScans, sub: `${uniqueVisitors} unique visitors`, tone: 'text-[var(--text-primary)]' },
+            { label: 'Leads captured', value: leadsCaptured, sub: `${qualifiedLeads} qualified`, tone: 'text-[var(--text-primary)]' },
+            { label: 'Conversion', value: conversionRate, sub: 'Visitors who became leads', tone: 'text-[var(--text-primary)]' },
+            { label: 'Needs follow-up', value: awaitingFollowup, sub: 'New or unassigned', tone: 'text-[var(--text-primary)]' },
           ].map((metric) => (
             <div
               key={metric.label}

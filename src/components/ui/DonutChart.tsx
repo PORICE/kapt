@@ -5,15 +5,16 @@ interface DonutSegment {
   value: number;
 }
 
+// Monochrome grayscale ramp + (line-style as second differentiator); no accent hues.
 const PALETTE = [
-  'var(--brand)',
-  'var(--info)',
-  'var(--success)',
-  'var(--warning)',
-  'var(--danger)',
-  'var(--brand-lavender)',
+  'var(--text-primary)',
+  'var(--text-secondary)',
   'var(--text-tertiary)',
-  'var(--brand-muted)',
+  'var(--text-disabled)',
+  'var(--text-primary)',
+  'var(--text-secondary)',
+  'var(--text-tertiary)',
+  'var(--text-disabled)',
 ];
 
 const R = 15.915494309; // radius chosen so circumference = 100

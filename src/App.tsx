@@ -36,6 +36,10 @@ import {
   Calendar,
   RefreshCw,
   ExternalLink,
+  ChevronsUpDown,
+  HelpCircle,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import {
   auth,
@@ -140,6 +144,22 @@ const DEMO_PUBLIC_PAGE: PublicPage = {
     contactPhone: '+254 711 840 220',
     contactEmail: 'sales@horizonindustrial.co',
   },
+};
+
+const SIDEBAR_GROUPS: { label: string | null; ids: AppSection[] }[] = [
+  { label: null, ids: ['overview', 'leads'] },
+  { label: 'Insights', ids: ['reports'] },
+  { label: 'Manage', ids: ['campaigns', 'designer', 'automations', 'settings'] },
+];
+
+const PAGE_SHORTCUTS: Partial<Record<AppSection, string>> = {
+  overview: 'G H',
+  leads: 'G L',
+  campaigns: 'G M',
+  designer: 'G D',
+  reports: 'G A',
+  automations: 'G I',
+  settings: 'G S',
 };
 
 const PAGE_TITLES: Record<AppSection, { title: string; subtitle: string }> = {
@@ -297,6 +317,52 @@ export default function App() {
   useEffect(() => {
     scrollPageToTop();
   }, [section, publicSlug, loadingPublicPage, authReady, loadingWorkspace, user?.uid, needsOnboarding, workspace?.id]);
+
+  // Collapsible sidebar (persisted; Ctrl/Cmd+B to toggle)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const stored = localStorage.getItem('kapt_sidebar_collapsed');
+    if (stored === 'true') return true;
+    if (stored === 'false') return false;
+    return window.innerWidth >= 768 && window.innerWidth < 1280;
+  });
+  useEffect(() => {
+    try { localStorage.setItem('kapt_sidebar_collapsed', sidebarCollapsed ? 'true' : 'false'); } catch { /* ignore */ }
+  }, [sidebarCollapsed]);
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        setSidebarCollapsed((c) => !c);
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
+
+  // "Go to" keyboard shortcuts: G + letter
+  useEffect(() => {
+    let awaitingG = false;
+    let timer: number | undefined;
+    const handler = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
+      if (target?.isContentEditable) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === 'g') { awaitingG = true; window.clearTimeout(timer); timer = window.setTimeout(() => { awaitingG = false; }, 600); return; }
+      if (!awaitingG) return;
+      awaitingG = false; window.clearTimeout(timer);
+      const go: Record<string, AppSection> = {
+        h: 'overview', l: 'leads', m: 'campaigns', d: 'designer', a: 'reports', i: 'automations', s: 'settings',
+        p: 'leads', r: 'reports', e: 'campaigns', t: 'automations',
+      };
+      if (k === 'c') { setCaptureOpen(true); return; }
+      const sec = go[k]; if (sec) setSection(sec);
+    };
+    window.addEventListener('keydown', handler);
+    return () => { window.removeEventListener('keydown', handler); window.clearTimeout(timer); };
+  }, []);
 
   // Keyboard shortcut Cmd+K / Ctrl+K
   useEffect(() => {
@@ -1476,102 +1542,201 @@ export default function App() {
   return (
     <ErrorBoundary>
       <div className="min-h-screen flex flex-col md:flex-row bg-[var(--bg-page)] dark:bg-[var(--dark-page)] text-[var(--text-primary)] dark:text-[var(--dark-text)]">
-        {/* Subtle background depth: blurred brand blobs + dot grid, parallax on scroll */}
-        <div aria-hidden="true" className="bg-depth pointer-events-none">
-          <div className="bg-depth__blob bg-depth__blob-a" />
-          <div className="bg-depth__blob bg-depth__blob-b" />
-          <div className="bg-depth__dot" />
-        </div>        {/* Desktop sidebar navigation */}
-        <aside className="hidden md:flex w-[248px] shrink-0 flex-col bg-[var(--bg-subtle)] dark:bg-[var(--dark-page)] border-r border-[var(--border-default)] h-screen sticky top-0 overflow-y-auto no-print">
-          {/* Logo + workspace */}
-          <div className="h-[68px] px-4 flex items-center gap-2.5 border-b border-[var(--border-default)] shrink-0">
-            <button type="button" onClick={() => setSection('overview')} className="flex items-center gap-2.5 min-w-0">
+        {/* Subtle background depth removed for strict monochrome */}        {/* Desktop sidebar navigation */}
+        <aside
+          className="hidden md:flex shrink-0 flex-col bg-[var(--bg-subtle)] dark:bg-[var(--dark-page)] border-r border-[var(--border-default)] h-screen sticky top-0 no-print transition-[width] duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)]"
+          style={{ width: sidebarCollapsed ? 64 : 248, contain: 'layout paint' }}
+          data-collapsed={sidebarCollapsed ? 'true' : 'false'}
+        >
+          {/* Workspace switcher + collapse toggle */}
+          <div className="h-[56px] px-3 flex items-center gap-2.5 shrink-0 border-b border-[var(--border-default)]">
+            <button type="button" onClick={() => setSection('overview')} className="flex items-center gap-2.5 min-w-0 flex-1" aria-label="Go to home">
               <div
-                className="w-9 h-9 rounded-xl bg-[var(--brand)] text-[var(--brand-foreground)] flex items-center justify-center shadow-[var(--shadow-xs)] shrink-0"
+                className="w-8 h-8 rounded-[8px] bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0"
                 aria-label="Kapt"
               >
                 <QrCode className="w-[18px] h-[18px]" />
               </div>
-              <span className="min-w-0 text-left">
-                <span className="block font-display text-lg font-semibold leading-5 text-slate-950 dark:text-white truncate">Kapt</span>
-                <span className="block text-[10px] leading-4 text-slate-500 dark:text-slate-400 truncate max-w-[150px]">
-                  {workspace.name}
+              {!sidebarCollapsed && (
+                <span className="min-w-0 text-left">
+                  <span className="block font-display text-sm font-semibold leading-5 text-slate-950 dark:text-white truncate">Kapt</span>
+                  <span className="block text-[10px] leading-4 text-slate-500 dark:text-slate-400 truncate max-w-[120px]">
+                    {workspace.name}
+                  </span>
                 </span>
-              </span>
+              )}
+              {!sidebarCollapsed && <ChevronsUpDown className="w-4 h-4 text-[var(--text-tertiary)] shrink-0 ml-auto" />}
             </button>
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((c) => !c)}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-expanded={!sidebarCollapsed}
+              title={sidebarCollapsed ? 'Expand sidebar (⌘B)' : 'Collapse sidebar (⌘B)'}
+              className={`min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] transition-colors shrink-0 ${sidebarCollapsed ? 'hidden' : ''}`}
+            >
+              {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+            </button>
+          </div>
+
+          {/* Search / command row */}
+          <div className="px-3 pt-4 shrink-0">
+            {sidebarCollapsed ? (
+              <button
+                type="button"
+                onClick={() => setCommandOpen(true)}
+                aria-label="Quick search"
+                className="group relative w-full h-10 inline-flex items-center justify-start px-[10px] rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] transition-colors"
+              >
+                <Search className="w-5 h-5 shrink-0" />
+                <span className="pointer-events-none absolute left-full ml-2 z-50 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-[var(--shadow-md)] text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity delay-300">
+                  Search <kbd className="ml-1 px-1 py-0.5 rounded border border-[var(--border-default)] text-[10px]">⌘K</kbd>
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setCommandOpen(true)}
+                className="w-full h-9 inline-flex items-center gap-[10px] px-[10px] rounded-lg border border-[var(--border-default)] bg-[var(--bg-page)] text-[13px] font-medium text-[var(--text-tertiary)] hover:border-[var(--border-hover)] transition-colors"
+              >
+                <Search className="w-4 h-4 shrink-0" />
+                <span>Search</span>
+                <kbd className="ml-auto text-[10px] font-mono px-1.5 py-0.5 rounded border border-[var(--border-default)] text-[var(--text-tertiary)]">⌘K</kbd>
+              </button>
+            )}
           </div>
 
           {/* Primary action */}
-          <div className="px-3 pt-4 shrink-0">
+          <div className="px-3 pt-3 shrink-0">
             <button
               type="button"
               onClick={() => setCaptureOpen(true)}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-semibold hover:bg-[var(--brand-hover)] shadow-[var(--shadow-xs)]"
+              aria-label="New lead"
+              className={`group relative w-full inline-flex items-center justify-start gap-[10px] px-[10px] rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-[13px] font-semibold hover:bg-[var(--primary-hover)] transition-colors ${sidebarCollapsed ? 'h-10 justify-center' : 'h-9'}`}
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>New lead</span>
+              <Plus className="w-5 h-5 shrink-0" />
+              {!sidebarCollapsed && <span>New lead</span>}
+              {sidebarCollapsed && (
+                <span className="pointer-events-none absolute left-full ml-2 z-50 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-[var(--shadow-md)] text-xs text-[var(--text-primary)] whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity delay-300">
+                  New lead <kbd className="ml-1 px-1 py-0.5 rounded border border-[var(--border-default)] text-[10px]">G C</kbd>
+                </span>
+              )}
             </button>
           </div>
 
-          {/* Main navigation */}
-          <nav className="flex-1 px-3 py-4 space-y-1" aria-label="Main navigation">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = section === item.id;
+          {/* Main navigation (grouped, collapsible) */}
+          <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto overscroll-contain [scrollbar-width:thin] [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--border-strong)]" aria-label="Main navigation">
+            {SIDEBAR_GROUPS.map((group, groupIndex) => {
+              const items = group.ids
+                .map((id) => NAV_ITEMS.find((n) => n.id === id))
+                .filter((n): n is (typeof NAV_ITEMS)[number] => Boolean(n));
+              if (items.length === 0) return null;
               return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setSection(item.id)}
-                  aria-current={active ? 'page' : undefined}
-                  className={`relative w-full min-h-[44px] inline-flex items-center justify-start gap-3 px-3 py-2.5 rounded-lg text-[13px] font-semibold transition-colors ${
-                    active
-                      ? 'text-[var(--brand)]'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)]'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="main-nav-active-pill"
-                      className="absolute inset-0 rounded-lg bg-[var(--brand-soft)]"
-                      transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                    />
+                <div key={group.label || `group-${groupIndex}`} className="space-y-0.5">
+                  {group.label && (
+                    sidebarCollapsed ? (
+                      <div className="mx-1 my-2 border-t border-[var(--border-subtle)]" aria-hidden="true" />
+                    ) : (
+                      <p className="px-2.5 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-tertiary)]">
+                        {group.label}
+                      </p>
+                    )
                   )}
-                  <Icon className={`relative z-10 w-5 h-5 shrink-0 ${active ? 'text-[var(--brand)]' : ''}`} />
-                  <span className="relative z-10">{item.label}</span>
-                </button>
+                  {items.map((item) => {
+                    const Icon = item.icon;
+                    const active = section === item.id;
+                    const shortcut = PAGE_SHORTCUTS[item.id];
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setSection(item.id)}
+                        aria-current={active ? 'page' : undefined}
+                        aria-label={sidebarCollapsed ? item.label : undefined}
+                        className={`group relative w-full inline-flex items-center justify-start gap-[10px] px-[10px] rounded-lg text-[13px] transition-colors ${
+                          sidebarCollapsed ? 'h-10 rounded-[10px]' : 'h-9'
+                        } ${
+                          active
+                            ? 'text-[var(--text-primary)] font-semibold'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)]'
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="main-nav-active-pill"
+                            className="absolute inset-0 rounded-lg bg-[var(--bg-muted)]"
+                            transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                          />
+                        )}
+                        <Icon className="relative z-10 w-5 h-5 shrink-0" />
+                        <span className={`relative z-10 truncate transition-opacity duration-100 ${sidebarCollapsed ? 'w-0 opacity-0' : 'w-auto opacity-100'}`}>
+                          {item.label}
+                        </span>
+                        {sidebarCollapsed && (
+                          <span className="pointer-events-none absolute left-full ml-2 z-50 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-[var(--shadow-md)] text-xs text-[var(--text-primary)] whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity delay-300">
+                            {item.label}
+                            {shortcut && <kbd className="ml-2 px-1 py-0.5 rounded border border-[var(--border-default)] text-[10px]">{shortcut}</kbd>}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               );
             })}
           </nav>
 
-          {/* Footer cluster */}
-          <div className="p-3 border-t border-[var(--border-default)] space-y-1 shrink-0">
+          {/* Pinned bottom */}
+          <div className="p-3 border-t border-[var(--border-default)] space-y-0.5 shrink-0">
             <button
               type="button"
               onClick={() => setCommandOpen(true)}
-              className="w-full inline-flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)]"
+              aria-label="Help"
+              className={`w-full inline-flex items-center gap-[10px] px-[10px] rounded-lg text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] transition-colors ${sidebarCollapsed ? 'h-10 justify-start' : 'h-9'}`}
             >
-              <Search className="w-4 h-4 shrink-0" />
-              <span>Quick search</span>
-              <kbd className="ml-auto text-[10px] font-mono px-1.5 py-0.5 rounded border border-[var(--border-default)] text-[var(--text-tertiary)]">⌘K</kbd>
+              <HelpCircle className="w-5 h-5 shrink-0" />
+              {!sidebarCollapsed && <span>Help</span>}
             </button>
             <button
               type="button"
               onClick={() => setDark(!dark)}
               aria-label={dark ? 'Use light theme' : 'Use dark theme'}
-              className="w-full inline-flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)]"
+              className={`w-full inline-flex items-center gap-[10px] px-[10px] rounded-lg text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] transition-colors ${sidebarCollapsed ? 'h-10 justify-start' : 'h-9'}`}
             >
-              {dark ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
-              <span>{dark ? 'Light mode' : 'Dark mode'}</span>
+              {dark ? <Sun className="w-5 h-5 shrink-0" /> : <Moon className="w-5 h-5 shrink-0" />}
+              {!sidebarCollapsed && <span>{dark ? 'Light mode' : 'Dark mode'}</span>}
             </button>
+            <button
+              type="button"
+              onClick={() => setSection('settings')}
+              aria-current={section === 'settings' ? 'page' : undefined}
+              className={`w-full inline-flex items-center gap-[10px] px-[10px] rounded-lg text-[13px] font-medium transition-colors ${sidebarCollapsed ? 'h-10 justify-start' : 'h-9'} ${section === 'settings' ? 'text-[var(--text-primary)] bg-[var(--bg-muted)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)]'}`}
+            >
+              <Settings className="w-5 h-5 shrink-0" />
+              {!sidebarCollapsed && <span>Settings</span>}
+            </button>
+
+            {/* User row + sign out */}
+            <div className={`flex items-center gap-2.5 px-[10px] py-2 rounded-lg ${sidebarCollapsed ? 'h-10 justify-center px-[10px]' : ''}`}>
+              <div className="w-8 h-8 rounded-full bg-[var(--bg-muted)] text-[var(--text-primary)] flex items-center justify-center text-xs font-semibold shrink-0" aria-label="User avatar">
+                {(user?.displayName || user?.email || 'K').trim().slice(0, 1).toUpperCase()}
+              </div>
+              {!sidebarCollapsed && (
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-medium text-[var(--text-primary)] truncate">{user?.displayName || 'Kapt User'}</p>
+                  {user?.email && <p className="text-[11px] text-[var(--text-tertiary)] truncate">{user.email}</p>}
+                </div>
+              )}
+              {!sidebarCollapsed && <ChevronsUpDown className="w-4 h-4 text-[var(--text-tertiary)] shrink-0" />}
+            </div>
             <button
               type="button"
               onClick={() => signOut(auth)}
               aria-label="Sign out"
-              className="w-full inline-flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium text-[var(--text-secondary)] hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 dark:hover:text-red-400"
+              className={`w-full inline-flex items-center gap-[10px] px-[10px] rounded-lg text-[13px] font-medium text-[var(--text-secondary)] hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 dark:hover:text-red-400 transition-colors ${sidebarCollapsed ? 'h-10 justify-start' : 'h-9'}`}
             >
-              <LogOut className="w-4 h-4 shrink-0" />
-              <span>Sign out</span>
+              <LogOut className="w-5 h-5 shrink-0" />
+              {!sidebarCollapsed && <span>Sign out</span>}
             </button>
           </div>
         </aside>
