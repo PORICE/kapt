@@ -1637,13 +1637,6 @@ export default function App() {
         </aside>
 
         <div className="flex-1 min-w-0 flex flex-col">
-        {/* Minimal global utility: page titles live inside their content panels. */}
-        <div className="desktop-utility hidden md:flex justify-end px-6 pt-3 no-print">
-          <button type="button" onClick={() => setCommandOpen(true)} aria-label="Search workspace" title="Search workspace (⌘K)" className="w-10 h-10 inline-flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] transition-colors">
-            <Search className="w-5 h-5" />
-          </button>
-        </div>
-
         {/* Mobile Compact Top Bar */}
         <header className="workspace-mobile-header md:hidden sticky top-0 z-30 h-14 px-4 bg-white/95 dark:bg-[var(--dark-surface)]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 no-print">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -1660,14 +1653,6 @@ export default function App() {
             </div>
           </div>
           <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => setCommandOpen(true)}
-              aria-label="Quick search"
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300"
-            >
-              <Search className="w-4 h-4" />
-            </button>
             <button
               type="button"
               onClick={() => setDark(!dark)}
@@ -1687,8 +1672,13 @@ export default function App() {
         </header>
 
         {/* Main Workspace Content */}
-        <main className="flex-1 max-w-[1300px] w-full mx-auto px-4 sm:px-6 py-6 pb-24 md:pb-12">
+        <main className="workspace-main flex-1 max-w-[1300px] w-full mx-auto px-4 sm:px-6 py-6 pb-24 md:pb-12">
           <div key={section} className="page-entrance">
+          <div className="workspace-panel-tools flex justify-end no-print">
+            <button type="button" onClick={() => setCommandOpen(true)} aria-label="Search workspace" title="Search workspace (⌘K)" className="w-10 h-10 inline-flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] transition-colors">
+              <Search className="w-5 h-5" />
+            </button>
+          </div>
           {section === 'overview' && (
             <OverviewDashboard
               workspace={workspace}
