@@ -85,6 +85,9 @@ import { SettingsWorkspace } from './components/SettingsWorkspace';
 import { CaptureLeadModal } from './components/CaptureLeadModal';
 import { Modal, scrollPageToTop, ToastStack, type ToastItem, type ToastKind } from './components/ui/Primitives';
 import { Tooltip } from './components/ui/Tooltip';
+import { SquaresFour, UsersThree, ChartBar, QrCode as PhQrCode, PaintBrush, Lightning, GearSix } from '@phosphor-icons/react';
+
+const SIDEBAR_ICONS = { overview: SquaresFour, leads: UsersThree, reports: ChartBar, campaigns: PhQrCode, designer: PaintBrush, automations: Lightning, settings: GearSix };
 
 const DEMO_PUBLIC_PAGE: PublicPage = {
   slug: 'demo',
@@ -1544,12 +1547,12 @@ export default function App() {
       <div className="min-h-screen flex flex-col md:flex-row bg-[var(--bg-page)] dark:bg-[var(--dark-page)] text-[var(--text-primary)] dark:text-[var(--dark-text)]">
         {/* Subtle background depth removed for strict monochrome */}        {/* Desktop sidebar navigation */}
         <aside
-          className="hidden md:flex shrink-0 flex-col bg-[var(--bg-subtle)] dark:bg-[var(--dark-page)] border-r border-[var(--border-default)] h-screen sticky top-0 no-print transition-[width] duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)]"
-          style={{ width: sidebarCollapsed ? 64 : 248, contain: 'layout paint' }}
+          className="kapt-floating-sidebar hidden md:flex shrink-0 flex-col bg-[var(--bg-surface)] dark:bg-[var(--dark-panel)] border border-[var(--border-default)] sticky no-print transition-[width] duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)]"
+          style={{ width: sidebarCollapsed ? 76 : 232 }}
           data-collapsed={sidebarCollapsed ? 'true' : 'false'}
         >
           {/* Workspace switcher + collapse toggle */}
-          <div className="h-[56px] px-3 flex items-center gap-2.5 shrink-0 border-b border-[var(--border-default)]">
+          <div className={`px-3 flex items-center gap-2.5 shrink-0 border-b border-[var(--border-subtle)] ${sidebarCollapsed ? 'py-4 flex-col' : 'h-[76px]'}`}>
             <button type="button" onClick={() => setSection('overview')} className="flex items-center gap-2.5 min-w-0 flex-1" aria-label="Go to home">
               <div
                 className="w-8 h-8 rounded-[8px] bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0"
@@ -1573,7 +1576,7 @@ export default function App() {
               aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-expanded={!sidebarCollapsed}
               title={sidebarCollapsed ? 'Expand sidebar (⌘B)' : 'Collapse sidebar (⌘B)'}
-              className={`min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] transition-colors shrink-0 ${sidebarCollapsed ? 'hidden' : ''}`}
+              className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] transition-colors shrink-0"
             >
               {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
             </button>
@@ -1625,7 +1628,7 @@ export default function App() {
           </div>
 
           {/* Main navigation (grouped, collapsible) */}
-          <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto overscroll-contain [scrollbar-width:thin] [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--border-strong)]" aria-label="Main navigation">
+          <nav className="kapt-sidebar-nav flex-1 px-3 py-4 space-y-0.5" aria-label="Main navigation">
             {SIDEBAR_GROUPS.map((group, groupIndex) => {
               const items = group.ids
                 .map((id) => NAV_ITEMS.find((n) => n.id === id))
@@ -1643,7 +1646,7 @@ export default function App() {
                     )
                   )}
                   {items.map((item) => {
-                    const Icon = item.icon;
+                    const Icon = SIDEBAR_ICONS[item.id];
                     const active = section === item.id;
                     const shortcut = PAGE_SHORTCUTS[item.id];
                     return (
@@ -1653,8 +1656,9 @@ export default function App() {
                         onClick={() => setSection(item.id)}
                         aria-current={active ? 'page' : undefined}
                         aria-label={sidebarCollapsed ? item.label : undefined}
+                        title={sidebarCollapsed ? item.label : undefined}
                         className={`group relative w-full inline-flex items-center justify-start gap-[10px] px-[10px] rounded-lg text-[13px] transition-colors ${
-                          sidebarCollapsed ? 'h-10 rounded-[10px]' : 'h-9'
+                          sidebarCollapsed ? 'h-11 rounded-[12px]' : 'h-11'
                         } ${
                           active
                             ? 'text-[var(--text-primary)] font-semibold'
@@ -1668,12 +1672,12 @@ export default function App() {
                             transition={{ type: 'spring', stiffness: 400, damping: 32 }}
                           />
                         )}
-                        <Icon className="relative z-10 w-5 h-5 shrink-0" />
+                        <Icon weight={active ? 'duotone' : 'regular'} className="relative z-10 w-[21px] h-[21px] shrink-0" />
                         <span className={`relative z-10 truncate transition-opacity duration-100 ${sidebarCollapsed ? 'w-0 opacity-0' : 'w-auto opacity-100'}`}>
                           {item.label}
                         </span>
                         {sidebarCollapsed && (
-                          <span className="pointer-events-none absolute left-full ml-2 z-50 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-[var(--shadow-md)] text-xs text-[var(--text-primary)] whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity delay-300">
+                          <span role="tooltip" className="pointer-events-none absolute left-full ml-5 z-50 px-3 py-2 rounded-lg bg-[var(--primary)] shadow-[var(--shadow-md)] text-xs text-[var(--primary-foreground)] whitespace-nowrap opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity delay-150">
                             {item.label}
                             {shortcut && <kbd className="ml-2 px-1 py-0.5 rounded border border-[var(--border-default)] text-[10px]">{shortcut}</kbd>}
                           </span>
@@ -1710,6 +1714,7 @@ export default function App() {
               type="button"
               onClick={() => setSection('settings')}
               aria-current={section === 'settings' ? 'page' : undefined}
+              aria-label="Workspace settings"
               className={`w-full inline-flex items-center gap-[10px] px-[10px] rounded-lg text-[13px] font-medium transition-colors ${sidebarCollapsed ? 'h-10 justify-start' : 'h-9'} ${section === 'settings' ? 'text-[var(--text-primary)] bg-[var(--bg-muted)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)]'}`}
             >
               <Settings className="w-5 h-5 shrink-0" />
@@ -1743,13 +1748,13 @@ export default function App() {
 
         <div className="flex-1 min-w-0 flex flex-col">
         {/* Desktop page top bar */}
-        <header className="hidden md:flex sticky top-0 z-30 h-[68px] shrink-0 items-center justify-between gap-4 px-4 lg:px-6 bg-[var(--bg-surface)]/95 dark:bg-[var(--dark-header)]/95 backdrop-blur-md border-b border-[var(--border-default)] dark:border-slate-800 no-print">
+        <header className="kapt-action-bar hidden md:flex sticky z-30 min-h-[76px] shrink-0 items-center justify-between flex-wrap gap-4 px-5 py-4 bg-[var(--bg-surface)] dark:bg-[var(--dark-header)] border border-[var(--border-default)] no-print">
           <div className="min-w-0">
             <h1 className="font-display text-lg font-semibold leading-5 text-slate-950 dark:text-white truncate">{PAGE_TITLE.title}</h1>
             <p className="text-[11px] leading-4 text-slate-500 dark:text-slate-400 truncate">{PAGE_TITLE.subtitle}</p>
           </div>
-          <div className="flex items-center gap-2 shrink-0 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-            {pageActions.map((a) => {
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            {[...pageActions].sort((a,b) => Number(Boolean(a.primary))-Number(Boolean(b.primary))).map((a) => {
               const Icon = a.icon;
               return (
                 <button
@@ -1759,8 +1764,8 @@ export default function App() {
                   disabled={a.disabled}
                   className={
                     a.primary
-                      ? 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-semibold hover:bg-[var(--brand-hover)] shadow-[var(--shadow-xs)] whitespace-nowrap disabled:opacity-60'
-                      : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] dark:bg-[var(--dark-surface)] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap disabled:opacity-50'
+                      ? 'inline-flex items-center gap-2 px-4 h-10 rounded-xl bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-semibold hover:bg-[var(--brand-hover)] whitespace-nowrap disabled:opacity-60'
+                      : 'inline-flex items-center gap-2 px-3.5 h-10 rounded-xl bg-[var(--bg-subtle)] dark:bg-[var(--dark-surface)] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-[var(--bg-muted)] whitespace-nowrap disabled:opacity-50'
                   }
                 >
                   {Icon && <Icon className="w-3.5 h-3.5" />}
