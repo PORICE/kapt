@@ -772,6 +772,21 @@
 }
 
 @layer overrides {
+  .lead-detail-panel { color: var(--text-primary); box-shadow: -8px 0 40px rgb(20 24 32 / 0.04); }
+  .lead-detail-panel h3 { font-size: 16px; font-weight: 500; }
+  .workspace-refined .lead-detail-panel section h3 { font-size: 24px; font-weight: 500; }
+  .lead-contact-action { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid var(--border-default); border-radius: 50%; }
+  .lead-contact-action:hover { background: var(--bg-subtle); }
+  .lead-section-count { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 7px; margin-left: 8px; border-radius: 12px; background: #fff04b; color: #191b20; font-size: 12px; }
+  .lead-detail-content > div,
+  .lead-detail-extra { border-top: 1px solid var(--border-default); padding-top: 24px; }
+  .lead-detail-extra summary { cursor: pointer; font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+  .lead-detail-extra[open] > summary { margin-bottom: 20px; }
+  .lead-detail-content > div:has(form) { grid-template-columns: 1fr; }
+  .lead-detail-panel input { min-width: 0; }
+  .lead-detail-content > div:has(.border-l) { padding-bottom: 4px; }
+  .lead-detail-panel .border-l > div { position: relative; padding: 0 0 18px 12px; }
+  .lead-detail-panel .border-l > div::before { content: ''; position: absolute; left: -21px; top: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--positive); border: 2px solid var(--bg-surface); }
   /* Navigation rail: every glyph has the same square hit area and centre. */
   .kapt-floating-sidebar[data-collapsed="true"] > div:not(:first-child) > button,
   .kapt-floating-sidebar[data-collapsed="true"] .kapt-sidebar-nav button {

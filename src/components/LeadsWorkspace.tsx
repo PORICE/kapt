@@ -158,9 +158,6 @@ export function LeadsWorkspace({
   // Lead Profile Drawer state
   const [noteText, setNoteText] = useState('');
   const [taskTitle, setTaskTitle] = useState('');
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiSummary, setAiSummary] = useState<{ summary: string; nextAction: string } | null>(null);
-  const [aiDraft, setAiDraft] = useState<{ subject: string; message: string; channel: 'whatsapp' | 'email' } | null>(null);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [confirmBulkDeleteOpen, setConfirmBulkDeleteOpen] = useState(false);
   const [bulkProcessing, setBulkProcessing] = useState(false);
@@ -438,101 +435,6 @@ export function LeadsWorkspace({
     await onUpdateLead(selectedLead.id, { tasks: nextTasks });
     setTaskTitle('');
     onToast('Follow-up task scheduled', 'success');
-  };
-
-  const handleAiSummarize = async (lead: Lead) => {
-    setAiLoading(true);
-    try {
-      const evtName = events.find((e) => e.id === lead.eventId)?.name;
-      const res = await fetch('/api/ai/summarize-lead', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          leadName: lead.fullName,
-          company: lead.company,
-          position: lead.position,
-          interests: lead.interests,
-          requestedResources: lead.requestedResources,
-          notes: lead.notes.map((n) => n.text),
-          scoreCategory: lead.scoreCategory,
-          eventName: evtName,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'AI summarization failed');
-      setAiSummary(data);
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Unable to reach AI assistant', 'error');
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
-  const handleAiDraftMessage = async (lead: Lead, channel: 'whatsapp' | 'email') => {
-    setAiLoading(true);
-    try {
-      const evt = events.find((e) => e.id === lead.eventId);
-      const res = await fetch('/api/ai/draft-followup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          leadName: lead.fullName,
-          company: lead.company,
-          position: lead.position,
-          eventName: evt?.name,
-          boothNumber: evt?.boothNumber,
-          interests: lead.interests,
-          requestedResources: lead.requestedResources,
-          channel,
-          notes: lead.notes.map((n) => n.text).join(' '),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'AI draft failed');
-      setAiDraft({ subject: data.subject, message: data.message, channel });
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Unable to generate AI draft', 'error');
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
-  const handleApproveAndSendDraft = async () => {
-    if (!selectedLead || !aiDraft) return;
-    const isEmail = aiDraft.channel === 'email';
-    const nextTimeline = [
-      ...(selectedLead.timeline || []),
-      {
-        id: `tl_${Date.now()}`,
-        label: aiDraft.channel === 'whatsapp' ? 'Approved WhatsApp Sent' : 'Approved Email Sent',
-        detail: aiDraft.message.slice(0, 90),
-        timestamp: 'Just now',
-      },
-    ];
-    await onUpdateLead(
-      selectedLead.id,
-      {
-        stage: selectedLead.stage === 'new' || selectedLead.stage === 'assigned' ? 'contacted' : selectedLead.stage,
-        deliveryStatus: 'sent',
-        deliveryChannel: aiDraft.channel,
-        timeline: nextTimeline,
-      },
-      'Follow-up Message Approved & Sent'
-    );
-    if (isEmail) {
-      await openGmailOrPhoneChooser({
-        to: selectedLead.email,
-        subject: aiDraft.subject,
-        body: aiDraft.message,
-      });
-    }
-    setAiDraft(null);
-    onToast(
-      isEmail
-        ? `Opened email handoff for ${selectedLead.fullName}`
-        : `Approved whatsapp follow-up queued for ${selectedLead.fullName}`,
-      'success'
-    );
   };
 
   return (
@@ -1092,8 +994,6 @@ export function LeadsWorkspace({
                               setDragOverStage(null);
                             }}
                             onClick={() => {
-                              setAiSummary(null);
-                              setAiDraft(null);
                               onSelectLead(lead);
                             }}
                             className={`group rounded-lg border bg-white dark:bg-[var(--dark-surface)] p-3 cursor-grab active:cursor-grabbing transition-all select-none ${
@@ -1236,8 +1136,6 @@ export function LeadsWorkspace({
                     </td>
                     <td
                       onClick={() => {
-                        setAiSummary(null);
-                        setAiDraft(null);
                         onSelectLead(lead);
                       }}
                       className="py-3.5 pr-4 cursor-pointer"
@@ -1412,32 +1310,19 @@ export function LeadsWorkspace({
       {/* Lead Profile Slide-Over Drawer */}
       {selectedLead && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex justify-end bg-white/70 dark:bg-black/60 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
+          aria-label="Lead details"
         >
           <div
             ref={drawerRef}
-            className="w-full max-w-2xl bg-white dark:bg-[var(--dark-surface)] h-full overflow-y-auto border-l border-slate-200 dark:border-slate-800 flex flex-col drawer-in"
+            className="lead-detail-panel w-full max-w-[720px] bg-white dark:bg-[var(--dark-surface)] h-full overflow-y-auto border-l border-slate-200 dark:border-slate-800 flex flex-col drawer-in"
           >
             {/* Drawer Header */}
             <div className="sticky top-0 z-10 bg-white dark:bg-[var(--dark-surface)] border-b border-slate-200 dark:border-slate-800 px-6 py-4 flex items-start justify-between gap-4">
               <div>
-                <div className="flex items-center gap-2 text-xs font-mono-tabular text-slate-500 dark:text-slate-400">
-                  <span>{selectedLead.referenceCode}</span>
-                  <span>·</span>
-                  <span className="uppercase font-semibold text-[var(--brand)]">
-                    Score {selectedLead.score} ({selectedLead.scoreCategory})
-                  </span>
-                  <span>·</span>
-                  <span>Consent {selectedLead.consentVersion}</span>
-                </div>
-                <h2 className="font-display text-2xl font-semibold text-slate-900 dark:text-white mt-0.5">
-                  {selectedLead.fullName}
-                </h2>
-                <p className="text-sm text-slate-600 dark:text-slate-300">
-                  {selectedLead.position} {selectedLead.company ? `at ${selectedLead.company}` : ''}
-                </p>
+                <h2 className="text-xl font-medium">Lead details</h2>
               </div>
               <button
                 type="button"
@@ -1449,109 +1334,29 @@ export function LeadsWorkspace({
               </button>
             </div>
 
-            <div className="p-6 space-y-6">
-              {/* Quick Actions */}
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                <a
-                  href={`tel:${selectedLead.countryCode}${selectedLead.phone}`}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800"
-                >
-                  <Phone className="w-3.5 h-3.5" />
-                  Call
-                </a>
-                <button
-                  type="button"
-                  onClick={() => handleAiDraftMessage(selectedLead, 'whatsapp')}
-                  disabled={aiLoading}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium hover:bg-[var(--brand-hover)] disabled:opacity-60"
-                >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  WhatsApp
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleAiDraftMessage(selectedLead, 'email')}
-                  disabled={aiLoading}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-60"
-                >
-                  <Mail className="w-3.5 h-3.5" />
-                  Email
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    meetingSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800"
-                >
-                  <Calendar className="w-3.5 h-3.5 text-[var(--brand)]" />
-                  Meeting
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleAiSummarize(selectedLead)}
-                  disabled={aiLoading}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-300 text-xs font-medium hover:bg-violet-50 dark:hover:bg-violet-950/30 disabled:opacity-60"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  AI Brief
-                </button>
-              </div>
-
-              {/* AI Summary Output */}
-              {aiSummary && (
-                <div className="rounded-xl border border-violet-200 dark:border-violet-800 bg-violet-50/70 dark:bg-violet-950/20 p-4 space-y-2">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-violet-800 dark:text-violet-300">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Gemini Lead Brief</span>
+            <div className="lead-detail-content p-6 sm:p-8 space-y-8">
+              <section className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <span className="w-12 h-12 rounded-full bg-violet-100 text-violet-800 flex items-center justify-center text-base font-medium shrink-0">{selectedLead.fullName.split(' ').map(n => n[0]).slice(0,2).join('')}</span>
+                    <div className="min-w-0"><h3 className="text-2xl font-medium tracking-tight">{selectedLead.fullName}</h3><p className="text-sm text-[var(--text-secondary)] mt-1 break-all">{selectedLead.email || `${selectedLead.countryCode} ${selectedLead.phone}`}</p></div>
                   </div>
-                  <p className="text-sm text-slate-800 dark:text-slate-200">{aiSummary.summary}</p>
-                  <p className="text-xs font-medium text-violet-900 dark:text-violet-200">
-                    Recommended next action: {aiSummary.nextAction}
-                  </p>
-                </div>
-              )}
-
-              {/* AI Draft Requiring Human Approval */}
-              {aiDraft && (
-                <div className="rounded-xl border border-[var(--brand)]/40 bg-blue-50/60 dark:bg-blue-950/20 p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[var(--brand)] dark:text-[var(--brand-light)]">
-                      AI Draft ({aiDraft.channel.toUpperCase()}) · Human Approval Required
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setAiDraft(null)}
-                      className="text-xs text-slate-500 hover:text-slate-700"
-                    >
-                      Discard
-                    </button>
-                  </div>
-                  <input
-                    type="text"
-                    value={aiDraft.subject}
-                    onChange={(e) => setAiDraft({ ...aiDraft, subject: e.target.value })}
-                    className="w-full px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-xs font-medium"
-                  />
-                  <textarea
-                    rows={4}
-                    value={aiDraft.message}
-                    onChange={(e) => setAiDraft({ ...aiDraft, message: e.target.value })}
-                    className="w-full px-3 py-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-sm"
-                  />
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={handleApproveAndSendDraft}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium hover:bg-[var(--brand-hover)]"
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                      Approve & Send
-                    </button>
+                  <div className="flex gap-2">
+                    {selectedLead.phone && <a aria-label="WhatsApp lead" title="WhatsApp" href={`https://wa.me/${`${selectedLead.countryCode}${selectedLead.phone}`.replace(/\D/g,'')}`} target="_blank" rel="noreferrer" className="lead-contact-action"><MessageCircle className="w-4 h-4" /></a>}
+                    {selectedLead.email && <a aria-label="Email lead" title="Email" href={`mailto:${selectedLead.email}`} className="lead-contact-action"><Mail className="w-4 h-4" /></a>}
+                    {selectedLead.phone && <a aria-label="Call lead" title="Call" href={`tel:${selectedLead.countryCode}${selectedLead.phone}`} className="lead-contact-action"><Phone className="w-4 h-4" /></a>}
                   </div>
                 </div>
-              )}
-
+                <div className="grid grid-cols-2 sm:grid-cols-4 border border-[var(--border-default)] divide-x divide-[var(--border-default)]">
+                  {[['Lead owner', selectedLead.assignedName || 'Unassigned'], ['Company',selectedLead.company || 'Not provided'], ['Campaign',selectedLead.campaignName], ['Score',`${selectedLead.score} · ${selectedLead.scoreCategory}`]].map(([label,value])=><div key={label} className="p-3 min-w-0"><p className="text-[11px] text-[var(--text-tertiary)] mb-2">{label}</p><p className="text-sm truncate" title={value}>{value}</p></div>)}
+                </div>
+                <div className="border border-[var(--border-default)] p-5">
+                  <div className="flex justify-between text-sm mb-4"><span className="font-medium">Pipeline progress</span><span className="text-[var(--text-secondary)]">{STAGE_META[selectedLead.stage].label}</span></div>
+                  <div className="h-2 rounded-full bg-emerald-100 dark:bg-emerald-950 overflow-hidden"><div className="h-full rounded-full bg-emerald-500" style={{width:`${['lost','disqualified'].includes(selectedLead.stage) ? 0 : Math.round((STAGES.indexOf(selectedLead.stage)+1)/6*100)}%`}} /></div>
+                  <p className="text-[11px] text-[var(--text-tertiary)] mt-3">{selectedLead.position || 'Role not provided'} · {selectedLead.referenceCode}</p>
+                </div>
+              </section>
+              <details className="lead-detail-extra"><summary>Edit lead fields & scoring</summary>
               {/* Stage & Assignment Controls */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
                 <div>
@@ -1791,10 +1596,27 @@ export function LeadsWorkspace({
                 </div>
               </div>
 
+              </details>
+              {/* Activity Timeline */}
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">
+                  Latest activity <span className="lead-section-count">{selectedLead.timeline?.length || 0}</span>
+                </h3>
+                <div className="space-y-2.5 border-l border-slate-200 dark:border-slate-700 pl-4">
+                  {(selectedLead.timeline || []).map((item) => (
+                    <div key={item.id} className="text-xs">
+                      <p className="font-medium text-slate-900 dark:text-white">{item.label}</p>
+                      <p className="text-slate-600 dark:text-slate-400">{item.detail}</p>
+                      <p className="text-slate-400 dark:text-slate-500 mt-0.5">{item.timestamp}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               {/* Notes & Follow-Up Tasks */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className="space-y-3">
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Notes</h3>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Notes <span className="lead-section-count">{selectedLead.notes?.length || 0}</span></h3>
                   <form onSubmit={handleAddNote} className="flex gap-2">
                     <input
                       type="text"
@@ -1866,6 +1688,7 @@ export function LeadsWorkspace({
                 </div>
               </div>
 
+              <details className="lead-detail-extra"><summary>Meetings & calendar</summary>
               {/* Exhibition Meetings & Calendar Sync */}
               <div
                 ref={meetingSectionRef}
@@ -2182,22 +2005,7 @@ export function LeadsWorkspace({
                 )}
               </div>
 
-              {/* Activity Timeline */}
-              <div>
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">
-                  Activity & Delivery Timeline
-                </h3>
-                <div className="space-y-2.5 border-l border-slate-200 dark:border-slate-700 pl-4">
-                  {(selectedLead.timeline || []).map((item) => (
-                    <div key={item.id} className="text-xs">
-                      <p className="font-medium text-slate-900 dark:text-white">{item.label}</p>
-                      <p className="text-slate-600 dark:text-slate-400">{item.detail}</p>
-                      <p className="text-slate-400 dark:text-slate-500 mt-0.5">{item.timestamp}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
+              </details>
               {/* Compliance Controls */}
               <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                 <button

@@ -116,7 +116,6 @@ export function PageDesigner({
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
-  const [aiLoading, setAiLoading] = useState(false);
 
   const [newFieldLabel, setNewFieldLabel] = useState('');
   const [newFieldType, setNewFieldType] = useState<FormFieldType>('short_text');
@@ -162,52 +161,6 @@ export function PageDesigner({
       setDirty(false);
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleAiSuggestCopy = async () => {
-    setAiLoading(true);
-    try {
-      const res = await fetch('/api/ai/suggest-copy', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          companyName: draft.content.companyName,
-          industry: workspace.industry,
-          eventName: draft.content.eventName,
-          offerGoal: draft.content.offerLabel,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'AI copy failed');
-
-      const extraFields: FormField[] = (data.qualifyingQuestions || [])
-        .slice(0, 2)
-        .map((q: string, idx: number) => ({
-          id: `fld_ai_${Date.now()}_${idx}`,
-          type: 'short_text' as FormFieldType,
-          label: q,
-          placeholder: 'Tap to answer',
-          required: false,
-          isQualifying: true,
-        }));
-
-      commitDraft({
-        ...draft,
-        content: {
-          ...draft.content,
-          offerLabel: data.offerLabel || draft.content.offerLabel,
-          headline: data.headline || draft.content.headline,
-          description: data.description || draft.content.description,
-          buttonText: data.buttonText || draft.content.buttonText,
-        },
-        fields: [...draft.fields.filter((f) => !f.id.startsWith('fld_ai_')), ...extraFields],
-      });
-      onToast('AI suggested fresh visitor copy and qualifying questions', 'success');
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Unable to reach AI copywriter', 'error');
-    } finally {
-      setAiLoading(false);
     }
   };
 
@@ -696,15 +649,7 @@ export function PageDesigner({
                   <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Visitor Offer & Copy
                   </span>
-                  <button
-                    type="button"
-                    onClick={handleAiSuggestCopy}
-                    disabled={aiLoading}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-300 text-xs font-medium hover:bg-violet-50 dark:hover:bg-violet-950/30"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    {aiLoading ? 'Drafting...' : 'AI Suggest Copy & Questions'}
-                  </button>
+
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -23,9 +23,6 @@ export function ReportsAnalytics({
   onToast,
 }: ReportsAnalyticsProps) {
   const [compareMode, setCompareMode] = useState<'campaigns' | 'placements' | 'salespeople'>('campaigns');
-  const [aiQuestion, setAiQuestion] = useState('');
-  const [aiAnswer, setAiAnswer] = useState<string | null>(null);
-  const [aiLoading, setAiLoading] = useState(false);
 
   const eventCampaigns = activeEvent
     ? campaigns.filter((c) => c.eventId === activeEvent.id)
@@ -118,44 +115,6 @@ export function ReportsAnalytics({
     .reduce((a, l) => a + (l.estimatedValue || 0), 0);
   const costPerLead = formsCompleted > 0 ? Math.round(boothCost / formsCompleted) : boothCost;
   const roiPct = boothCost > 0 ? Math.round(((wonValue - boothCost) / boothCost) * 100) : 0;
-
-  const handleAskAi = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    setAiLoading(true);
-    try {
-      const res = await fetch('/api/ai/event-summary', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          eventName: activeEvent?.name || 'All Events',
-          question: aiQuestion.trim() || undefined,
-          metrics: {
-            totalScans,
-            pageVisits,
-            formsCompleted,
-            qualified,
-            dealsWon,
-            boothCost,
-            pipelineValue,
-            wonValue,
-            campaigns: eventCampaigns.map((c) => ({
-              name: c.name,
-              placement: c.placement,
-              scans: c.scans,
-              leads: c.leadsCount,
-            })),
-          },
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'AI analysis failed');
-      setAiAnswer(data.answer);
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Unable to analyze report', 'error');
-    } finally {
-      setAiLoading(false);
-    }
-  };
 
   return (
     <div className="workspace-refined reports-refined space-y-6">
@@ -304,33 +263,6 @@ export function ReportsAnalytics({
             </div>
           </div>
 
-          <div className="pt-5 border-t border-slate-100 dark:border-slate-800">
-            <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white mb-2">
-              <Sparkles className="w-4 h-4 text-violet-600" />
-              <span>AI Exhibition Analyst</span>
-            </div>
-            <form onSubmit={handleAskAi} className="space-y-2.5">
-              <input
-                type="text"
-                value={aiQuestion}
-                onChange={(e) => setAiQuestion(e.target.value)}
-                placeholder="Ask e.g. Which placement converts best?"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[var(--dark-page)] text-xs"
-              />
-              <button
-                type="submit"
-                disabled={aiLoading}
-                className="w-full py-2 rounded-lg bg-[var(--dark-page)] dark:bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium hover:opacity-90 disabled:opacity-60"
-              >
-                {aiLoading ? 'Analyzing Exhibition Metrics...' : 'Generate Executive Summary'}
-              </button>
-            </form>
-            {aiAnswer && (
-              <div className="mt-3 p-3.5 rounded-lg bg-slate-50 dark:bg-[var(--dark-page)] border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
-                {aiAnswer}
-              </div>
-            )}
-          </div>
         </section>
       </div>
 

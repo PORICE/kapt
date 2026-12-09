@@ -2,5 +2,5 @@
   "name": "ExpoLead",
   "description": "Kapt — Turn every visit into a lead. Exhibition lead-capture and automated follow-up operating system.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }
