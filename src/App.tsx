@@ -1,3 +1,4 @@
+import { useWorkspaceNavigation } from './lib/workspaceNavigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
@@ -208,7 +209,8 @@ export default function App() {
   const [loadingWorkspace, setLoadingWorkspace] = useState(false);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
-  const [section, setSection] = useState<AppSection>('overview');
+  const { section, leadId, navigate } = useWorkspaceNavigation();
+  const setSection = (next: AppSection) => navigate(next);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [activeEventId, setActiveEventId] = useState<string>('');
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -218,7 +220,8 @@ export default function App() {
   const [automations, setAutomations] = useState<AutomationRule[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
 
-  const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
+  const selectedLead = leadId ? leads.find((lead) => lead.id === leadId) || null : null;
+  const setSelectedLead = (lead: Lead | null) => navigate(lead ? 'leads' : section, lead?.id);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
@@ -310,7 +313,7 @@ export default function App() {
   // Ensure every page/section always loads at the top
   useLayoutEffect(() => {
     scrollPageToTop();
-  }, [section, publicSlug, loadingPublicPage, authReady, loadingWorkspace, user?.uid, needsOnboarding, workspace?.id]);
+  }, [section, leadId, publicSlug, loadingPublicPage, authReady, loadingWorkspace, user?.uid, needsOnboarding, workspace?.id]);
 
   // Collapsible sidebar (persisted; Ctrl/Cmd+B to toggle)
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
@@ -441,10 +444,8 @@ export default function App() {
         setMembers(demo.members);
         setAutomations(demo.automations);
         setAuditLogs(demo.auditLogs);
-        setSelectedLead(null);
         setNeedsOnboarding(false);
         setIsOfflineMode(false);
-        setSection('overview');
         setLoadingWorkspace(false);
         return;
       }
@@ -566,7 +567,6 @@ export default function App() {
       (snap) => {
         const rows = snap.docs.map((d) => d.data() as Lead);
         setLeads(rows);
-        setSelectedLead((prev) => (prev ? rows.find((r) => r.id === prev.id) || null : null));
       },
       (err) => handleFirestoreError(err, OperationType.LIST, `workspaces/${wsId}/leads`)
     );
@@ -973,7 +973,6 @@ export default function App() {
     if (!workspace) return;
     if (workspace.id === 'ws_demo_horizon') {
       setLeads((prev) => prev.map((lead) => (lead.id === leadId ? { ...lead, ...patch, updatedAt: new Date().toISOString() } : lead)));
-      setSelectedLead((prev) => (prev?.id === leadId ? { ...prev, ...patch } : prev));
       if (auditAction) await writeAuditLog(auditAction, leadId, 'Lead record updated');
       return;
     }
@@ -994,7 +993,6 @@ export default function App() {
     if (!workspace) return;
     if (workspace.id === 'ws_demo_horizon') {
       setLeads((prev) => prev.filter((item) => item.id !== lead.id));
-      setSelectedLead((prev) => (prev?.id === lead.id ? null : prev));
       await writeAuditLog('Lead Deleted', lead.fullName, `Ref ${lead.referenceCode} removed from demo data`);
       addToast(`Deleted ${lead.fullName}`, 'info');
       return;
@@ -1013,7 +1011,6 @@ export default function App() {
     if (workspace.id === 'ws_demo_horizon') {
       const ids = new Set(leadsToDelete.map((lead) => lead.id));
       setLeads((prev) => prev.filter((lead) => !ids.has(lead.id)));
-      setSelectedLead((prev) => (prev && ids.has(prev.id) ? null : prev));
       await writeAuditLog('Leads Bulk Deleted', `${leadsToDelete.length} lead(s)`, 'Removed from local demo data');
       addToast(`Deleted ${leadsToDelete.length} lead(s)`, 'info');
       return;
@@ -1447,7 +1444,6 @@ export default function App() {
             meta: `Lead (${l.score})`,
             action: () => {
               setSelectedLead(l);
-              setSection('leads');
               setCommandOpen(false);
             },
           })),
@@ -1743,7 +1739,6 @@ export default function App() {
               }}
               onOpenLead={(lead) => {
                 setSelectedLead(lead);
-                setSection('leads');
               }}
             />
           )}
@@ -1762,6 +1757,7 @@ export default function App() {
               onToggleOfflineMode={() => setIsOfflineMode((v) => !v)}
               onSyncOfflineQueue={handleSyncOfflineQueue}
               selectedLead={selectedLead}
+              requestedLeadId={leadId}
               onSelectLead={setSelectedLead}
               onOpenCaptureModal={() => setCaptureOpen(true)}
               onUpdateLead={handleUpdateLead}

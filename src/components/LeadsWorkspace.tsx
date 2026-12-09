@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Search,
+  ArrowLeft,
   Download,
   Plus,
   RefreshCw,
@@ -63,6 +64,7 @@ interface LeadsWorkspaceProps {
   onToggleOfflineMode: () => void;
   onSyncOfflineQueue: () => Promise<void>;
   selectedLead: Lead | null;
+  requestedLeadId?: string;
   onSelectLead: (lead: Lead | null) => void;
   onOpenCaptureModal: () => void;
   onUpdateLead: (leadId: string, patch: Partial<Lead>, auditAction?: string) => Promise<void>;
@@ -116,6 +118,7 @@ export function LeadsWorkspace({
   onToggleOfflineMode,
   onSyncOfflineQueue,
   selectedLead,
+  requestedLeadId,
   onSelectLead,
   onOpenCaptureModal,
   onUpdateLead,
@@ -174,13 +177,14 @@ export function LeadsWorkspace({
   const [pendingSyncConfirmOpen, setPendingSyncConfirmOpen] = useState(false);
   const [pendingDeleteMeeting, setPendingDeleteMeeting] = useState<LeadMeeting | null>(null);
   const [calendarSyncBusy, setCalendarSyncBusy] = useState(false);
-  const drawerRef = useRef<HTMLDivElement>(null);
   const meetingSectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (selectedLead && drawerRef.current) {
-      drawerRef.current.scrollTop = 0;
-    }
+    setNoteText('');
+    setTaskTitle('');
+    setConfirmDeleteOpen(false);
+    setPendingSyncConfirmOpen(false);
+    setPendingDeleteMeeting(null);
     if (selectedLead) {
       const evt = events.find((e) => e.id === selectedLead.eventId) || activeEvent;
       const boothLoc =
@@ -439,7 +443,8 @@ export function LeadsWorkspace({
   };
 
   return (
-    <div className="workspace-refined leads-refined space-y-6">
+    <div className={`workspace-refined leads-refined ${selectedLead || requestedLeadId ? 'lead-page-active' : ''}`} >
+      <div className="leads-list-page space-y-6" hidden={Boolean(selectedLead || requestedLeadId)}>
       <WorkspaceHeading title="Leads" description={activeEvent?.name || 'Every conversation, in one place.'}>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -1190,46 +1195,27 @@ export function LeadsWorkspace({
         </div>
       )}
 
-      {/* Lead Profile Slide-Over Drawer */}
-      {selectedLead && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-white/70 dark:bg-black/60 backdrop-blur-[2px]"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Lead details"
-        >
-          <div
-            ref={drawerRef}
-            className="lead-detail-panel w-full max-w-[720px] bg-white dark:bg-[var(--dark-surface)] h-full overflow-y-auto border-l border-slate-200 dark:border-slate-800 flex flex-col drawer-in"
-          >
-            {/* Drawer Header */}
-            <div className="sticky top-0 z-10 bg-white dark:bg-[var(--dark-surface)] border-b border-slate-200 dark:border-slate-800 px-6 py-4 flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-xl font-medium">Lead details</h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => onSelectLead(null)}
-                aria-label="Close lead profile"
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      </div>
 
-            <div className="lead-detail-content p-6 sm:p-8 space-y-8">
+      {requestedLeadId && !selectedLead && <section className="lead-unavailable">
+        <button type="button" className="lead-back-button" onClick={() => onSelectLead(null)}><ArrowLeft className="w-4 h-4" /> Back to leads</button>
+        <WorkspaceHeading title="Lead unavailable" description="This lead may have been deleted or is no longer available in this workspace." />
+      </section>}
+
+      {selectedLead && (
+        <article className="lead-detail-page" aria-label={`${selectedLead.fullName} lead details`}>
+          <nav className="lead-page-breadcrumb" aria-label="Lead navigation">
+            <button type="button" className="lead-back-button" onClick={() => onSelectLead(null)}><ArrowLeft className="w-4 h-4" /> Back to leads</button>
+            <span aria-hidden="true">/</span><span>Lead details</span><span className="ml-auto">{selectedLead.referenceCode}</span>
+          </nav>
+          <WorkspaceHeading title={selectedLead.fullName} description={[selectedLead.company, selectedLead.position].filter(Boolean).join(' · ') || 'Lead profile'}>
+            {selectedLead.phone && <a className="reference-button" href={`tel:${selectedLead.countryCode}${selectedLead.phone}`}><Phone className="w-4 h-4" /> Call</a>}
+            {selectedLead.email && <a className="reference-button" href={`mailto:${selectedLead.email}`}><Mail className="w-4 h-4" /> Email</a>}
+            {selectedLead.phone && <a className="reference-button reference-button-dark" href={`https://wa.me/${`${selectedLead.countryCode}${selectedLead.phone}`.replace(/\D/g,'')}`} target="_blank" rel="noreferrer"><MessageCircle className="w-4 h-4" /> WhatsApp</a>}
+          </WorkspaceHeading>
+            <div className="lead-detail-content">
               <section className="space-y-6">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-center gap-4 min-w-0">
-                    <span className="w-12 h-12 rounded-full bg-violet-100 text-violet-800 flex items-center justify-center text-base font-medium shrink-0">{selectedLead.fullName.split(' ').map(n => n[0]).slice(0,2).join('')}</span>
-                    <div className="min-w-0"><h3 className="text-2xl font-medium tracking-tight">{selectedLead.fullName}</h3><p className="text-sm text-[var(--text-secondary)] mt-1 break-all">{selectedLead.email || `${selectedLead.countryCode} ${selectedLead.phone}`}</p></div>
-                  </div>
-                  <div className="flex gap-2">
-                    {selectedLead.phone && <a aria-label="WhatsApp lead" title="WhatsApp" href={`https://wa.me/${`${selectedLead.countryCode}${selectedLead.phone}`.replace(/\D/g,'')}`} target="_blank" rel="noreferrer" className="lead-contact-action"><MessageCircle className="w-4 h-4" /></a>}
-                    {selectedLead.email && <a aria-label="Email lead" title="Email" href={`mailto:${selectedLead.email}`} className="lead-contact-action"><Mail className="w-4 h-4" /></a>}
-                    {selectedLead.phone && <a aria-label="Call lead" title="Call" href={`tel:${selectedLead.countryCode}${selectedLead.phone}`} className="lead-contact-action"><Phone className="w-4 h-4" /></a>}
-                  </div>
-                </div>
+                <h2>At a glance</h2>
                 <div className="grid grid-cols-2 sm:grid-cols-4 border border-[var(--border-default)] divide-x divide-[var(--border-default)]">
                   {[['Lead owner', selectedLead.assignedName || 'Unassigned'], ['Company',selectedLead.company || 'Not provided'], ['Campaign',selectedLead.campaignName], ['Score',`${selectedLead.score} · ${selectedLead.scoreCategory}`]].map(([label,value])=><div key={label} className="p-3 min-w-0"><p className="text-[11px] text-[var(--text-tertiary)] mb-2">{label}</p><p className="text-sm truncate" title={value}>{value}</p></div>)}
                 </div>
@@ -1239,9 +1225,8 @@ export function LeadsWorkspace({
                   <p className="text-[11px] text-[var(--text-tertiary)] mt-3">{selectedLead.position || 'Role not provided'} · {selectedLead.referenceCode}</p>
                 </div>
               </section>
-              <details className="lead-detail-extra"><summary>Edit lead fields & scoring</summary>
               {/* Stage & Assignment Controls */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
+              <div className="lead-page-manage grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
                     Pipeline Stage
@@ -1285,6 +1270,7 @@ export function LeadsWorkspace({
                 </div>
               </div>
 
+              <details className="lead-detail-extra"><summary>Resources, contact details & scoring</summary>
               {/* Smart Lead Score & Engagement Breakdown */}
               {(() => {
                 const liveCalc = calculateLeadScore(
@@ -1481,7 +1467,7 @@ export function LeadsWorkspace({
 
               </details>
               {/* Activity Timeline */}
-              <div>
+              <section className="lead-page-activity">
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">
                   Latest activity <span className="lead-section-count">{selectedLead.timeline?.length || 0}</span>
                 </h3>
@@ -1494,10 +1480,10 @@ export function LeadsWorkspace({
                     </div>
                   ))}
                 </div>
-              </div>
+              </section>
 
               {/* Notes & Follow-Up Tasks */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <section className="lead-page-followup space-y-6">
                 <div className="space-y-3">
                   <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Notes <span className="lead-section-count">{selectedLead.notes?.length || 0}</span></h3>
                   <form onSubmit={handleAddNote} className="flex gap-2">
@@ -1569,9 +1555,9 @@ export function LeadsWorkspace({
                     ))}
                   </div>
                 </div>
-              </div>
+              </section>
 
-              <details className="lead-detail-extra"><summary>Meetings & calendar</summary>
+              <details className="lead-detail-extra lead-page-meetings" open><summary>Meetings & calendar</summary>
               {/* Exhibition Meetings & Calendar Sync */}
               <div
                 ref={meetingSectionRef}
@@ -1890,7 +1876,7 @@ export function LeadsWorkspace({
 
               </details>
               {/* Compliance Controls */}
-              <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div className="lead-page-privacy flex flex-wrap items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={() => onAnonymizeLead(selectedLead)}
@@ -1909,8 +1895,7 @@ export function LeadsWorkspace({
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+        </article>
       )}
 
       <Modal
