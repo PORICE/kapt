@@ -1031,12 +1031,24 @@ export function LeadsWorkspace({
                   return (
                   <motion.tr
                     key={lead.id}
+                    tabIndex={0}
+                    aria-label={`Open ${lead.fullName}`}
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest('input, button, a, label')) return;
+                      onSelectLead(lead);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        onSelectLead(lead);
+                      }
+                    }}
                     layout
                     initial={{ opacity: 0, y: -8 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
                     transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
-                    className={`transition-colors lead-highlight ${
+                    className={`cursor-pointer transition-colors lead-highlight ${
                       isSelected
                         ? 'bg-blue-50/50 dark:bg-blue-950/25'
                         : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
@@ -1050,13 +1062,11 @@ export function LeadsWorkspace({
                         onChange={() => toggleSelectOne(lead.id)}
                       />
                     </td>
-                    <td
-                      onClick={() => {
-                        onSelectLead(lead);
-                      }}
-                      className="py-3.5 pr-4 cursor-pointer"
-                    >
-                      <p className="font-medium text-slate-900 dark:text-white">{lead.fullName}</p>
+                    <td className="py-3.5 pr-4">
+                      <a href={`#/leads/${encodeURIComponent(lead.id)}`} onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                        e.preventDefault(); onSelectLead(lead);
+                      }} className="font-medium text-slate-900 dark:text-white">{lead.fullName}</a>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
                         {lead.company || 'Individual'}
                       </p>
@@ -1109,6 +1119,10 @@ export function LeadsWorkspace({
               return (
               <motion.div
                 key={lead.id}
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest('input, button, a, label')) return;
+                  onSelectLead(lead);
+                }}
                 layout
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}

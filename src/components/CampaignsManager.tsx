@@ -1,14 +1,16 @@
 import { WorkspaceHeading, WorkspaceMetric } from './ui/WorkspaceDesign';
-import React, { useState } from 'react';
-import { Plus, Pause, Play, QrCode, Smartphone, ExternalLink, Download, CalendarClock } from './ui/icons';
+import React, { useRef, useState } from 'react';
+import { Plus, Pause, Play, QrCode, Smartphone, ExternalLink, Download, CalendarClock, ArrowLeft, ArrowRight, Calendar, MapPin } from './ui/icons';
 import type { Campaign, EventItem, Lead, Workspace } from '../types/expolead';
 import { CAMPAIGN_PLACEMENTS } from '../lib/templates';
 import { exportCampaignStatsToCsv } from '../lib/exportUtils';
 import { QrCodePreview } from './QrCodePreview';
 import { EmptyState, Modal, Select, StatusLabel } from './ui/Primitives';
-import { Tooltip } from './ui/Tooltip';
 
 interface CampaignsManagerProps {
+  campaignId?: string;
+  onOpenCampaign: (id: string) => void;
+  onBackToCampaigns: () => void;
   workspace: Workspace;
   events: EventItem[];
   activeEvent: EventItem | null;
@@ -52,6 +54,9 @@ function getCampaignExpiryState(camp: Campaign, evt?: EventItem | null) {
 }
 
 export function CampaignsManager({
+  campaignId,
+  onOpenCampaign,
+  onBackToCampaigns,
   workspace,
   events,
   activeEvent,
@@ -64,7 +69,11 @@ export function CampaignsManager({
   onExportStats,
   onToast,
 }: CampaignsManagerProps) {
-  const [selectedCampaignId, setSelectedCampaignId] = useState<string>(campaigns[0]?.id || '');
+  const qrDownloadsRef = useRef<HTMLElement>(null);
+  const [selectedEventId, setSelectedEventId] = useState(activeEvent?.id || 'all');
+  const selectedEvent = events.find(event => event.id === selectedEventId);
+  const eventFilter = selectedEvent?.id || 'all';
+  const visibleCampaigns = campaigns.filter(c => eventFilter === 'all' || c.eventId === eventFilter);
   const [createOpen, setCreateOpen] = useState(false);
   const [newCamp, setNewCamp] = useState({
     name: '',
@@ -76,7 +85,7 @@ export function CampaignsManager({
   });
 
   const activeCampaign =
-    campaigns.find((c) => c.id === selectedCampaignId) || campaigns[0] || null;
+    campaigns.find((c) => c.id === campaignId) || null;
   const activeCampEvent = activeCampaign
     ? events.find((e) => e.id === activeCampaign.eventId) || null
     : null;
@@ -116,216 +125,75 @@ export function CampaignsManager({
 
   return (
     <div className="workspace-refined campaigns-refined space-y-6">
-      <WorkspaceHeading title="Campaigns" description="Every placement. Every conversation. One clear picture.">
-
-        <button
-          type="button"
-          onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-medium hover:bg-[var(--brand-hover)] whitespace-nowrap self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          New QR Campaign
-        </button>
-      </WorkspaceHeading>
-
-      <section className="workspace-metrics workspace-metrics-three" aria-label="Campaign summary">
-        <WorkspaceMetric label="Placements" value={campaigns.length} detail="Trackable QR campaigns" />
-        <WorkspaceMetric label="Visitors" value={campaigns.reduce((sum,c) => sum + c.uniqueScans, 0)} detail="Across your placements" tone="ice" />
-        <WorkspaceMetric label="Leads captured" value={campaigns.reduce((sum,c) => sum + c.leadsCount, 0)} detail="Attributed to campaigns" tone="pink" />
-      </section>
-      {campaigns.length === 0 ? (
-        <EmptyState
-          icon={<QrCode className="w-5 h-5" />}
-          title="No QR campaigns created yet"
-          description="Create your first trackable QR placement for your booth entrance, demo stand, or team badges."
-          actionLabel="Create QR Campaign"
-          onAction={() => setCreateOpen(true)}
-        />
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left: Campaigns List & Analytics */}
-          <div className="lg:col-span-7 space-y-4">
-            {campaigns.map((camp) => {
-              const evt = events.find((e) => e.id === camp.eventId);
-              const { isExpired, reason: expiryReason } = getCampaignExpiryState(camp, evt);
-              const conv = camp.uniqueScans > 0 ? Math.round((camp.leadsCount / camp.uniqueScans) * 100) : 0;
-              const isSelected = activeCampaign?.id === camp.id;
-
-              return (
-                <div
-                  key={camp.id}
-                  onClick={() => setSelectedCampaignId(camp.id)}
-                  role="button"
-                  tabIndex={0}
-                  aria-pressed={isSelected}
-                  onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setSelectedCampaignId(camp.id); } }}
-                  className={`workspace-campaign-card rounded-xl border p-5 cursor-pointer transition-colors ${
-                    isSelected
-                      ? 'border-[var(--border-default)] bg-[var(--brand-soft)] dark:bg-[var(--dark-surface)] shadow-[var(--shadow-xs)]'
-                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] hover:border-slate-300 dark:hover:border-slate-700'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1">
-                        <span>{camp.placement}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{evt?.name || 'Event'}</span>
-                        <span aria-hidden="true">·</span>
-                        {isExpired ? (
-                          <Tooltip content={expiryReason || 'Campaign expired'}>
-                            <span
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 text-[11px] font-semibold"
-                            >
-                              Expired
-                            </span>
-                          </Tooltip>
-                        ) : (
-                          <StatusLabel
-                            tone={camp.status === 'active' ? 'success' : 'warning'}
-                            label={camp.status === 'active' ? 'Active' : 'Paused'}
-                          />
-                        )}
-                      </div>
-                      <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
-                        {camp.name}
-                      </h3>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                        {camp.offer}
-                      </p>
-                      {(isExpired || camp.expiryDate || evt?.endDate) && (
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-mono-tabular">
-                          {isExpired
-                            ? expiryReason
-                            : camp.expiryDate
-                            ? `Auto-expires ${camp.expiryDate}`
-                            : evt?.endDate
-                            ? `Event ends ${evt.endDate}`
-                            : ''}
-                        </p>
-                      )}
-                    </div>
-
-                    <details className="text-xs" onClick={(e) => e.stopPropagation()}>
-                      <summary className="cursor-pointer text-[var(--text-secondary)] py-1">Campaign actions</summary>
-                      <div className="flex flex-wrap items-center gap-2 mt-2">
-                      <Tooltip content={`Export CSV statistics for ${camp.name}`}>
-                      <button
-                        type="button"
-                        onClick={() => handleExportCampaignStats(camp)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        Export CSV
-                      </button>
-                      </Tooltip>
-                      <Tooltip content={isExpired ? expiryReason || 'Campaign expired' : 'Pause campaign'}>
-                      <button
-                        type="button"
-                        disabled={isExpired}
-                        onClick={() =>
-                          onUpdateCampaign(camp.id, {
-                            status: camp.status === 'active' ? 'paused' : 'active',
-                          })
-                        }
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed"
-                      >
-                        {camp.status === 'active' && !isExpired ? (
-                          <>
-                            <Pause className="w-3.5 h-3.5" />
-                            Pause
-                          </>
-                        ) : (
-                          <>
-                            <Play className="w-3.5 h-3.5" />
-                            Activate
-                          </>
-                        )}
-                      </button>
-                      </Tooltip>
-                      <button
-                        type="button"
-                        onClick={() => onOpenPublicSlug(camp.slug)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        Open
-                      </button>
-                      </div>
-                    </details>
-                  </div>
-
-                  <div className="grid grid-cols-4 gap-3 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs">
-                    <div>
-                      <span className="text-slate-500 dark:text-slate-400">Scans</span>
-                      <p className="font-mono-tabular font-semibold text-slate-900 dark:text-white mt-0.5">
-                        {camp.scans}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 dark:text-slate-400">Unique</span>
-                      <p className="font-mono-tabular font-semibold text-slate-900 dark:text-white mt-0.5">
-                        {camp.uniqueScans}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 dark:text-slate-400">Leads</span>
-                      <p className="font-mono-tabular font-semibold text-slate-900 dark:text-white mt-0.5">
-                        {camp.leadsCount}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 dark:text-slate-400">Conversion</span>
-                      <p className="font-mono-tabular font-semibold text-[var(--brand)] mt-0.5">{conv}%</p>
-                    </div>
-                  </div>
-                </div>
-              );
+      <div className="campaign-index space-y-6" hidden={Boolean(campaignId)}>
+        <WorkspaceHeading title="Campaigns" description="Choose an event, then explore its placements.">
+          <button type="button" className="reference-button reference-button-dark" onClick={() => { setNewCamp(current => ({ ...current, eventId: selectedEvent?.id || activeEvent?.id || events[0]?.id || '' })); setCreateOpen(true); }} disabled={!events.length}><Plus className="w-4 h-4" /> New campaign</button>
+        </WorkspaceHeading>
+        <section className="campaign-events" aria-label="Events">
+          <div className="reference-section-heading"><h2>Your events</h2><button type="button" aria-pressed={eventFilter === 'all'} onClick={() => setSelectedEventId('all')}>All events <span>{events.length}</span></button></div>
+          <div className="campaign-event-grid">
+            {events.map((event, index) => {
+              const placements = campaigns.filter(c => c.eventId === event.id);
+              return <button type="button" key={event.id} aria-pressed={eventFilter === event.id} onClick={() => setSelectedEventId(event.id)} className={`campaign-event-card reference-${['lavender','ice','pink'][index % 3]}`}>
+                <div className="campaign-event-top"><span className="reference-icon-disc"><Calendar className="w-5 h-5" /></span><span className="campaign-event-status">{event.status}</span></div>
+                <h3>{event.name}</h3>
+                <p><MapPin className="w-3.5 h-3.5 shrink-0" /> {event.venue || 'Venue to be confirmed'}</p>
+                <p>{event.startDate} — {event.endDate}</p>
+                <div className="campaign-event-footer"><span>{placements.length} campaign{placements.length === 1 ? '' : 's'}</span><span>{placements.reduce((sum,c) => sum + c.uniqueScans,0).toLocaleString()} visitors</span><ArrowRight className="w-4 h-4" /></div>
+              </button>;
             })}
           </div>
+          {!events.length && <p className="text-sm text-[var(--text-secondary)]">Create an event from Overview to start organizing your campaigns.</p>}
+        </section>
+        <section className="campaign-placements" aria-label="Campaign placements">
+          <div className="reference-section-heading"><div><h2>{selectedEvent ? selectedEvent.name : 'All campaigns'}</h2><p>{visibleCampaigns.length} placement{visibleCampaigns.length === 1 ? '' : 's'} · Open a campaign for its details and QR downloads.</p></div></div>
+          <div className="campaign-placement-grid">
+            {visibleCampaigns.map(camp => {
+              const event = events.find(e => e.id === camp.eventId);
+              const expired = getCampaignExpiryState(camp,event).isExpired;
+              return <button type="button" className="campaign-placement-card" key={camp.id} onClick={() => onOpenCampaign(camp.id)}>
+                <div className="campaign-placement-top"><span className="reference-icon-disc"><QrCode className="w-5 h-5" /></span><StatusLabel tone={expired ? 'neutral' : camp.status === 'active' ? 'success' : 'warning'} label={expired ? 'Expired' : camp.status === 'active' ? 'Active' : 'Paused'} /></div>
+                <h3>{camp.name}</h3><p>{camp.placement}{eventFilter === 'all' && event ? ` · ${event.name}` : ''}</p>
+                <div className="campaign-placement-stats"><span><strong>{camp.uniqueScans.toLocaleString()}</strong>Visitors</span><span><strong>{camp.leadsCount.toLocaleString()}</strong>Leads</span><span><strong>{camp.uniqueScans ? Math.round(camp.leadsCount / camp.uniqueScans * 100) : 0}%</strong>Conversion</span></div>
+                <span className="campaign-open-label">View campaign <ArrowRight className="w-4 h-4" /></span>
+              </button>;
+            })}
+          </div>
+          {!visibleCampaigns.length && <EmptyState icon={<QrCode className="w-5 h-5" />} title="No campaigns yet" description="Add a placement for this event. Its link and downloadable QR code will live inside the campaign." actionLabel={events.length ? 'Create campaign' : undefined} onAction={() => { setNewCamp(current => ({ ...current, eventId: selectedEvent?.id || events[0]?.id || '' })); setCreateOpen(true); }} />}
+        </section>
+      </div>
 
-          {/* Right: Interactive QR Studio */}
-          {activeCampaign && (
-            <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-surface)] p-6 h-fit lg:sticky lg:top-24">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
-                      QR Print Studio
-                    </h2>
-                    {activeCampExpiry?.isExpired && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 text-[11px] font-semibold">
-                        Expired
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {activeCampaign.name} · Dynamic link
-                    {activeCampExpiry?.isExpired && activeCampExpiry.reason
-                      ? ` · ${activeCampExpiry.reason}`
-                      : ''}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleExportCampaignStats(activeCampaign)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800"
-                  >
-                    <Download className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
-                    Export Stats
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onSimulateScan(activeCampaign)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800"
-                  >
-                    <Smartphone className="w-3.5 h-3.5 text-[var(--brand)]" />
-                    Simulate Scan
-                  </button>
-                </div>
-              </div>
-
+      {campaignId && !activeCampaign && <section className="lead-unavailable"><button type="button" className="lead-back-button" onClick={onBackToCampaigns}><ArrowLeft className="w-4 h-4" /> Back to campaigns</button><WorkspaceHeading title="Campaign unavailable" description="This campaign may have been removed from the workspace." /></section>}
+      {campaignId && activeCampaign && <article className="campaign-detail-page" aria-label={`${activeCampaign.name} campaign details`}>
+        <nav className="lead-page-breadcrumb" aria-label="Campaign navigation"><button type="button" className="lead-back-button" onClick={onBackToCampaigns}><ArrowLeft className="w-4 h-4" /> Back to campaigns</button><span aria-hidden="true">/</span><span>Campaign details</span></nav>
+        <WorkspaceHeading title={activeCampaign.name} description={`${activeCampEvent?.name || 'Event'} · ${activeCampaign.placement}`}>
+          <button type="button" className="reference-button" onClick={() => handleExportCampaignStats(activeCampaign)}><Download className="w-4 h-4" /> Export stats</button>
+          <button type="button" className="reference-button" onClick={() => onOpenPublicSlug(activeCampaign.slug)}><ExternalLink className="w-4 h-4" /> Visitor page</button>
+          <button type="button" className="reference-button reference-button-dark" onClick={() => qrDownloadsRef.current?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',block:'start'})}><Download className="w-4 h-4" /> Download QR</button>
+        </WorkspaceHeading>
+        <section className="workspace-metrics workspace-metrics-three" aria-label="Campaign performance">
+          <WorkspaceMetric label="Visitors" value={activeCampaign.uniqueScans} detail={`${activeCampaign.scans.toLocaleString()} total scans`} />
+          <WorkspaceMetric label="Leads captured" value={activeCampaign.leadsCount} detail={`${activeCampaign.formStarts.toLocaleString()} forms started`} tone="ice" />
+          <WorkspaceMetric label="Conversion" value={`${activeCampaign.uniqueScans ? Math.round(activeCampaign.leadsCount / activeCampaign.uniqueScans * 100) : 0}%`} detail="Visitors who became leads" tone="pink" />
+        </section>
+        <div className="campaign-detail-grid">
+          <section className="campaign-information">
+            <div className="reference-section-heading"><h2>Campaign details</h2><StatusLabel tone={activeCampExpiry?.isExpired ? 'neutral' : activeCampaign.status === 'active' ? 'success' : 'warning'} label={activeCampExpiry?.isExpired ? 'Expired' : activeCampaign.status === 'active' ? 'Active' : 'Paused'} /></div>
+            <dl className="campaign-facts">
+              <div><dt>Event</dt><dd>{activeCampEvent?.name || 'Event unavailable'}</dd></div>
+              <div><dt>Placement</dt><dd>{activeCampaign.placement}</dd></div>
+              <div><dt>Venue</dt><dd>{activeCampEvent?.venue || 'Not provided'}{activeCampEvent?.boothNumber ? ` · ${activeCampEvent.boothNumber}` : ''}</dd></div>
+              <div><dt>Offer</dt><dd>{activeCampaign.offer || 'No offer set'}</dd></div>
+              {activeCampaign.description && <div><dt>Description</dt><dd>{activeCampaign.description}</dd></div>}
+              <div><dt>Event dates</dt><dd>{activeCampEvent ? `${activeCampEvent.startDate} — ${activeCampEvent.endDate}` : 'Not provided'}</dd></div>
+              <div><dt>Expiration</dt><dd>{activeCampExpiry?.reason || activeCampaign.expiryDate || activeCampEvent?.endDate || 'No expiry date'}</dd></div>
+              <div><dt>Visitor link</dt><dd><a href={qrUrl} target="_blank" rel="noreferrer">{qrUrl}<ExternalLink className="w-3.5 h-3.5 shrink-0" /></a></dd></div>
+            </dl>
+            <button type="button" className="reference-button mt-6" disabled={activeCampExpiry?.isExpired} onClick={() => onUpdateCampaign(activeCampaign.id,{status:activeCampaign.status === 'active' ? 'paused' : 'active'})}>{activeCampaign.status === 'active' ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}{activeCampaign.status === 'active' ? 'Pause campaign' : 'Activate campaign'}</button>
+            {activeCampExpiry?.isExpired && <p className="text-xs text-[var(--text-secondary)] mt-3">This campaign is expired. Review its event or expiration date in QR settings before reactivating it.</p>}
+          </section>
+          <section ref={qrDownloadsRef} className="campaign-qr-downloads" aria-label="QR code and downloads">
+            <div className="reference-section-heading"><div><h2>Campaign QR code</h2><p>Download for your stand, signage, or team.</p></div></div>
               <QrCodePreview
                 url={qrUrl}
                 label={activeCampaign.name}
@@ -336,7 +204,6 @@ export function CampaignsManager({
                 showLabel={activeCampaign.showLabel}
                 initials={workspace.name.slice(0, 2)}
                 onCopyLink={() => onToast('Campaign destination link copied', 'success')}
-                onOpenPublic={() => onOpenPublicSlug(activeCampaign.slug)}
               />
 
               {/* Customization Controls */}
@@ -474,10 +341,10 @@ export function CampaignsManager({
                   Show placement border & campaign label on print card
                 </label>
               </details>
-            </div>
-          )}
+            <details className="campaign-test-tools"><summary>Test this campaign</summary><button type="button" className="reference-button mt-3" onClick={() => onSimulateScan(activeCampaign)}><Smartphone className="w-4 h-4" /> Simulate scan</button></details>
+          </section>
         </div>
-      )}
+      </article>}
 
       <Modal
         open={createOpen}

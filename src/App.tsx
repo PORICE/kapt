@@ -209,7 +209,7 @@ export default function App() {
   const [loadingWorkspace, setLoadingWorkspace] = useState(false);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
-  const { section, leadId, navigate } = useWorkspaceNavigation();
+  const { section, leadId, campaignId, navigate } = useWorkspaceNavigation();
   const setSection = (next: AppSection) => navigate(next);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [activeEventId, setActiveEventId] = useState<string>('');
@@ -313,7 +313,7 @@ export default function App() {
   // Ensure every page/section always loads at the top
   useLayoutEffect(() => {
     scrollPageToTop();
-  }, [section, leadId, publicSlug, loadingPublicPage, authReady, loadingWorkspace, user?.uid, needsOnboarding, workspace?.id]);
+  }, [section, leadId, campaignId, publicSlug, loadingPublicPage, authReady, loadingWorkspace, user?.uid, needsOnboarding, workspace?.id]);
 
   // Collapsible sidebar (persisted; Ctrl/Cmd+B to toggle)
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
@@ -1787,6 +1787,9 @@ export default function App() {
 
           {section === 'campaigns' && (
             <CampaignsManager
+              campaignId={campaignId}
+              onOpenCampaign={(id) => navigate('campaigns', id)}
+              onBackToCampaigns={() => navigate('campaigns')}
               workspace={workspace}
               events={events}
               activeEvent={activeEvent}
