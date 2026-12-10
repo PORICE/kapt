@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Lead, LeadMeeting } from '../types/expolead';
-import { buildMeetingSlot, prepareLeadMeetingChange } from './leadMeetings.ts';
+import { buildMeetingSlot, nearbyLeadMeetings, prepareLeadMeetingChange } from './leadMeetings.ts';
 
 const organizer = { organizerName: 'Organizer', organizerEmail: 'organizer@example.test' };
 const original: LeadMeeting = {
@@ -46,4 +46,27 @@ test('saves a new meeting on the lead once when the same request is retried', ()
   assert.equal(saved.meeting.attendeeEmail, lead.email);
   assert.equal(saved.meeting.provider, 'local');
   assert.equal(prepareLeadMeetingChange({ ...lead, ...saved.patch }, request, organizer, 'activity-4').patch, undefined);
+});
+
+test('finds overlaps and nearby bookings across leads, ignoring the meeting being edited', () => {
+  const booking = (id: string, startIso: string, endIso: string) => ({ ...original, id, startIso, endIso });
+  const slot = { startIso: '2026-12-10T09:00:00.000Z', endIso: '2026-12-10T10:00:00.000Z', timezone: 'UTC' };
+  const leads = [
+    { id: 'first', fullName: 'First lead', meetings: [
+      booking('edited', slot.startIso, slot.endIso),
+      booking('back-to-back', '2026-12-10T08:30:00.000Z', slot.startIso),
+      booking('too-far', '2026-12-10T11:00:01.000Z', '2026-12-10T11:30:00.000Z'),
+    ] },
+    { id: 'other', fullName: 'Other lead', meetings: [
+      booking('edited', '2026-12-10T11:30:00+03:00', '2026-12-10T12:30:00+03:00'),
+      booking('one-hour-after', '2026-12-10T11:00:00.000Z', '2026-12-10T11:30:00.000Z'),
+      booking('invalid', 'unknown', slot.endIso),
+    ] },
+  ];
+  const nearby = nearbyLeadMeetings(leads, slot, { leadId: 'first', meetingId: 'edited' });
+  assert.deepEqual(nearby.map(({ lead, meeting, overlaps, gap }) => [lead.id, meeting.id, overlaps, gap / 60_000]), [
+    ['other', 'edited', true, 0],
+    ['first', 'back-to-back', false, 0],
+    ['other', 'one-hour-after', false, 60],
+  ]);
 });

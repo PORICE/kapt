@@ -2,6 +2,7 @@ import type { Lead, LeadMeeting } from '../types/expolead';
 import { localTaskDate } from './followUpTasks';
 
 type MeetingSlot = Pick<LeadMeeting, 'startIso' | 'endIso' | 'timezone'>;
+type MeetingLead = Pick<Lead, 'id' | 'fullName' | 'meetings'>;
 
 export type CalendarMeetingChange =
   | { kind: 'create'; id: string; title: string; location: string; notes: string; slot: MeetingSlot }
@@ -24,6 +25,26 @@ export function buildMeetingSlot(date: string, time: string, duration: number): 
 
 export function sameMeetingSlot(a: MeetingSlot, b: MeetingSlot) {
   return a.startIso === b.startIso && a.endIso === b.endIso && a.timezone === b.timezone;
+}
+
+export function nearbyLeadMeetings(
+  leads: MeetingLead[],
+  slot: MeetingSlot,
+  current?: { leadId: string; meetingId: string },
+) {
+  const start = Date.parse(slot.startIso);
+  const end = Date.parse(slot.endIso);
+  const nearbyWindow = 60 * 60_000;
+
+  return leads.flatMap((lead) => (lead.meetings || []).flatMap((meeting) => {
+    if (current?.leadId === lead.id && current.meetingId === meeting.id) return [];
+    const bookingStart = Date.parse(meeting.startIso);
+    const bookingEnd = Date.parse(meeting.endIso);
+    if (!Number.isFinite(bookingStart) || !Number.isFinite(bookingEnd) || bookingEnd <= bookingStart) return [];
+    const overlaps = bookingStart < end && bookingEnd > start;
+    const gap = overlaps ? 0 : Math.max(start - bookingEnd, bookingStart - end);
+    return gap <= nearbyWindow ? [{ lead, meeting, overlaps, gap, bookingStart }] : [];
+  })).sort((a, b) => Number(b.overlaps) - Number(a.overlaps) || a.gap - b.gap || a.bookingStart - b.bookingStart);
 }
 
 export function prepareLeadMeetingChange(

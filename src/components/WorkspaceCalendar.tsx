@@ -223,7 +223,7 @@ export function WorkspaceCalendar({ events, leads, members, viewer, onSaveMeetin
           )}
         </section>
       </div>
-      {editor && <CalendarMeetingEditor date={editor.date} existing={editor.existing} leadOptions={scopedLeads} defaultDuration={defaultMeetingDuration}
+      {editor && <CalendarMeetingEditor date={editor.date} existing={editor.existing} leadOptions={scopedLeads} workspaceLeads={leads} defaultDuration={defaultMeetingDuration}
         onClose={() => setEditor(null)} onSave={onSaveMeeting} onSaved={(date) => { setSelected(date); setEditor(null); }} />}
     </div>
   );

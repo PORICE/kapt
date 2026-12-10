@@ -263,6 +263,27 @@
 .calendar-meeting-hint { font-size:12px; color:var(--text-secondary); }
 .calendar-meeting-error { font-size:12px; color:#9F1239; }
 .dark .calendar-meeting-error { color:#F9A8D4; }
+.meeting-lead-picker { position:relative; display:grid; gap:4px; min-width:0; }
+.meeting-lead-search { position:relative; }
+.meeting-lead-search > svg { position:absolute; inset-inline-start:10px; top:50%; transform:translateY(-50%); color:var(--text-secondary); pointer-events:none; }
+.calendar-meeting-form .meeting-lead-search input { padding-inline:34px; }
+.meeting-lead-search button { position:absolute; inset-inline-end:3px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:34px; height:34px; border-radius:8px; color:var(--text-secondary); }
+.meeting-lead-search button:hover { background:var(--ref-panel); }
+.meeting-lead-suggestions { position:absolute; z-index:5; inset-inline:0; top:calc(100% + 4px); max-height:11rem; overflow:auto; padding:4px; border:1px solid var(--border-default); border-radius:10px; background:var(--bg-surface); box-shadow:var(--shadow-md); }
+.meeting-lead-suggestions li { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; padding:7px 9px; border-radius:7px; cursor:pointer; overflow-wrap:anywhere; }
+.meeting-lead-suggestions li:is(:hover,[aria-selected="true"]) { background:var(--ref-lavender); }
+.meeting-lead-suggestions li strong { font-size:13px; font-weight:600; color:var(--text-primary); }
+.meeting-lead-suggestions :is(li span,p) { font-size:12px; color:var(--text-secondary); }
+.meeting-lead-suggestions p { padding:6px 9px; }
+.meeting-bookings { display:grid; gap:5px; padding:9px 11px; border:1px solid var(--border-default); border-radius:10px; background:var(--ref-panel); }
+.meeting-bookings h4 { display:flex; align-items:center; gap:6px; color:var(--text-primary); font-size:13px; font-weight:650; }
+.meeting-bookings p,.meeting-bookings li div > span,.meeting-bookings-gap { font-size:11px; color:var(--text-secondary); }
+.meeting-bookings ul { display:grid; gap:1px; max-height:9rem; overflow:auto; }
+.meeting-bookings li { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:2px 8px; padding:4px 0; border-top:1px solid var(--border-subtle); }
+.meeting-bookings li div { display:grid; gap:1px; min-width:0; overflow-wrap:anywhere; }
+.meeting-bookings li strong { color:var(--text-primary); font-size:12px; font-weight:600; }
+.meeting-bookings .meeting-bookings-warning { color:#9F1239; font-size:11px; font-weight:650; }
+.dark .meeting-bookings .meeting-bookings-warning { color:#F9A8D4; }
 @container calendar (max-width:780px) { .calendar-layout { grid-template-columns:minmax(0,1fr); } }
 @container calendar (max-width:560px) {
   .calendar-day-title,.calendar-day-count { display:none; }
