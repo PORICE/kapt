@@ -288,7 +288,6 @@
   flex-wrap:wrap;
   gap:8px;
   padding:6px 8px;
-  border:1px solid var(--border-default);
   border-radius:16px;
   background:var(--bg-surface);
   box-shadow:var(--shadow-xs);
