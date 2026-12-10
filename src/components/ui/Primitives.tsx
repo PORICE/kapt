@@ -14,11 +14,92 @@ import {
 
 export type ToastKind = 'success' | 'error' | 'warning' | 'info';
 
+export interface ToastAction {
+  label: string;
+  run: () => Promise<boolean>;
+}
+
 export interface ToastItem {
   id: string;
   title: string;
   description?: string;
   kind: ToastKind;
+  expiresAt: number;
+  action?: ToastAction;
+}
+
+function ToastNotification({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: string) => void }) {
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [actionFailed, setActionFailed] = useState(false);
+  const remainingMs = useRef(Math.max(0, toast.expiresAt - Date.now()));
+  const paused = !!toast.action && (hovered || focused || busy);
+  const { id, action } = toast;
+
+  useEffect(() => {
+    if (paused) return;
+    const started = Date.now();
+    const timeout = window.setTimeout(() => onDismiss(id), remainingMs.current);
+    return () => {
+      window.clearTimeout(timeout);
+      remainingMs.current = Math.max(0, remainingMs.current - (Date.now() - started));
+    };
+  }, [id, onDismiss, paused]);
+
+  const runAction = async () => {
+    if (!action || busy) return;
+    setBusy(true);
+    setActionFailed(false);
+    try {
+      if (await action.run()) onDismiss(id);
+    } catch {
+      setActionFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const icon = toast.kind === 'success'
+    ? <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+    : toast.kind === 'error'
+      ? <XCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
+      : toast.kind === 'warning'
+        ? <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+        : <Info className="w-4 h-4 text-[var(--brand)] dark:text-[var(--brand-lavender)] shrink-0" />;
+
+  return (
+    <div
+      className="pointer-events-auto flex items-start gap-3 bg-white dark:bg-[var(--dark-surface)] border border-slate-200 dark:border-slate-700 rounded-lg p-3.5 shadow-[var(--shadow-md)]"
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
+    >
+      <div className="mt-0.5">{icon}</div>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{toast.title}</p>
+        {toast.description && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{toast.description}</p>}
+        {actionFailed && <p className="text-xs text-red-700 dark:text-red-300 mt-0.5">Couldn’t finish. Try again.</p>}
+      </div>
+      {action && <button
+        type="button"
+        onClick={() => void runAction()}
+        disabled={busy}
+        className="min-h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-wait"
+      >
+        {busy ? 'Undoing…' : action.label}
+      </button>}
+      <button
+        type="button"
+        onClick={() => onDismiss(id)}
+        aria-label="Dismiss notification"
+        className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
+      >
+        <X className="w-4 h-4" />
+      </button>
+    </div>
+  );
 }
 
 export function ToastStack({
@@ -34,41 +115,7 @@ export function ToastStack({
       className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none toast-in"
       aria-live="polite"
     >
-      {toasts.map((t) => {
-        const icon =
-          t.kind === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          ) : t.kind === 'error' ? (
-            <XCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
-          ) : t.kind === 'warning' ? (
-            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-          ) : (
-            <Info className="w-4 h-4 text-[var(--brand)] dark:text-[var(--brand-lavender)] shrink-0" />
-          );
-
-        return (
-          <div
-            key={t.id}
-            className="pointer-events-auto flex items-start gap-3 bg-white dark:bg-[var(--dark-surface)] border border-slate-200 dark:border-slate-700 rounded-lg p-3.5 shadow-[var(--shadow-md)]"
-          >
-            <div className="mt-0.5">{icon}</div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{t.title}</p>
-              {t.description && (
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t.description}</p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => onDismiss(t.id)}
-              aria-label="Dismiss notification"
-              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        );
-      })}
+      {toasts.map((toast) => <ToastNotification key={toast.id} toast={toast} onDismiss={onDismiss} />)}
     </div>
   );
 }

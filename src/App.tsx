@@ -57,6 +57,7 @@ import {
 import { provisionWorkspaceWithSampleData, type OnboardingInput } from './lib/seedData';
 import { createDemoDataset } from './lib/demoData';
 import { applyLeadTaskChange, type LeadTaskChange } from './lib/followUpTasks';
+import { getPipelineStagePatch, type PipelineStageChange } from './lib/pipelineStageChange';
 import { THEME_COLORS } from './lib/theme';
 import { exportLeadsToCsv } from './lib/exportUtils';
 import { calculateLeadScore, DEFAULT_SCORING_RULES } from './lib/scoring';
@@ -88,7 +89,7 @@ import { ReportsAnalytics } from './components/ReportsAnalytics';
 import { AutomationsCenter } from './components/AutomationsCenter';
 import { SettingsWorkspace } from './components/SettingsWorkspace';
 import { CaptureLeadModal } from './components/CaptureLeadModal';
-import { Modal, scrollPageToTop, ToastStack, type ToastItem, type ToastKind } from './components/ui/Primitives';
+import { Modal, scrollPageToTop, ToastStack, type ToastAction, type ToastItem, type ToastKind } from './components/ui/Primitives';
 import { Tooltip } from './components/ui/Tooltip';
 import { WorkspaceSkeleton } from './components/ui/WorkspaceSkeleton';
 import { SquaresFour, UsersThree, ChartBar, QrCode as PhQrCode, PaintBrush, Lightning, GearSix } from '@phosphor-icons/react';
@@ -225,6 +226,10 @@ export default function App() {
   const [members, setMembers] = useState<WorkspaceMember[]>([]);
   const [automations, setAutomations] = useState<AutomationRule[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const leadScopeRef = useRef({ workspaceId: workspace?.id, userId: user?.uid, leads });
+  useLayoutEffect(() => {
+    leadScopeRef.current = { workspaceId: workspace?.id, userId: user?.uid, leads };
+  }, [workspace?.id, user?.uid, leads]);
 
   const selectedLead = leadId ? leads.find((lead) => lead.id === leadId) || null : null;
   const setSelectedLead = (lead: Lead | null) => navigate(lead ? 'leads' : section, lead?.id);
@@ -259,15 +264,15 @@ export default function App() {
   const [loadingPublicPage, setLoadingPublicPage] = useState(false);
 
   const addToast = useCallback(
-    (title: string, kind: ToastKind = 'info', description?: string) => {
-      const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      setToasts((prev) => [...prev, { id, title, description, kind }]);
-      setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 4200);
+    (title: string, kind: ToastKind = 'info', description?: string, action?: ToastAction) => {
+      const now = Date.now();
+      const id = `toast_${now}_${Math.random().toString(36).slice(2, 6)}`;
+      const expiresAt = now + (action ? 12_000 : 4200);
+      setToasts((prev) => [...prev, { id, title, description, kind, expiresAt, action }]);
     },
     []
   );
+  const dismissToast = useCallback((id: string) => setToasts((prev) => prev.filter((item) => item.id !== id)), []);
 
   const autoExpiredIdsRef = useRef<Set<string>>(new Set());
 
@@ -1135,7 +1140,7 @@ export default function App() {
     addToast(`Synchronized ${offlineQueue.length} offline lead(s) to Firestore`, 'success');
   };
 
-  const handleUpdateLead = async (leadId: string, patch: Partial<Lead>, auditAction?: string, throwOnFailure = false) => {
+  const handleUpdateLead = async (leadId: string, patch: Partial<Lead>, auditAction?: string) => {
     if (!workspace) return;
     if (workspace.id === 'ws_demo_horizon') {
       setLeads((prev) => prev.map((lead) => (lead.id === leadId ? { ...lead, ...patch, updatedAt: new Date().toISOString() } : lead)));
@@ -1152,8 +1157,43 @@ export default function App() {
       }
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `workspaces/${workspace.id}/leads/${leadId}`);
-      if (throwOnFailure) throw err;
     }
+  };
+
+  const handleChangeLeadStage = async (change: PipelineStageChange, audit = true) => {
+    const workspaceId = workspace?.id;
+    const userId = user?.uid;
+    if (!workspaceId || !userId) return false;
+    const isCurrentScope = () => leadScopeRef.current.workspaceId === workspaceId && leadScopeRef.current.userId === userId;
+    if (!isCurrentScope()) return false;
+
+    if (workspaceId === 'ws_demo_horizon') {
+      const scope = leadScopeRef.current;
+      const lead = scope.leads.find(({ id }) => id === change.leadId);
+      if (!getPipelineStagePatch(lead, change)) return false;
+      const updatedAt = new Date().toISOString();
+      const apply = (items: Lead[]) => items.map((item) => {
+        if (item.id !== change.leadId) return item;
+        const patch = getPipelineStagePatch(item, change);
+        return patch ? { ...item, ...patch, updatedAt } : item;
+      });
+      leadScopeRef.current = { ...scope, leads: apply(scope.leads) };
+      setLeads(apply);
+    } else {
+      const leadRef = doc(db, 'workspaces', workspaceId, 'leads', change.leadId);
+      const saved = await runTransaction(db, async (transaction) => {
+        const snapshot = await transaction.get(leadRef);
+        if (!isCurrentScope() || !snapshot.exists()) return false;
+        const patch = getPipelineStagePatch(snapshot.data() as Lead, change);
+        if (!patch) return false;
+        transaction.update(leadRef, { ...patch, updatedAt: serverTimestamp() });
+        return true;
+      });
+      if (!saved) return false;
+    }
+
+    if (audit) void writeAuditLog(change.undoOf ? 'Stage Move Undone' : 'Stage Updated', change.leadId, `${change.fromLabel} → ${change.toLabel}`);
+    return true;
   };
 
   const handleChangeLeadTask = async (leadId: string, change: LeadTaskChange) => {
@@ -1971,6 +2011,7 @@ export default function App() {
               onOpenCaptureModal={() => setCaptureOpen(true)}
               onImportLeads={handleImportLeads}
               onUpdateLead={handleUpdateLead}
+              onChangeLeadStage={handleChangeLeadStage}
               onChangeTask={handleChangeLeadTask}
               onDeleteLead={handleDeleteLead}
               onBulkDeleteLeads={handleBulkDeleteLeads}
@@ -2430,7 +2471,7 @@ export default function App() {
 
         <ToastStack
           toasts={toasts}
-          onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+          onDismiss={dismissToast}
         />
       </div>
     </ErrorBoundary>

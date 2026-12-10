@@ -56,6 +56,7 @@ import { getGoogleCalendarToken } from '../lib/firebase';
 import { exportLeadsToCsv } from '../lib/exportUtils';
 import { exportLeadsToPdfReport } from '../lib/pdfLeadReport';
 import { localTaskDate, type LeadTaskChange } from '../lib/followUpTasks';
+import type { PipelineStageChange } from '../lib/pipelineStageChange';
 import {
   MAX_LEAD_TAGS,
   applyBatchTagMutation,
@@ -69,7 +70,7 @@ import {
 } from '../lib/leadSegmentation';
 import { calculateLeadScore, DEFAULT_SCORING_RULES, formatDuration } from '../lib/scoring';
 import { DEFAULT_RESOURCES } from '../lib/templates';
-import { Modal, Select, StatusLabel } from './ui/Primitives';
+import { Modal, Select, StatusLabel, type ToastAction } from './ui/Primitives';
 import { ImportLeadsModal } from './ImportLeadsModal';
 import { QuickNotesDrawer } from './QuickNotesDrawer';
 import {
@@ -99,7 +100,8 @@ interface LeadsWorkspaceProps {
   onSelectLead: (lead: Lead | null) => void;
   onOpenCaptureModal: () => void;
   onImportLeads?: (payload: { leads: Lead[]; newEvents: EventItem[] }) => Promise<void>;
-  onUpdateLead: (leadId: string, patch: Partial<Lead>, auditAction?: string, throwOnFailure?: boolean) => Promise<void>;
+  onUpdateLead: (leadId: string, patch: Partial<Lead>, auditAction?: string) => Promise<void>;
+  onChangeLeadStage: (change: PipelineStageChange, audit?: boolean) => Promise<boolean>;
   onChangeTask: (leadId: string, change: LeadTaskChange) => Promise<void>;
   onDeleteLead: (lead: Lead) => Promise<void>;
   onBulkDeleteLeads?: (leadsToDelete: Lead[]) => Promise<void>;
@@ -110,7 +112,7 @@ interface LeadsWorkspaceProps {
   defaultMeetingDuration?: number;
   defaultCalendarProvider?: 'google' | 'gmail' | 'ask';
   includeBoothLocation?: boolean;
-  onToast: (title: string, kind?: 'success' | 'error' | 'warning' | 'info', description?: string) => void;
+  onToast: (title: string, kind?: 'success' | 'error' | 'warning' | 'info', description?: string, action?: ToastAction) => void;
 }
 
 const STAGES: LeadStage[] = [
@@ -201,6 +203,7 @@ export function LeadsWorkspace({
   onOpenCaptureModal,
   onImportLeads,
   onUpdateLead,
+  onChangeLeadStage,
   onChangeTask,
   onDeleteLead,
   onBulkDeleteLeads,
@@ -557,19 +560,20 @@ export function LeadsWorkspace({
     setOptimisticStages((prev) => ({ ...prev, ...optimistic }));
     setBoardArrival(arrival);
     const failures = new Set<string>();
+    const saved: PipelineStageChange[] = [];
     try {
       for (const lead of moving) {
-        const patch: Partial<Lead> = { stage: targetStage };
-        if (source !== 'bulk') {
-          patch.timeline = [...(lead.timeline || []), {
-            id: `tl_${Date.now()}`,
-            label: 'Pipeline Stage Updated',
-            detail: `Moved from ${STAGE_META[lead.stage]?.label || lead.stage.replace('_', ' ')} to ${toLabel}`,
-            timestamp: 'Just now',
-          }];
-        }
+        const change: PipelineStageChange = {
+          id: `tl_${crypto.randomUUID()}`,
+          leadId: lead.id,
+          from: lead.stage,
+          to: targetStage,
+          fromLabel: STAGE_META[lead.stage]?.label || lead.stage.replace('_', ' '),
+          toLabel,
+        };
         try {
-          await onUpdateLead(lead.id, patch, source === 'bulk' ? undefined : 'Stage Updated', true);
+          if (await onChangeLeadStage(change, source !== 'bulk')) saved.push(change);
+          else failures.add(lead.id);
         } catch {
           failures.add(lead.id);
         }
@@ -580,10 +584,50 @@ export function LeadsWorkspace({
           const directions = Object.fromEntries(Object.entries(current.directions).filter(([id]) => !failures.has(id)));
           return Object.keys(directions).length > 0 ? { ...current, directions } : null;
         });
-        const updated = moving.length - failures.size;
-        onToast(updated ? `Moved ${updated} of ${moving.length} leads to ${toLabel}` : 'Couldn’t change the pipeline stage', 'error');
+      }
+      if (saved.length > 0) {
+        let available = saved;
+        const undo: ToastAction = {
+          label: 'Undo',
+          run: async () => {
+            const retry: PipelineStageChange[] = [];
+            let undone = 0;
+            let skipped = 0;
+            for (const move of available) {
+              try {
+                const restored = await onChangeLeadStage({
+                  id: `tl_${crypto.randomUUID()}`,
+                  leadId: move.leadId,
+                  from: move.to,
+                  to: move.from,
+                  fromLabel: move.toLabel,
+                  toLabel: move.fromLabel,
+                  undoOf: move.id,
+                }, source !== 'bulk');
+                if (restored) undone++;
+                else skipped++;
+              } catch {
+                retry.push(move);
+              }
+            }
+            available = retry;
+            const messages = [
+              undone > 0 && (source === 'bulk' ? `Undid ${undone} stage ${undone === 1 ? 'change' : 'changes'}.` : 'Stage move undone.'),
+              skipped > 0 && (source === 'bulk' ? `Skipped ${skipped} changed or unavailable ${skipped === 1 ? 'lead' : 'leads'}.` : 'Undo skipped. The lead changed or is no longer available.'),
+              retry.length > 0 && 'Couldn’t save the undo. Try again from the original notification.',
+            ].filter((message): message is string => typeof message === 'string');
+            onToast(messages[0], retry.length > 0 ? 'error' : skipped > 0 ? 'warning' : 'success', messages.slice(1).join(' '));
+            return retry.length === 0;
+          },
+        };
+        const title = failures.size > 0
+          ? `Moved ${saved.length} of ${moving.length} leads to ${toLabel}`
+          : source === 'bulk'
+            ? `Moved ${saved.length} lead${saved.length === 1 ? '' : 's'} to ${toLabel}`
+            : `Moved ${moving[0].fullName} to ${toLabel}`;
+        onToast(title, failures.size > 0 ? 'warning' : 'success', undefined, undo);
       } else {
-        onToast(source === 'bulk' ? `Moved ${moving.length} lead${moving.length === 1 ? '' : 's'} to ${toLabel}` : `Moved ${moving[0].fullName} to ${toLabel}`, 'success');
+        onToast('Couldn’t change the pipeline stage', 'error');
       }
       if (source === 'bulk') setSelectedIds((current) => current.filter((id) => failures.has(id)));
     } finally {
