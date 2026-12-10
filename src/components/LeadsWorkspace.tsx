@@ -1,5 +1,5 @@
 import { WorkspaceHeading, WorkspaceMetric } from './ui/WorkspaceDesign';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence, useAnimate } from 'motion/react';
 import { MOTION, prefersReducedMotion } from '../lib/motion';
 import {
@@ -23,7 +23,7 @@ import {
   Bookmark,
   Columns3,
   List,
-  GripVertical,
+  ChevronDown,
   Calendar,
   ExternalLink,
   MapPin,
@@ -99,7 +99,7 @@ interface LeadsWorkspaceProps {
   onSelectLead: (lead: Lead | null) => void;
   onOpenCaptureModal: () => void;
   onImportLeads?: (payload: { leads: Lead[]; newEvents: EventItem[] }) => Promise<void>;
-  onUpdateLead: (leadId: string, patch: Partial<Lead>, auditAction?: string) => Promise<void>;
+  onUpdateLead: (leadId: string, patch: Partial<Lead>, auditAction?: string, throwOnFailure?: boolean) => Promise<void>;
   onChangeTask: (leadId: string, change: LeadTaskChange) => Promise<void>;
   onDeleteLead: (lead: Lead) => Promise<void>;
   onBulkDeleteLeads?: (leadsToDelete: Lead[]) => Promise<void>;
@@ -143,6 +143,12 @@ const STAGE_META: Record<
   won: { label: 'Closed Won', dot: 'bg-emerald-500', borderTop: 'border-t-emerald-500' },
   lost: { label: 'Lost', dot: 'bg-rose-500', borderTop: 'border-t-rose-500' },
   disqualified: { label: 'Disqualified', dot: 'bg-slate-400', borderTop: 'border-t-slate-400' },
+};
+
+type BoardArrival = {
+  stage: LeadStage;
+  directions: Record<string, 'forward' | 'backward'>;
+  focusLeadId?: string;
 };
 
 function LeadStagePill({ stage, index = 0 }: { stage: LeadStage; index?: number }) {
@@ -230,6 +236,9 @@ export function LeadsWorkspace({
   const [offlineSyncing, setOfflineSyncing] = useState(false);
   const [offlineSynced, setOfflineSynced] = useState(false);
   const [optimisticStages, setOptimisticStages] = useState<Record<string, LeadStage>>({});
+  const [boardArrival, setBoardArrival] = useState<BoardArrival | null>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const stageUpdates = useRef(new Set<string>());
   const [savedPresetName, setSavedPresetName] = useState('');
   const [presets, setPresets] = useState<{ name: string; stage: string; tier: string }[]>([
     { name: 'Hot Uncontacted', stage: 'new', tier: 'hot' },
@@ -264,6 +273,34 @@ export function LeadsWorkspace({
   const [calendarSyncBusy, setCalendarSyncBusy] = useState(false);
   const meetingSectionRef = useRef<HTMLDivElement>(null);
   const resultsSummaryRef = useRef<HTMLParagraphElement>(null);
+
+  const boardVisible = viewMode === 'board' && !selectedLead && !requestedLeadId;
+  useLayoutEffect(() => {
+    if (!boardVisible || !boardArrival) return;
+    const timer = window.setTimeout(() => setBoardArrival((current) => current === boardArrival ? null : current), 700);
+    const board = boardRef.current;
+    const column = board?.querySelector<HTMLElement>(`[data-board-stage="${boardArrival.stage}"]`);
+    if (!board || !column) return () => window.clearTimeout(timer);
+
+    const columnBounds = column.getBoundingClientRect();
+    const boardBounds = board.getBoundingClientRect();
+    if (columnBounds.left < boardBounds.left) board.scrollLeft += columnBounds.left - boardBounds.left;
+    else if (columnBounds.right > boardBounds.right) board.scrollLeft += columnBounds.right - boardBounds.right;
+
+    const cards = Array.from(column.querySelectorAll<HTMLElement>('[data-board-lead]'));
+    const card = cards.find((item) => item.dataset.boardLead === boardArrival.focusLeadId)
+      ?? cards.find((item) => item.hasAttribute('data-board-arrival'));
+    const cardList = card?.parentElement;
+    if (card && cardList) {
+      const cardBounds = card.getBoundingClientRect();
+      const listBounds = cardList.getBoundingClientRect();
+      if (cardBounds.top < listBounds.top) cardList.scrollTop += cardBounds.top - listBounds.top;
+      else if (cardBounds.bottom > listBounds.bottom) cardList.scrollTop += cardBounds.bottom - listBounds.bottom;
+    }
+    if (boardArrival.focusLeadId) card?.querySelector('select')?.focus({ preventScroll: true });
+
+    return () => window.clearTimeout(timer);
+  }, [boardArrival, boardVisible]);
 
   useEffect(() => {
     setNoteText('');
@@ -399,7 +436,7 @@ export function LeadsWorkspace({
   const filteredLeads = useMemo(() => {
     let list = [...eventLeads];
     if (campaignFilter !== 'all') list = list.filter((l) => l.campaignId === campaignFilter);
-    if (stageFilter !== 'all') list = list.filter((l) => l.stage === stageFilter);
+    if (stageFilter !== 'all') list = list.filter((l) => (optimisticStages[l.id] ?? l.stage) === stageFilter);
     if (tierFilter !== 'all') list = list.filter((l) => l.scoreCategory === tierFilter);
     if (deliveryFilter !== 'all') list = list.filter((l) => l.deliveryStatus === deliveryFilter);
 
@@ -451,6 +488,7 @@ export function LeadsWorkspace({
     eventLeads,
     campaigns,
     events,
+    optimisticStages,
     campaignFilter,
     stageFilter,
     tierFilter,
@@ -504,40 +542,57 @@ export function LeadsWorkspace({
     }
   };
 
-  const handleMoveLeadStage = async (leadId: string, targetStage: LeadStage) => {
-    const lead = leads.find((l) => l.id === leadId);
-    if (!lead) return;
-    const currentStage = optimisticStages[lead.id] ?? lead.stage;
-    if (currentStage === targetStage) return;
-
-    const fromLabel = STAGE_META[currentStage]?.label || currentStage.replace('_', ' ');
+  const handleMoveLeadStages = async (leadIds: string[], targetStage: LeadStage, source: 'drag' | 'card' | 'details' | 'bulk') => {
+    const leadIdSet = new Set(leadIds);
+    const moving = leads.filter((lead) => leadIdSet.has(lead.id) && lead.stage !== targetStage && !stageUpdates.current.has(lead.id));
+    if (moving.length === 0) return;
     const toLabel = STAGE_META[targetStage]?.label || targetStage.replace('_', ' ');
-
-    setOptimisticStages((prev) => ({ ...prev, [lead.id]: targetStage }));
-
-    const nextTimeline = [
-      ...(lead.timeline || []),
-      {
-        id: `tl_${Date.now()}`,
-        label: 'Pipeline Stage Updated',
-        detail: `Moved from ${fromLabel} to ${toLabel}`,
-        timestamp: 'Just now',
-      },
-    ];
-
+    const optimistic = Object.fromEntries(moving.map(({ id }) => [id, targetStage]));
+    const arrival: BoardArrival = {
+      stage: targetStage,
+      directions: Object.fromEntries(moving.map(({ id, stage }) => [id, STAGES.indexOf(stage) < STAGES.indexOf(targetStage) ? 'forward' : 'backward'])),
+      focusLeadId: source === 'card' ? moving[0].id : undefined,
+    };
+    moving.forEach(({ id }) => stageUpdates.current.add(id));
+    setOptimisticStages((prev) => ({ ...prev, ...optimistic }));
+    setBoardArrival(arrival);
+    const failures = new Set<string>();
     try {
-      await onUpdateLead(
-        lead.id,
-        { stage: targetStage, timeline: nextTimeline },
-        'Stage Updated'
-      );
-      onToast(`Moved ${lead.fullName} to ${toLabel}`, 'success');
+      for (const lead of moving) {
+        const patch: Partial<Lead> = { stage: targetStage };
+        if (source !== 'bulk') {
+          patch.timeline = [...(lead.timeline || []), {
+            id: `tl_${Date.now()}`,
+            label: 'Pipeline Stage Updated',
+            detail: `Moved from ${STAGE_META[lead.stage]?.label || lead.stage.replace('_', ' ')} to ${toLabel}`,
+            timestamp: 'Just now',
+          }];
+        }
+        try {
+          await onUpdateLead(lead.id, patch, source === 'bulk' ? undefined : 'Stage Updated', true);
+        } catch {
+          failures.add(lead.id);
+        }
+      }
+      if (failures.size > 0) {
+        setBoardArrival((current) => {
+          if (current !== arrival) return current;
+          const directions = Object.fromEntries(Object.entries(current.directions).filter(([id]) => !failures.has(id)));
+          return Object.keys(directions).length > 0 ? { ...current, directions } : null;
+        });
+        const updated = moving.length - failures.size;
+        onToast(updated ? `Moved ${updated} of ${moving.length} leads to ${toLabel}` : 'Couldn’t change the pipeline stage', 'error');
+      } else {
+        onToast(source === 'bulk' ? `Moved ${moving.length} lead${moving.length === 1 ? '' : 's'} to ${toLabel}` : `Moved ${moving[0].fullName} to ${toLabel}`, 'success');
+      }
+      if (source === 'bulk') setSelectedIds((current) => current.filter((id) => failures.has(id)));
     } finally {
       setOptimisticStages((prev) => {
         const next = { ...prev };
-        delete next[lead.id];
+        moving.forEach(({ id }) => delete next[id]);
         return next;
       });
+      moving.forEach(({ id }) => stageUpdates.current.delete(id));
     }
   };
 
@@ -545,11 +600,7 @@ export function LeadsWorkspace({
     if (selectedIds.length === 0 || bulkProcessing) return;
     setBulkProcessing(true);
     try {
-      for (const id of selectedIds) {
-        await onUpdateLead(id, { stage });
-      }
-      onToast(`Updated ${selectedIds.length} lead(s) to ${STAGE_META[stage]?.label || stage.replace('_', ' ')}`, 'success');
-      setSelectedIds([]);
+      await handleMoveLeadStages(selectedIds, stage, 'bulk');
     } finally {
       setBulkProcessing(false);
     }
@@ -1340,7 +1391,7 @@ export function LeadsWorkspace({
             </div>
           </div>
 
-          <div className="flex gap-3 overflow-x-auto pb-3 items-start">
+          <div ref={boardRef} className="flex gap-3 overflow-x-auto pb-3 items-start">
             {STAGES.map((stage) => {
               const meta = STAGE_META[stage];
               const columnLeads = filteredLeads.filter(
@@ -1352,7 +1403,10 @@ export function LeadsWorkspace({
               return (
                 <div
                   key={stage}
+                  data-board-stage={stage}
+                  data-board-highlight={boardArrival?.stage === stage ? '' : undefined}
                   onDragOver={(e) => {
+                    if (!draggedLeadId) return;
                     e.preventDefault();
                     e.dataTransfer.dropEffect = 'move';
                     if (dragOverStage !== stage) setDragOverStage(stage);
@@ -1363,15 +1417,13 @@ export function LeadsWorkspace({
                     }
                   }}
                   onDrop={(e) => {
+                    if (!draggedLeadId) return;
                     e.preventDefault();
-                    const droppedId = e.dataTransfer.getData('text/plain') || draggedLeadId;
                     setDragOverStage(null);
                     setDraggedLeadId(null);
-                    if (droppedId) {
-                      void handleMoveLeadStage(droppedId, stage);
-                    }
+                    void handleMoveLeadStages([draggedLeadId], stage, 'drag');
                   }}
-                  className={`lead-board-column shrink-0 rounded-xl border border-t-4 ${meta.borderTop} flex flex-col transition-all ${
+                  className={`lead-board-column shrink-0 rounded-xl border border-t-4 ${meta.borderTop} flex flex-col transition-colors ${
                     isDropTarget
                       ? 'border-[var(--border-default)] bg-[var(--brand-soft)] dark:bg-blue-950/25 shadow-[var(--shadow-xs)]'
                       : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[var(--dark-page)]/70'
@@ -1413,10 +1465,13 @@ export function LeadsWorkspace({
                       columnLeads.map((lead) => {
                         const isDragging = draggedLeadId === lead.id;
                         const isSelected = selectedIds.includes(lead.id);
+                        const isMoving = optimisticStages[lead.id] !== undefined;
                         return (
                           <div
                             key={lead.id}
-                            draggable
+                            data-board-lead={lead.id}
+                            data-board-arrival={boardArrival?.stage === stage ? boardArrival.directions[lead.id] : undefined}
+                            draggable={!isMoving}
                             onDragStart={(e) => {
                               e.dataTransfer.setData('text/plain', lead.id);
                               e.dataTransfer.effectAllowed = 'move';
@@ -1429,7 +1484,7 @@ export function LeadsWorkspace({
                             onClick={() => {
                               onSelectLead(lead);
                             }}
-                            className={`group rounded-lg border bg-white dark:bg-[var(--dark-surface)] p-2.5 cursor-grab active:cursor-grabbing transition-all select-none ${
+                            className={`lead-board-card group rounded-lg border bg-white dark:bg-[var(--dark-surface)] p-2.5 cursor-grab active:cursor-grabbing transition-colors select-none ${
                               isDragging
                                 ? 'opacity-45 border-[var(--brand)] scale-[0.98]'
                                 : isSelected
@@ -1470,7 +1525,17 @@ export function LeadsWorkspace({
                                 >
                                   {lead.score}
                                 </span>
-                                <GripVertical className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 group-hover:text-slate-500" />
+                                <label className="lead-board-stage-menu" title="Change stage" onClick={(event) => event.stopPropagation()}>
+                                  <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                                  <select
+                                    aria-label={`Change stage for ${lead.fullName}`}
+                                    aria-disabled={isMoving}
+                                    value={stage}
+                                    onChange={(event) => void handleMoveLeadStages([lead.id], event.target.value as LeadStage, 'card')}
+                                  >
+                                    {STAGES.map((option) => <option key={option} value={option}>{STAGE_META[option].label}</option>)}
+                                  </select>
+                                </label>
                               </div>
                             </div>
 
@@ -1879,13 +1944,12 @@ export function LeadsWorkspace({
                   </label>
                   <Select
                     ariaLabel="Pipeline Stage"
-                    value={selectedLead.stage}
-                    onChange={(val) =>
-                      onUpdateLead(selectedLead.id, { stage: val as LeadStage }, 'Stage Updated')
-                    }
+                    value={optimisticStages[selectedLead.id] ?? selectedLead.stage}
+                    disabled={optimisticStages[selectedLead.id] !== undefined}
+                    onChange={(val) => void handleMoveLeadStages([selectedLead.id], val as LeadStage, 'details')}
                     options={STAGES.map((st) => ({
                       value: st,
-                      label: st.replace('_', ' '),
+                      label: STAGE_META[st].label,
                     }))}
                   />
                 </div>

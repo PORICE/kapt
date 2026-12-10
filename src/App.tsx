@@ -1135,7 +1135,7 @@ export default function App() {
     addToast(`Synchronized ${offlineQueue.length} offline lead(s) to Firestore`, 'success');
   };
 
-  const handleUpdateLead = async (leadId: string, patch: Partial<Lead>, auditAction?: string) => {
+  const handleUpdateLead = async (leadId: string, patch: Partial<Lead>, auditAction?: string, throwOnFailure = false) => {
     if (!workspace) return;
     if (workspace.id === 'ws_demo_horizon') {
       setLeads((prev) => prev.map((lead) => (lead.id === leadId ? { ...lead, ...patch, updatedAt: new Date().toISOString() } : lead)));
@@ -1152,6 +1152,7 @@ export default function App() {
       }
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `workspaces/${workspace.id}/leads/${leadId}`);
+      if (throwOnFailure) throw err;
     }
   };
 
