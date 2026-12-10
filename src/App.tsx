@@ -126,28 +126,23 @@ const DEMO_PUBLIC_PAGE: PublicPage = {
     companyName: 'Horizon Industrial Ltd',
     eventName: 'Africa Build & PropTech Expo 2026',
     boothNumber: 'Booth B-14',
-    offerLabel: 'Instant Catalogue & Price Guide',
-    headline: 'Get our 2026 specification catalogue in seconds.',
-    description: 'Select the materials you need and receive them immediately on WhatsApp or email from our stand team.',
+    offerLabel: 'QR capture demo',
+    headline: 'Request the exhibitor pack',
+    description: 'Try the form with sample details to see what visitors experience after scanning a QR code.',
     formHeading: 'Where should we send your pack?',
-    buttonText: 'Send Requested Pack',
+    buttonText: 'Submit demo',
     footerText: 'Powered by Kapt · Verified Stand Capture',
     privacyNotice: 'We process your details solely to deliver requested exhibition materials in accordance with GDPR and Kenya DPA.',
     thankYouMessage: 'Your exhibition pack is on its way.',
   },
-  fields: DEFAULT_FORM_FIELDS,
-  resources: DEFAULT_RESOURCES,
-  schedule: {
-    enabled: true,
-    timezone: 'Africa/Nairobi',
-    eventStartDate: '2027-08-08',
-    eventEndDate: '2027-08-11',
-    dailyStartTime: '09:00',
-    dailyEndTime: '17:00',
-    meetingHeadline: 'Meet Horizon Industrial at East Africa Build Expo',
-    meetingDescription: 'Reserve a convenient time with our engineering and commercial team before the exhibition begins.',
-    meetingButtonText: 'Choose a meeting time',
-  },
+  fields: DEFAULT_FORM_FIELDS
+    .filter(({ id }) => !['fld_company', 'fld_title', 'fld_interest'].includes(id))
+    .map((field) => {
+      if (field.id === 'fld_phone') return { ...field, label: 'WhatsApp number', required: false };
+      if (field.id === 'fld_email') return { ...field, label: 'Email address', placeholder: 'name@example.com' };
+      return field;
+    }),
+  resources: DEFAULT_RESOURCES.filter(({ type }) => type !== 'booking'),
   thankYou: {
     showReference: true,
     showMaskedDelivery: true,
@@ -1718,6 +1713,7 @@ export default function App() {
       return (
         <PublicVisitorPage
           page={publicPageData}
+          isDemo={publicPageData.workspaceId === 'demo'}
           exitPublicLabel={user ? 'Return to workspace' : 'Back to Kapt'}
           onExitPublic={() => {
             setPublicSlug(null);

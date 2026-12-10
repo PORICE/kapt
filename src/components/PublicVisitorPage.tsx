@@ -1,5 +1,5 @@
-import { VisitorFormFields, missingRequiredField } from './VisitorFormFields';
-import React, { useEffect, useRef, useState } from 'react';
+import { VisitorFormFields, missingRequiredField, type VisitorFieldError } from './VisitorFormFields';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Download,
@@ -20,11 +20,13 @@ import { formatScheduleDateRange, getPublicPageMode, type PublicPageMode } from 
 import { calculateLeadScore } from '../lib/scoring';
 import { getContrastInkColor, normalizePageBranding } from '../lib/templates';
 import { Select, scrollPageToTop } from './ui/Primitives';
+import './visitor-form.css';
 
 interface PublicVisitorPageProps {
   page: PublicPage;
   isPreview?: boolean;
   isTest?: boolean;
+  isDemo?: boolean;
   previewStage?: 'thankyou';
   modeOverride?: PublicPageMode;
   onExitPublic?: () => void;
@@ -64,7 +66,7 @@ const LANGUAGES: Record<string, { submit: string; consentPrefix: string; resourc
   en: {
     submit: 'Send Requested Pack',
     consentPrefix: 'Consent required',
-    resourcesTitle: 'Select materials to receive immediately',
+    resourcesTitle: 'Choose your materials',
   },
   sw: {
     submit: 'Tuma Maelezo Sasa',
@@ -148,6 +150,7 @@ export function PublicVisitorPage({
   page,
   isPreview = false,
   isTest = false,
+  isDemo = false,
   previewStage,
   modeOverride,
   onExitPublic,
@@ -155,7 +158,7 @@ export function PublicVisitorPage({
   onSubmitVisitorLead,
 }: PublicVisitorPageProps) {
   const draftKey = `kapt_visitor_draft_${page.slug}`;
-  const canRememberVisitor = !isPreview && !isTest;
+  const canRememberVisitor = !isPreview && !isTest && !isDemo;
   const [lang, setLang] = useState<'en' | 'sw' | 'fr'>('en');
   const [fullName, setFullName] = useState('');
   const [countryCode, setCountryCode] = useState('+254');
@@ -163,7 +166,7 @@ export function PublicVisitorPage({
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
   const [position, setPosition] = useState('');
-  const [selectedInterests, setSelectedInterests] = useState<string[]>(['Request a quotation']);
+  const [selectedInterests, setSelectedInterests] = useState<string[]>(isDemo ? [] : ['Request a quotation']);
   const [selectedResources, setSelectedResources] = useState<string[]>(
     page.resources.filter((r) => r.visible).slice(0, 2).map((r) => r.label)
   );
@@ -172,12 +175,16 @@ export function PublicVisitorPage({
   const [consentGiven, setConsentGiven] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<VisitorFieldError | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [submittedInstantMsg, setSubmittedInstantMsg] = useState<boolean>(true);
   const [remembered, setRemembered] = useState<RememberedEventVisitor | null>(null);
   const [logoLoadFailed, setLogoLoadFailed] = useState(false);
   const pageOpenedAtRef = useRef<number>(Date.now());
   const rootRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const successHeadingRef = useRef<HTMLHeadingElement>(null);
+  const consentId = useId();
 
   useEffect(() => {
     setLogoLoadFailed(false);
@@ -195,6 +202,7 @@ export function PublicVisitorPage({
       return;
     }
     scrollPageToTop();
+    if (submittedRef) successHeadingRef.current?.focus({ preventScroll: true });
   }, [page.slug, submittedRef, isPreview]);
 
   // Check for a returning visitor already saved for this event (2h, per device)
@@ -212,6 +220,7 @@ export function PublicVisitorPage({
         const parsed = JSON.parse(saved);
         if (parsed.fullName) setFullName(parsed.fullName);
         if (parsed.phone) setPhone(parsed.phone);
+        if (COUNTRY_CODES.some(({ code }) => code === parsed.countryCode)) setCountryCode(parsed.countryCode);
         if (parsed.email) setEmail(parsed.email);
         if (parsed.company) setCompany(parsed.company);
         if (parsed.position) setPosition(parsed.position);
@@ -229,17 +238,19 @@ export function PublicVisitorPage({
     try {
       localStorage.setItem(
         draftKey,
-        JSON.stringify({ fullName, phone, email, company, position, wantsInstantMessage })
+        JSON.stringify({ fullName, countryCode, phone, email, company, position, wantsInstantMessage })
       );
     } catch {
       // ignore
     }
-  }, [fullName, phone, email, company, position, wantsInstantMessage, draftKey, canRememberVisitor]);
+  }, [fullName, countryCode, phone, email, company, position, wantsInstantMessage, draftKey, canRememberVisitor]);
 
   const branding = normalizePageBranding(page.branding);
   const content = page.content;
   const pageMode = modeOverride || getPublicPageMode(page.schedule);
   const visibleResources = page.resources.filter((r) => r.visible);
+  const beforeSubmitResources = visibleResources.filter((resource) =>
+    resource.availability === 'before_and_after' && resource.url && !resource.url.startsWith('#'));
   const interestField = page.fields.find(field=>field.id === 'fld_interest') || page.fields.find((f) => f.type === 'multiple_choice' || f.type === 'checkboxes');
   const interestOptions = interestField?.options || [
     'Request a quotation',
@@ -258,11 +269,9 @@ export function PublicVisitorPage({
     ? `${countryCode} *** ${phone.replace(/\s+/g, '').slice(-4)}`
     : email || 'Your contact';
 
-  const toggleInterest = (opt: string) => {
-    setSelectedInterests((prev) =>
-      prev.includes(opt) ? prev.filter((x) => x !== opt) : [...prev, opt]
-    );
-  };
+  const hasEmailField = page.fields.some(({ id }) => id === 'fld_email');
+  const needsEitherContact = hasEmailField && !page.fields.some(({ id, required }) =>
+    required && (id === 'fld_phone' || id === 'fld_email'));
 
   const toggleResource = (label: string) => {
     setSelectedResources((prev) =>
@@ -270,27 +279,50 @@ export function PublicVisitorPage({
     );
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const showFieldError = (fieldId: string, message: string) => {
+    setFieldError({ fieldId, message });
+    requestAnimationFrame(() => {
+      const field = formRef.current?.querySelector<HTMLElement>(`[data-field-id="${CSS.escape(fieldId)}"]`);
+      const control = field?.querySelector<HTMLElement>('input, textarea, button') ?? field?.querySelector<HTMLElement>('select');
+      (control ?? field)?.focus({ preventScroll: true });
+      field?.scrollIntoView({ block: 'center' });
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (submitting) return;
     setError(null);
+    setFieldError(null);
 
     if (!fullName.trim()) {
-      setError('Please enter your name.');
+      showFieldError('fld_name', 'Enter your full name.');
       return;
     }
-    if (!phone.trim() && !email.trim()) {
-      setError('Please enter a WhatsApp number or email address to receive your materials.');
+    const missing = missingRequiredField(page.fields, { fullName, phone, email, company, position }, customAnswers, interestField?.id, selectedInterests);
+    if (!phone.trim() && !email.trim() && (needsEitherContact || !hasEmailField)) {
+      showFieldError('fld_phone', hasEmailField ? 'Enter a WhatsApp number or an email address.' : 'Enter your WhatsApp number.');
       return;
     }
-    const missing = missingRequiredField(page.fields,{fullName,phone,email,company,position},customAnswers,interestField?.id,selectedInterests);
-    if (missing) { setError(`Please complete: ${missing.label}.`); return; }
+    if (missing) {
+      showFieldError(missing.id, 'Complete this field to continue.');
+      return;
+    }
+    for (const control of Array.from(e.currentTarget.elements)) {
+      if (!(control instanceof HTMLInputElement || control instanceof HTMLSelectElement || control instanceof HTMLTextAreaElement) || control.validity.valid) continue;
+      const fieldId = control.closest<HTMLElement>('[data-field-id]')?.dataset.fieldId;
+      if (fieldId && fieldId !== 'consent') {
+        showFieldError(fieldId, control.validity.typeMismatch && control.type === 'email'
+          ? 'Enter a valid email address, like name@example.com.' : control.validationMessage);
+        return;
+      }
+    }
     if (!consentGiven) {
-      setError('Please confirm consent so we can deliver your requested pack.');
+      showFieldError('consent', 'Confirm consent before submitting.');
       return;
     }
-    if (isTest) {
-      setSubmittedRef('TEST');
+    if (isTest || isDemo) {
+      setSubmittedRef(isDemo ? 'DEMO' : 'TEST');
       return;
     }
 
@@ -357,16 +389,12 @@ export function PublicVisitorPage({
         interactionDurationSeconds,
         referenceCode: refCode,
       });
-      localStorage.removeItem(draftKey);
+      try { localStorage.removeItem(draftKey); } catch { /* storage may be unavailable */ }
       setSubmittedInstantMsg(wantsInstantMessage);
       setSubmittedRef(refCode);
       rememberVisitor(refCode);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? `${err.message}. Your details are safely saved on this device—tap submit to retry.`
-          : 'Temporary connection issue. Your details are saved—please retry.'
-      );
+    } catch {
+      setError('Your request couldn’t be sent. Check your connection and try again.');
     } finally {
       setSubmitting(false);
     }
@@ -375,7 +403,7 @@ export function PublicVisitorPage({
   return (
     <div
       ref={rootRef}
-      className={`${isPreview ? 'min-h-full' : 'min-h-screen'} w-full overflow-x-hidden`}
+      className={`visitor-page ${isPreview ? 'min-h-full' : 'min-h-screen'} w-full overflow-x-hidden`}
       style={{
         backgroundColor: branding.pageBackground,
         color: branding.textColor,
@@ -383,22 +411,20 @@ export function PublicVisitorPage({
     >
       {/* Top Exit bar only when viewing live public test from workspace */}
       {!isPreview && onExitPublic && (
-        <div className="bg-[var(--dark-page)] text-white px-4 py-2.5 flex items-center justify-between text-xs">
+        <div className="visitor-exit-bar bg-[var(--dark-page)] text-white px-4 py-1 flex items-center justify-between text-xs">
           <button
             type="button"
             onClick={onExitPublic}
-            className="inline-flex items-center gap-1.5 font-medium hover:underline min-h-[36px]"
+            className="inline-flex items-center gap-1.5 font-medium hover:underline"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             {exitPublicLabel}
           </button>
-          <span className="font-mono-tabular text-[var(--brand-muted)]">
-            Public QR Destination · /{page.slug}
-          </span>
+          {isDemo && <span>Visitor demo</span>}
         </div>
       )}
 
-      <div className="max-w-md mx-auto px-4 py-6 pb-16 space-y-5">
+      <div className="visitor-shell max-w-lg mx-auto space-y-4">
         {/* Exhibitor Header */}
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -422,20 +448,20 @@ export function PublicVisitorPage({
             )}
             <div className="min-w-0">
               <p className="font-semibold text-sm truncate">{content.companyName}</p>
-              <p className="text-xs opacity-70 truncate">
+              <p className="text-xs opacity-80">
                 {content.eventName} · {content.boothNumber}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <Globe className="w-3.5 h-3.5 opacity-60" />
+            <Globe className="w-4 h-4 opacity-80" aria-hidden="true" />
             <Select
               ariaLabel="Language"
               value={lang}
               onChange={(val) => setLang(val as 'en' | 'sw' | 'fr')}
               variant="light"
-              size="xs"
+              size="md"
               className="w-[74px]"
               options={[
                 { value: 'en', label: 'EN' },
@@ -524,11 +550,16 @@ export function PublicVisitorPage({
         )}
 
         {/* Main Card: Form OR Thank You Screen */}
-        {isTest && submittedRef ? (
-          <section className={`${radiusClass} p-6 border border-black/10 space-y-3`} style={{ backgroundColor: branding.cardBackground }} role="status">
+        {(isTest || isDemo) && submittedRef ? (
+          <section className={`${radiusClass} p-6 border border-black/10 space-y-3`} style={{ backgroundColor: branding.cardBackground }}>
             <CheckCircle2 className="w-8 h-8 text-emerald-700" aria-hidden="true" />
-            <h1 className="text-xl font-semibold">Test submission complete</h1>
-            <p className="text-sm">The form accepted your sample details. Live metrics and leads are unchanged, and no messages were sent.</p>
+            <h1 ref={successHeadingRef} tabIndex={-1} className="text-xl font-semibold">{isDemo ? 'Demo submission complete' : 'Test submission complete'}</h1>
+            <p className="text-sm">{isDemo ? 'You’ve completed the visitor flow. This demo simulates material delivery.' : 'The form accepted your sample details. Live metrics and leads are unchanged, and no messages were sent.'}</p>
+            {isDemo && <button type="button" className="visitor-retry" onClick={() => {
+              setSubmittedRef(null);
+              setConsentGiven(false);
+              requestAnimationFrame(() => formRef.current?.querySelector<HTMLInputElement>('input')?.focus());
+            }}>Return to the demo form</button>}
           </section>
         ) : submittedRef || (isPreview && previewStage === 'thankyou') ? (
           <div
@@ -543,12 +574,14 @@ export function PublicVisitorPage({
                 <p className="text-xs font-mono-tabular opacity-70">
                   Reference {submittedRef || 'PREVIEW'}
                 </p>
-                <h2
+                <h1
+                  ref={successHeadingRef}
+                  tabIndex={-1}
                   className="text-xl font-semibold leading-snug"
                   style={{ fontFamily: branding.headingFont }}
                 >
                   {content.thankYouMessage}
-                </h2>
+                </h1>
               </div>
             </div>
 
@@ -714,126 +747,137 @@ export function PublicVisitorPage({
           </div>
         ) : (
           <form
+            ref={formRef}
             onSubmit={handleSubmit}
-            className={`${radiusClass} p-6 shadow-sm border border-black/10 space-y-5`}
+            noValidate
+            onChange={(event) => {
+              const id = (event.target as HTMLElement).closest<HTMLElement>('[data-field-id]')?.dataset.fieldId;
+              const correctedContact = needsEitherContact && id === 'fld_email' && fieldError?.fieldId === 'fld_phone';
+              if (fieldError && (id === fieldError.fieldId || correctedContact)) setFieldError(null);
+            }}
+            className="visitor-capture-form"
             style={{ backgroundColor: branding.cardBackground }}
           >
-            <div>
+            <div className="visitor-intro">
               <p
-                className="text-xs font-semibold mb-1.5"
-                style={{ color: branding.accentColor }}
+                className="visitor-offer"
+                style={{ backgroundColor: branding.accentColor, color: accentInk }}
               >
                 {content.offerLabel}
               </p>
               <h1
-                className="text-2xl font-semibold leading-tight mb-2"
+                className="visitor-form-title"
                 style={{ fontFamily: branding.headingFont }}
               >
                 {content.headline}
               </h1>
-              <p className="text-sm opacity-80 leading-relaxed">{content.description}</p>
+              <p>{content.description}</p>
             </div>
 
             {/* Resources available before submission if configured */}
-            {visibleResources.some((r) => r.availability === 'before_and_after') && (
+            {beforeSubmitResources.length > 0 && (
               <div className="space-y-2 pt-1">
-                {visibleResources
-                  .filter((r) => r.availability === 'before_and_after')
-                  .map((res) => (
-                    <a
-                      key={res.id}
-                      href={res.url}
-                      onClick={(e) => e.preventDefault()}
-                      className="flex items-center justify-between p-3 rounded-xl border border-black/10 text-xs font-medium min-h-[44px]"
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <Download className="w-3.5 h-3.5" style={{ color: branding.accentColor }} />
-                        {res.label}
-                      </span>
-                      <span className="opacity-60">Instant PDF</span>
-                    </a>
-                  ))}
+                {beforeSubmitResources.map((res) => (
+                  <a
+                    key={res.id}
+                    href={res.url}
+                    onClick={(event) => { if (isPreview || isTest || isDemo) event.preventDefault(); }}
+                    className="flex items-center justify-between p-3 rounded-xl border border-black/10 text-xs font-medium min-h-[44px]"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Download className="w-3.5 h-3.5" style={{ color: branding.accentColor }} />
+                      {res.label}
+                    </span>
+                    <span className="opacity-75">Open</span>
+                  </a>
+                ))}
               </div>
             )}
 
-            <div className="pt-2 border-t border-black/10 space-y-4">
-              <p className="text-sm font-semibold">{content.formHeading}</p>
+            <section className="visitor-form-section">
+              <h2>{content.formHeading}</h2>
+              <VisitorFormFields fields={page.fields} contact={{ fullName, phone, email, company, position }}
+                onContact={(key, value) => ({ fullName: setFullName, phone: setPhone, email: setEmail, company: setCompany, position: setPosition }[key](value))}
+                countryCode={countryCode} onCountryCode={setCountryCode} countries={COUNTRY_CODES}
+                answers={customAnswers} onAnswer={(id, value) => {
+                  setCustomAnswers((current) => ({ ...current, [id]: value }));
+                  if (fieldError?.fieldId === id) setFieldError(null);
+                }}
+                interestFieldId={interestField?.id} interests={selectedInterests} onInterests={(values) => {
+                  setSelectedInterests(values);
+                  if (fieldError && fieldError.fieldId === interestField?.id) setFieldError(null);
+                }}
+                interestOptions={interestOptions} accentColor={branding.accentColor} fieldError={fieldError}
+                contactHint={needsEitherContact ? 'Enter a WhatsApp number or email address. One is enough.' : undefined} />
+            </section>
 
-              <VisitorFormFields fields={page.fields} contact={{fullName,phone,email,company,position}} onContact={(key,value)=>({fullName:setFullName,phone:setPhone,email:setEmail,company:setCompany,position:setPosition}[key](value))} countryCode={countryCode} onCountryCode={setCountryCode} countries={COUNTRY_CODES} answers={customAnswers} onAnswer={(id,value)=>setCustomAnswers(current=>({...current,[id]:value}))} interestFieldId={interestField?.id} interests={selectedInterests} onInterests={setSelectedInterests} interestOptions={interestOptions} accentColor={branding.accentColor} />
-
-              {/* Resource Checkboxes */}
-              <div>
-                <p className="text-xs font-medium mb-2">
-                  {LANGUAGES[lang].resourcesTitle}
-                </p>
-                <div className="space-y-2">
+            {visibleResources.length > 0 && (
+              <fieldset className="visitor-resources">
+                <legend>{LANGUAGES[lang].resourcesTitle}</legend>
+                <div className="visitor-check-list">
                   {visibleResources.map((res) => (
-                    <label
-                      key={res.id}
-                      className="flex items-center gap-3 p-3 rounded-xl border border-black/10 min-h-[44px] cursor-pointer text-xs font-medium"
-                    >
+                    <label key={res.id} className="visitor-check-row">
                       <input
                         type="checkbox"
                         checked={selectedResources.includes(res.label)}
                         onChange={() => toggleResource(res.label)}
-                        className="w-4 h-4"
                       />
                       <span>{res.label}</span>
                     </label>
                   ))}
                 </div>
-              </div>
+              </fieldset>
+            )}
 
-              {/* Immediate Automated Message Preference */}
-              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-black/10 bg-black/[0.02] cursor-pointer text-xs leading-relaxed">
+            <section className="visitor-form-section visitor-submit-section">
+              <label className="visitor-check-row">
                 <input
                   type="checkbox"
                   checked={wantsInstantMessage}
                   onChange={(e) => setWantsInstantMessage(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 shrink-0"
                 />
                 <span>
-                  <strong className="block text-xs font-semibold">
-                    {isTest ? 'Simulate the instant welcome and materials message' : 'Send me the instant welcome & materials message right away'}
+                  <strong>
+                    {isDemo || isTest ? 'Simulate sending the pack' : 'Send me the welcome message and pack now'}
                   </strong>
-                  <span className="opacity-75">
-                    {isTest ? 'This tests the preference only. No message will be sent.' : 'Uncheck to leave out the immediate automated WhatsApp/email message and only save your inquiry for stand follow-up.'}
+                  <span className="visitor-field-hint">
+                    {isDemo || isTest ? 'This only demonstrates the delivery preference.' : 'Uncheck to save your inquiry for stand follow-up.'}
                   </span>
                 </span>
               </label>
 
-              {/* Explicit GDPR / KDPA Consent */}
-              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-black/10 bg-black/[0.02] cursor-pointer text-xs leading-relaxed">
+              <label className="visitor-check-row" data-field-id="consent">
                 <input
                   type="checkbox"
                   checked={consentGiven}
                   onChange={(e) => setConsentGiven(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 shrink-0"
+                  required
+                  aria-invalid={fieldError?.fieldId === 'consent' || undefined}
+                  aria-labelledby={`${consentId}-label`}
+                  aria-describedby={`${consentId}-notice${fieldError?.fieldId === 'consent' ? ` ${consentId}-error` : ''}`}
                 />
                 <span>
-                  <strong className="inline-flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5" style={{ color: branding.accentColor }} />
-                    {LANGUAGES[lang].consentPrefix}:
-                  </strong>{' '}
-                  {content.privacyNotice}
+                  <strong id={`${consentId}-label`} className="inline-flex items-center gap-1.5">
+                    <ShieldCheck size={15} aria-hidden="true" />
+                    {LANGUAGES[lang].consentPrefix}
+                  </strong>
+                  <span id={`${consentId}-notice`} className="visitor-field-hint">{content.privacyNotice}</span>
+                  {fieldError?.fieldId === 'consent' && <span id={`${consentId}-error`} className="visitor-field-error">{fieldError.message}</span>}
                 </span>
               </label>
 
-              {error && (
-                <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
-                  {error}
-                </div>
-              )}
+              <p role="alert" className="sr-only">{fieldError?.message}</p>
+              <p role="alert" className="visitor-submit-error">{error}</p>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className={`w-full min-h-[48px] py-3.5 px-5 text-sm font-semibold shadow-sm transition-opacity disabled:opacity-60 ${buttonRadius}`}
+                className="visitor-submit"
                 style={{ backgroundColor: branding.accentColor, color: accentInk }}
               >
-                {isTest ? 'Submit test' : submitting ? 'Sending Pack...' : content.buttonText || LANGUAGES[lang].submit}
+                {submitting ? 'Sending pack…' : isTest ? 'Submit test' : content.buttonText || LANGUAGES[lang].submit}
               </button>
-            </div>
+            </section>
           </form>
         )}
           </>

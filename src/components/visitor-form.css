@@ -1,0 +1,109 @@
+.visitor-page {
+  --capture-line: #d7d3df;
+  --capture-control-border: #8b8499;
+  --capture-ink: #231c31;
+  --capture-secondary: #625a6e;
+  --capture-soft: #f8f6fb;
+  --capture-error: #a2233c;
+  --capture-focus: #6044a0;
+}
+
+.visitor-page .visitor-shell { padding: 16px clamp(10px, 4vw, 22px) max(32px, env(safe-area-inset-bottom)); }
+.visitor-exit-bar button { min-height: 44px; }
+
+.visitor-capture-form {
+  display: grid;
+  gap: 20px;
+  border: 1px solid var(--capture-line);
+  border-radius: clamp(17px, 4vw, 26px);
+  padding: clamp(13px, 4vw, 25px);
+  color: var(--capture-ink);
+  box-shadow: 0 8px 24px #2415380a;
+}
+
+.visitor-intro { padding-bottom: 16px; border-bottom: 1px solid var(--capture-line); }
+.visitor-intro > p:last-child { font-size: 15px; line-height: 1.5; color: var(--capture-secondary); }
+.visitor-intro .visitor-offer {
+  display: inline-block;
+  max-width: 100%;
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.visitor-form-title { margin: 7px 0; font-size: clamp(25px, 6vw, 33px); line-height: 1.16; font-weight: 700; letter-spacing: -.035em; }
+.visitor-form-section { display: grid; gap: 14px; min-width: 0; }
+.visitor-form-section h2, .visitor-resources > legend { font-size: 17px; font-weight: 700; line-height: 1.3; }
+.visitor-field { min-width: 0; }
+.visitor-field > label, .visitor-field > legend { display: block; margin-bottom: 5px; font-size: 14px; font-weight: 600; }
+.visitor-field-marker { margin-inline-start: 7px; color: var(--capture-secondary); font-size: 12px; font-weight: 500; }
+.visitor-field-hint { display: block; margin-top: 5px; color: var(--capture-secondary); font-size: 13px; line-height: 1.42; }
+.visitor-field-error { display: block; margin-top: 5px; color: var(--capture-error); font-size: 13px; line-height: 1.42; font-weight: 600; }
+.visitor-phone-row { display: grid; grid-template-columns: minmax(108px, .39fr) minmax(0, 1fr); gap: 6px; }
+
+html .visitor-capture-form .visitor-field :is(input, select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 1px solid var(--capture-control-border);
+  border-radius: 9px;
+  color: var(--capture-ink);
+  background: #fff;
+  color-scheme: light;
+  font: inherit;
+  font-size: 16px;
+}
+.visitor-field input::placeholder, .visitor-field textarea::placeholder { color: var(--capture-secondary); opacity: 1; }
+.visitor-field input[aria-invalid="true"], .visitor-field select[aria-invalid="true"], .visitor-field textarea[aria-invalid="true"],
+.visitor-check-row:has(input[aria-invalid="true"]) { outline: 1px solid var(--capture-error); outline-offset: -1px; }
+.visitor-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.visitor-choices button {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--capture-control-border);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--capture-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.visitor-choices button:not([aria-pressed="true"]):hover { background: var(--capture-soft); }
+.visitor-check-list { display: grid; gap: 6px; margin-top: 8px; }
+.visitor-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px;
+  border: 1px solid var(--capture-line);
+  border-radius: 10px;
+  background: var(--capture-soft);
+  font-size: 14px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.visitor-check-row > input { width: 18px; height: 18px; margin: 1px 0 0; flex: none; color-scheme: light; }
+.visitor-check-row > span { min-width: 0; overflow-wrap: anywhere; }
+.visitor-submit-section { gap: 8px; }
+.visitor-submit, .visitor-retry {
+  min-height: 50px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.visitor-submit { width: 100%; margin-top: 4px; }
+.visitor-submit:disabled { opacity: .65; cursor: wait; }
+.visitor-retry { border: 1px solid var(--capture-control-border); }
+.visitor-submit-error:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.visitor-submit-error:not(:empty) { color: var(--capture-error); font-size: 14px; font-weight: 600; }
+.visitor-capture-form :is(a, input, button, select, textarea):focus-visible, .visitor-retry:focus-visible {
+  outline: 2px solid var(--capture-focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
