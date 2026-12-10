@@ -1303,7 +1303,11 @@ export default function App() {
       }
     }
 
-    addToast(change.kind === 'create' ? 'Meeting scheduled' : 'Meeting rescheduled', 'success');
+    const meetingStart = new Date(meeting.startIso).toLocaleString(undefined, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+    addToast(change.kind === 'create' ? 'Meeting scheduled' : 'Meeting rescheduled', 'success', `${meeting.title}, ${meetingStart}`);
   };
 
   const handleDeleteLead = async (lead: Lead) => {

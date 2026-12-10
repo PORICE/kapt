@@ -270,6 +270,7 @@ export function LeadsWorkspace({
   const [calendarSyncBusy, setCalendarSyncBusy] = useState(false);
   const meetingSectionRef = useRef<HTMLDivElement>(null);
   const resultsSummaryRef = useRef<HTMLParagraphElement>(null);
+  const focusResultsAfterFilter = useRef(false);
 
   const boardVisible = viewMode === 'board' && !selectedLead && !requestedLeadId;
   useLayoutEffect(() => {
@@ -426,8 +427,8 @@ export function LeadsWorkspace({
   for (const value of selectedTags) activeFilters.push({ name: 'Tag', value, remove: () => toggleSegmentPill(setSelectedTags, value) });
 
   const removeResultFilter = (event: React.MouseEvent<HTMLButtonElement>, remove: () => void) => {
+    focusResultsAfterFilter.current = event.detail === 0;
     remove();
-    if (event.detail === 0) resultsSummaryRef.current?.focus({ preventScroll: true });
   };
 
   const filteredLeads = useMemo(() => {
@@ -497,6 +498,34 @@ export function LeadsWorkspace({
     searchQuery,
     sortBy,
   ]);
+
+  const resultCount = filteredLeads.length === eventLeads.length
+    ? `${filteredLeads.length} ${filteredLeads.length === 1 ? 'lead' : 'leads'}`
+    : `${filteredLeads.length} of ${eventLeads.length} leads`;
+  const filterKey = JSON.stringify([
+    eventFilter, searchQuery.toLowerCase(), stageFilter, tierFilter, deliveryFilter, campaignFilter,
+    selectedInterests, selectedLocations, selectedTags,
+  ]);
+  const lastReportedFilter = useRef(filterKey);
+  const [filterAnnouncement, setFilterAnnouncement] = useState<{ key: string; text: string } | null>(null);
+
+  useLayoutEffect(() => {
+    if (!focusResultsAfterFilter.current) return;
+    focusResultsAfterFilter.current = false;
+    resultsSummaryRef.current?.focus({ preventScroll: true });
+    lastReportedFilter.current = filterKey;
+    setFilterAnnouncement(null);
+  }, [filterKey]);
+
+  useEffect(() => {
+    if (selectedLead || requestedLeadId || lastReportedFilter.current === filterKey) return;
+    // Coalesce fast typing and report each filter change even if the count stays the same.
+    const timer = window.setTimeout(() => {
+      lastReportedFilter.current = filterKey;
+      setFilterAnnouncement({ key: filterKey, text: `${eventScope}. Showing ${resultCount}.` });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [eventScope, filterKey, requestedLeadId, resultCount, selectedLead]);
 
   const leadSummary = useMemo(() => {
     const hot = leads.filter((lead) => lead.scoreCategory === 'hot').length;
@@ -594,7 +623,7 @@ export function LeadsWorkspace({
             }
             available = retry;
             const messages = [
-              undone > 0 && (source === 'bulk' ? `Undid ${undone} stage ${undone === 1 ? 'change' : 'changes'}.` : 'Stage move undone.'),
+              undone > 0 && (source === 'bulk' ? `Undid ${undone} stage ${undone === 1 ? 'change' : 'changes'}.` : `Moved ${moving[0].fullName} back to ${saved[0].fromLabel}`),
               skipped > 0 && (source === 'bulk' ? `Skipped ${skipped} changed or unavailable ${skipped === 1 ? 'lead' : 'leads'}.` : 'Undo skipped. The lead changed or is no longer available.'),
               retry.length > 0 && 'Couldn’t save the undo. Try again from the original notification.',
             ].filter((message): message is string => typeof message === 'string');
@@ -1262,12 +1291,13 @@ export function LeadsWorkspace({
               <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             </button>
           )}
-          <p className="leads-result-count" role="status" ref={resultsSummaryRef} tabIndex={-1}>
+          <p className="leads-result-count" ref={resultsSummaryRef} tabIndex={-1}>
             <span className="sr-only">{eventScope}. </span>
-            {filteredLeads.length === eventLeads.length
-              ? `${filteredLeads.length} ${filteredLeads.length === 1 ? 'lead' : 'leads'}`
-              : `${filteredLeads.length} of ${eventLeads.length} leads`}
+            {resultCount}
           </p>
+          <div className="sr-only" role="status" aria-atomic="true" aria-label="Filter results">
+            {filterAnnouncement && <span key={filterAnnouncement.key}>{filterAnnouncement.text}</span>}
+          </div>
         </div>
         {(eventFilter !== 'all' || activeFilters.length > 0) && (
           <div className="leads-active-filters" role="group" aria-label="Active filters">

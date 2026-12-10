@@ -110,14 +110,23 @@ export function ToastStack({
   toasts: ToastItem[];
   onDismiss: (id: string) => void;
 }) {
-  if (toasts.length === 0) return null;
   return (
-    <div
-      className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none toast-in"
-      aria-live="polite"
-    >
-      {toasts.map((toast) => <ToastNotification key={toast.id} toast={toast} onDismiss={onDismiss} />)}
-    </div>
+    <>
+      <div className="sr-only" aria-live="polite" aria-relevant="additions" aria-atomic="false">
+        {toasts.map(({ id, title, description, action }) => {
+          const message = [title, description, action && `${action.label} available`]
+            .filter((part): part is string => Boolean(part))
+            .map((part) => /[.!?]$/.test(part) ? part : `${part}.`)
+            .join(' ');
+          return <div key={id}>{message}</div>;
+        })}
+      </div>
+      {toasts.length > 0 && (
+        <div className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none toast-in">
+          {toasts.map((toast) => <ToastNotification key={toast.id} toast={toast} onDismiss={onDismiss} />)}
+        </div>
+      )}
+    </>
   );
 }
 
