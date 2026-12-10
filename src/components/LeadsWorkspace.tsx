@@ -227,13 +227,7 @@ export function LeadsWorkspace({
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'hottest' | 'uncontacted'>('newest');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [viewMode, setViewMode] = useState<'table' | 'board'>(() => {
-    try {
-      return (localStorage.getItem('kapt_leads_view') || localStorage.getItem('expolead_leads_view')) === 'board' ? 'board' : 'table';
-    } catch {
-      return 'table';
-    }
-  });
+  const [viewMode, setViewMode] = useState<'table' | 'board'>('table');
   const [draggedLeadId, setDraggedLeadId] = useState<string | null>(null);
   const [dragOverStage, setDragOverStage] = useState<LeadStage | null>(null);
   const [offlineSyncing, setOfflineSyncing] = useState(false);
@@ -536,14 +530,6 @@ export function LeadsWorkspace({
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
-  const handleChangeViewMode = (mode: 'table' | 'board') => {
-    setViewMode(mode);
-    try {
-      localStorage.setItem('kapt_leads_view', mode);
-    } catch {
-      // Ignore storage errors
-    }
-  };
 
   const handleMoveLeadStages = async (leadIds: string[], targetStage: LeadStage, source: 'drag' | 'card' | 'details' | 'bulk') => {
     const leadIdSet = new Set(leadIds);
@@ -948,7 +934,7 @@ export function LeadsWorkspace({
           >
             <button
               type="button"
-              onClick={() => handleChangeViewMode('table')}
+              onClick={() => setViewMode('table')}
               aria-pressed={viewMode === 'table'}
               className={`inline-flex items-center gap-1 px-2.5 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                 viewMode === 'table'
@@ -961,7 +947,7 @@ export function LeadsWorkspace({
             </button>
             <button
               type="button"
-              onClick={() => handleChangeViewMode('board')}
+              onClick={() => setViewMode('board')}
               aria-pressed={viewMode === 'board'}
               className={`inline-flex items-center gap-1 px-2.5 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                 viewMode === 'board'
@@ -2634,12 +2620,16 @@ export function LeadsWorkspace({
                             tone={
                               mtg.syncStatus === 'synced'
                                 ? 'success'
+                                : mtg.syncStatus === 'error'
+                                ? 'warning'
                                 : mtg.syncStatus === 'ics_exported'
                                 ? 'info'
                                 : 'neutral'
                             }
                             label={
-                              mtg.provider === 'google'
+                              mtg.syncStatus === 'error'
+                                ? 'Calendar sync needed'
+                                : mtg.provider === 'google'
                                 ? 'Google Synced'
                                 : mtg.provider === 'gmail'
                                 ? 'Gmail / Mobile'

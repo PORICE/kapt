@@ -58,6 +58,8 @@ import { provisionWorkspaceWithSampleData, type OnboardingInput } from './lib/se
 import { createDemoDataset } from './lib/demoData';
 import { applyLeadTaskChange, type LeadTaskChange } from './lib/followUpTasks';
 import { getPipelineStagePatch, type PipelineStageChange } from './lib/pipelineStageChange';
+import { prepareLeadMeetingChange, sameMeetingSlot, type CalendarMeetingChange } from './lib/leadMeetings';
+import { rescheduleGoogleCalendarEvent } from './lib/calendarSync';
 import { THEME_COLORS } from './lib/theme';
 import { exportLeadsToCsv } from './lib/exportUtils';
 import { calculateLeadScore, DEFAULT_SCORING_RULES } from './lib/scoring';
@@ -1220,6 +1222,58 @@ export default function App() {
     });
   };
 
+  const handleCalendarMeetingChange = async (leadId: string, change: CalendarMeetingChange) => {
+    if (!user || !workspace) throw new Error('This workspace is unavailable.');
+    const workspaceId = workspace.id;
+    const organizer = { organizerName: user.displayName || workspace.primaryContact || 'Exhibition Team', organizerEmail: user.email || '' };
+    const activityId = `tl_${crypto.randomUUID()}`;
+    const leadRef = doc(db, 'workspaces', workspaceId, 'leads', leadId);
+    const isDemo = workspaceId === 'ws_demo_horizon';
+    const prepare = (lead?: Lead) => {
+      if (!lead) throw new Error('This lead is no longer available.');
+      return prepareLeadMeetingChange(lead, change, organizer, activityId);
+    };
+
+    const saved = isDemo ? prepare(leadScopeRef.current.leads.find(({ id }) => id === leadId)) : await runTransaction(db, async (transaction) => {
+      const snapshot = await transaction.get(leadRef);
+      const result = prepare(snapshot.exists() ? snapshot.data() as Lead : undefined);
+      if (result.patch) transaction.update(leadRef, { ...result.patch, updatedAt: serverTimestamp() });
+      return result;
+    });
+
+    if (isDemo && saved.patch) {
+      const apply = (items: Lead[]) => items.map((lead) => lead.id === leadId ? { ...lead, ...saved.patch, updatedAt: new Date().toISOString() } : lead);
+      leadScopeRef.current = { ...leadScopeRef.current, leads: apply(leadScopeRef.current.leads) };
+      setLeads(apply);
+    }
+    if (saved.patch) void writeAuditLog(change.kind === 'create' ? 'Meeting Scheduled' : 'Meeting Rescheduled', leadId, saved.meeting.title);
+
+    const { meeting } = saved;
+    if (!isDemo && change.kind === 'reschedule' && meeting.provider === 'google' && meeting.externalEventId && meeting.syncStatus !== 'synced') {
+      const token = getGoogleCalendarToken();
+      try {
+        if (!token) throw new Error('Google Calendar session unavailable');
+        await rescheduleGoogleCalendarEvent(token, meeting.externalEventId, meeting);
+        await runTransaction(db, async (transaction) => {
+          const snapshot = await transaction.get(leadRef);
+          if (!snapshot.exists()) return;
+          const meetings = (snapshot.data() as Lead).meetings || [];
+          const current = meetings.find(({ id }) => id === meeting.id);
+          if (!current || !sameMeetingSlot(current, meeting) || current.externalEventId !== meeting.externalEventId) return;
+          transaction.update(leadRef, {
+            meetings: meetings.map((item) => item.id === current.id ? { ...item, syncStatus: 'synced' } : item),
+            updatedAt: serverTimestamp(),
+          });
+        });
+      } catch {
+        addToast('Meeting saved in Kapt', 'warning', 'Google Calendar could not sync. Reconnect in Settings, then reopen the meeting and save to retry.');
+        return;
+      }
+    }
+
+    addToast(change.kind === 'create' ? 'Meeting scheduled' : 'Meeting rescheduled', 'success');
+  };
+
   const handleDeleteLead = async (lead: Lead) => {
     if (!workspace) return;
     if (workspace.id === 'ws_demo_horizon') {
@@ -1719,7 +1773,7 @@ export default function App() {
       <div className="min-h-screen flex flex-col md:flex-row bg-[var(--bg-page)] dark:bg-[var(--dark-page)] text-[var(--text-primary)] dark:text-[var(--dark-text)]">
         {/* Subtle background depth removed for strict monochrome */}        {/* Desktop sidebar navigation */}
         <aside
-          className="kapt-floating-sidebar hidden md:flex shrink-0 flex-col bg-[var(--bg-surface)] dark:bg-[var(--dark-panel)] border border-[var(--border-default)] sticky no-print transition-[width] duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)]"
+          className="kapt-floating-sidebar hidden md:flex shrink-0 flex-col bg-[var(--bg-surface)] dark:bg-[var(--dark-panel)] border border-[var(--border-default)] sticky no-print transition-[width] duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
           style={{ width: sidebarCollapsed ? 76 : 232 }}
           data-collapsed={sidebarCollapsed ? 'true' : 'false'}
         >
@@ -1918,7 +1972,7 @@ export default function App() {
         </header>
 
         {/* Main Workspace Content */}
-        <main className="workspace-main flex-1 max-w-[1300px] w-full mx-auto px-4 sm:px-6 py-6 pb-24 md:pb-12">
+        <main className={`workspace-main flex-1 w-full min-w-0 mx-auto px-4 sm:px-6 py-6 pb-24 md:pb-12 ${section === 'overview' ? '' : 'max-w-[1300px]'}`}>
           <div key={section} className="page-entrance">
           <div className="workspace-panel-tools flex justify-end no-print">
             <button type="button" onClick={() => setCommandOpen(true)} aria-label="Search workspace" title="Search workspace (⌘K)" className="w-10 h-10 inline-flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] transition-colors">
@@ -2043,6 +2097,8 @@ export default function App() {
               leads={leads}
               members={members}
               viewer={taskViewer}
+              onSaveMeeting={handleCalendarMeetingChange}
+              defaultMeetingDuration={workspace.integrations?.calendar_preferences?.defaultDurationMinutes || 30}
               onOpenLead={setSelectedLead}
               onOpenEvent={(id) => {
                 setActiveEventId(id);

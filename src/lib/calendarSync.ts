@@ -85,6 +85,22 @@ export async function deleteGoogleCalendarEvent(
   }
 }
 
+export async function rescheduleGoogleCalendarEvent(
+  accessToken: string,
+  eventId: string,
+  { startIso, endIso, timezone }: Pick<CalendarEventPayload, 'startIso' | 'endIso' | 'timezone'>,
+): Promise<void> {
+  const response = await fetch(
+    `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=none`,
+    {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ start: { dateTime: startIso, timeZone: timezone }, end: { dateTime: endIso, timeZone: timezone } }),
+    },
+  );
+  if (!response.ok) throw new Error('Google Calendar could not update this meeting.');
+}
+
 function toCompactUtc(iso: string): string {
   return new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
 }
