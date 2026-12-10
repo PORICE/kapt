@@ -58,7 +58,7 @@ import { createDemoDataset } from './lib/demoData';
 import { THEME_COLORS } from './lib/theme';
 import { exportLeadsToCsv } from './lib/exportUtils';
 import { calculateLeadScore, DEFAULT_SCORING_RULES } from './lib/scoring';
-import { ASSET_IMAGES, DEFAULT_FORM_FIELDS, DEFAULT_RESOURCES } from './lib/templates';
+import { DEFAULT_FORM_FIELDS, DEFAULT_RESOURCES, DEFAULT_TEMPLATE_ID, normalizePageBranding } from './lib/templates';
 import type {
   AppSection,
   AuditLog,
@@ -100,7 +100,7 @@ const DEMO_PUBLIC_PAGE: PublicPage = {
   eventName: 'Africa Build & PropTech Expo 2026',
   boothNumber: 'Hall A · Booth B-14',
   companyName: 'Horizon Industrial Ltd',
-  templateId: 'signal',
+  templateId: DEFAULT_TEMPLATE_ID,
   status: 'active',
   branding: {
     primaryColor: THEME_COLORS.darkPage,
@@ -111,10 +111,9 @@ const DEMO_PUBLIC_PAGE: PublicPage = {
     headingFont: 'Fraunces',
     bodyFont: 'Plus Jakarta Sans',
     buttonStyle: 'rounded',
-    cardRadius: 'md',
+    cardRadius: 'lg',
     spacing: 'comfortable',
     logoInitials: 'HI',
-    coverImage: ASSET_IMAGES.horizonCover,
   },
   content: {
     companyName: 'Horizon Industrial Ltd',
@@ -451,16 +450,23 @@ export default function App() {
         return;
       }
 
+      let currentOp: OperationType = OperationType.GET;
+      let currentPath = `users/${user.uid}`;
+
       try {
         const loadPromise = (async () => {
           // Ensure user doc exists
           const userRef = doc(db, 'users', user.uid);
+          currentOp = OperationType.GET;
+          currentPath = `users/${user.uid}`;
           const userSnap = await getDoc(userRef);
           let wsId: string | undefined;
 
           if (userSnap.exists()) {
             wsId = (userSnap.data() as { defaultWorkspaceId?: string }).defaultWorkspaceId;
           } else {
+            currentOp = OperationType.CREATE;
+            currentPath = `users/${user.uid}`;
             await setDoc(userRef, {
               uid: user.uid,
               email: (user.email || 'user@kapt.app').slice(0, 200),
@@ -472,22 +478,34 @@ export default function App() {
           }
 
           if (wsId) {
-            const wsSnap = await getDoc(doc(db, 'workspaces', wsId));
-            if (!cancelled && wsSnap.exists()) {
-              setWorkspace(wsSnap.data() as Workspace);
-              setNeedsOnboarding(false);
-              setLoadingWorkspace(false);
-              return;
+            try {
+              currentOp = OperationType.GET;
+              currentPath = `workspaces/${wsId}`;
+              const wsSnap = await getDoc(doc(db, 'workspaces', wsId));
+              if (!cancelled && wsSnap.exists()) {
+                setWorkspace(wsSnap.data() as Workspace);
+                setNeedsOnboarding(false);
+                setLoadingWorkspace(false);
+                return;
+              }
+            } catch (wsLookupErr) {
+              const wsLookupMsg = wsLookupErr instanceof Error ? wsLookupErr.message : String(wsLookupErr);
+              if (!wsLookupMsg.toLowerCase().includes('permission') && !wsLookupMsg.toLowerCase().includes('insufficient')) {
+                throw wsLookupErr;
+              }
+              // Stale or inaccessible defaultWorkspaceId: fall through to owned-workspace query recovery.
             }
           }
 
           // Recover the user's workspace even when background event/page seeding was interrupted.
+          currentOp = OperationType.LIST;
+          currentPath = 'workspaces';
           const q = query(collection(db, 'workspaces'), where('ownerId', '==', user.uid), limit(10));
           const qs = await getDocs(q);
           if (!cancelled) {
             const recoveredWorkspace = qs.docs[0]?.data() as Workspace | undefined;
             if (recoveredWorkspace) {
-              if (!wsId) {
+              if (wsId !== recoveredWorkspace.id) {
                 updateDoc(userRef, {
                   defaultWorkspaceId: recoveredWorkspace.id,
                   updatedAt: serverTimestamp(),
@@ -515,7 +533,7 @@ export default function App() {
           setNeedsOnboarding(true);
           addToast('Network connection slow or offline. Operating in offline mode.', 'warning');
         } else {
-          handleFirestoreError(err, OperationType.GET, 'workspaces');
+          handleFirestoreError(err, currentOp, currentPath);
         }
       } finally {
         if (!cancelled) setLoadingWorkspace(false);
@@ -870,9 +888,16 @@ export default function App() {
     scoreBreakdown: string[];
     interactionDurationSeconds: number;
     referenceCode: string;
+    tags?: string[];
   }) => {
     if (!workspace) return;
     const leadId = `lead_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+    const initialTags = Array.from(
+      new Set([
+        ...(payload.scoreCategory === 'hot' ? ['Hot Lead'] : []),
+        ...(payload.tags || []).map((t) => t.trim()).filter(Boolean),
+      ])
+    ).slice(0, 10);
     const newLead: Lead = {
       id: leadId,
       workspaceId: workspace.id,
@@ -899,7 +924,7 @@ export default function App() {
       deliveryStatus: 'delivered',
       deliveryChannel: payload.deliveryChannel,
       referenceCode: payload.referenceCode,
-      tags: payload.scoreCategory === 'hot' ? ['Hot Lead'] : [],
+      tags: initialTags,
       notes: [],
       tasks: [],
       timeline: [
@@ -952,6 +977,139 @@ export default function App() {
       addToast(`Captured ${payload.fullName} & sent ${payload.deliveryChannel} pack`, 'success');
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, `workspaces/${workspace.id}/leads/${leadId}`);
+    }
+  };
+
+  const handleImportLeads = async ({
+    leads: importedLeads,
+    newEvents,
+  }: {
+    leads: Lead[];
+    newEvents: EventItem[];
+  }) => {
+    if (!workspace || importedLeads.length === 0) return;
+
+    if (workspace.id === 'ws_demo_horizon') {
+      const now = new Date().toISOString();
+      if (newEvents.length > 0) {
+        setEvents((prev) => [
+          ...newEvents.map((evt) => ({ ...evt, createdAt: now, updatedAt: now })),
+          ...prev,
+        ]);
+      }
+      setLeads((prev) => [
+        ...importedLeads.map((lead) => ({ ...lead, createdAt: now, updatedAt: now })),
+        ...prev,
+      ]);
+      await writeAuditLog(
+        'Leads Imported via CSV',
+        `${importedLeads.length} lead(s)`,
+        newEvents.length > 0
+          ? `Created ${newEvents.length} exhibition(s) in demo workspace`
+          : 'Imported into demo workspace'
+      );
+      addToast(
+        `Imported ${importedLeads.length} lead${importedLeads.length === 1 ? '' : 's'}`,
+        'success',
+        newEvents.length > 0
+          ? `Created ${newEvents.length} new exhibition${newEvents.length === 1 ? '' : 's'}.`
+          : undefined
+      );
+      return;
+    }
+
+    try {
+      const operations: Array<{
+        ref: ReturnType<typeof doc>;
+        data: Record<string, unknown>;
+      }> = [];
+
+      newEvents.forEach((evt) => {
+        operations.push({
+          ref: doc(db, 'workspaces', workspace.id, 'events', evt.id),
+          data: {
+            id: evt.id,
+            workspaceId: workspace.id,
+            name: evt.name.slice(0, 140),
+            venue: (evt.venue || '').slice(0, 140),
+            country: (evt.country || '').slice(0, 80),
+            timezone: (evt.timezone || 'UTC').slice(0, 60),
+            startDate: (evt.startDate || '').slice(0, 30),
+            endDate: (evt.endDate || '').slice(0, 30),
+            boothNumber: (evt.boothNumber || '').slice(0, 40),
+            description: (evt.description || '').slice(0, 500),
+            status: evt.status || 'live',
+            leadGoal: Math.max(0, Math.round(evt.leadGoal || 100)),
+            boothCost: Math.max(0, Number(evt.boothCost || 0)),
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          },
+        });
+      });
+
+      importedLeads.forEach((lead) => {
+        operations.push({
+          ref: doc(db, 'workspaces', workspace.id, 'leads', lead.id),
+          data: {
+            id: lead.id,
+            workspaceId: workspace.id,
+            eventId: lead.eventId,
+            campaignId: lead.campaignId,
+            campaignName: (lead.campaignName || 'CSV Import').slice(0, 120),
+            fullName: lead.fullName.slice(0, 120),
+            company: (lead.company || '').slice(0, 120),
+            position: (lead.position || '').slice(0, 100),
+            email: (lead.email || '').slice(0, 200),
+            phone: (lead.phone || '').slice(0, 40),
+            countryCode: (lead.countryCode || '').slice(0, 10),
+            interests: (lead.interests || []).slice(0, 10),
+            requestedResources: (lead.requestedResources || []).slice(0, 15),
+            consentGiven: true,
+            consentVersion: (lead.consentVersion || 'csv-import').slice(0, 40),
+            score: Math.max(0, Math.min(100, Math.round(lead.score))),
+            scoreCategory: lead.scoreCategory,
+            scoreBreakdown: (lead.scoreBreakdown || []).slice(0, 20),
+            stage: lead.stage,
+            assignedTo: (lead.assignedTo || '').slice(0, 128),
+            assignedName: (lead.assignedName || '').slice(0, 120),
+            deliveryStatus: lead.deliveryStatus || 'delivered',
+            deliveryChannel: lead.deliveryChannel || 'email',
+            referenceCode: lead.referenceCode.slice(0, 30),
+            tags: (lead.tags || []).slice(0, 10),
+            notes: (lead.notes || []).slice(0, 50),
+            tasks: (lead.tasks || []).slice(0, 50),
+            timeline: (lead.timeline || []).slice(0, 100),
+            isDuplicate: Boolean(lead.isDuplicate),
+            estimatedValue: Math.max(0, Number(lead.estimatedValue || 0)),
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          },
+        });
+      });
+
+      for (let i = 0; i < operations.length; i += 400) {
+        const chunk = operations.slice(i, i + 400);
+        const batch = writeBatch(db);
+        chunk.forEach((op) => batch.set(op.ref, op.data));
+        await batch.commit();
+      }
+
+      await writeAuditLog(
+        'Leads Imported via CSV',
+        `${importedLeads.length} lead(s)`,
+        newEvents.length > 0
+          ? `Created ${newEvents.length} new exhibition(s): ${newEvents.map((e) => e.name).join(', ')}`
+          : 'Matched existing exhibition(s)'
+      );
+      addToast(
+        `Imported ${importedLeads.length} lead${importedLeads.length === 1 ? '' : 's'}`,
+        'success',
+        newEvents.length > 0
+          ? `Created ${newEvents.length} new exhibition${newEvents.length === 1 ? '' : 's'}.`
+          : undefined
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `workspaces/${workspace.id}/leads`);
     }
   };
 
@@ -1231,42 +1389,48 @@ export default function App() {
 
   const handleSaveVisitorPage = async (updated: VisitorPage, publish: boolean) => {
     if (!workspace) return;
+    const normalizedBranding = normalizePageBranding(updated.branding);
+    const normalizedPage: VisitorPage = {
+      ...updated,
+      templateId: DEFAULT_TEMPLATE_ID,
+      branding: normalizedBranding,
+    };
     if (workspace.id === 'ws_demo_horizon') {
       const nextPage = {
-        ...updated,
-        status: publish ? ('published' as const) : updated.status,
-        publishedAt: publish ? new Date().toISOString() : updated.publishedAt,
+        ...normalizedPage,
+        status: publish ? ('published' as const) : normalizedPage.status,
+        publishedAt: publish ? new Date().toISOString() : normalizedPage.publishedAt,
         publishedBy: user?.displayName || 'Admin',
         updatedAt: new Date().toISOString(),
       };
-      setPages((prev) => prev.map((page) => (page.id === updated.id ? nextPage : page)));
+      setPages((prev) => prev.map((page) => (page.id === normalizedPage.id ? nextPage : page)));
       await writeAuditLog(
         publish ? 'Visitor Page Published' : 'Visitor Page Draft Saved',
-        updated.content.companyName,
-        `Version v${updated.version}`
+        normalizedPage.content.companyName,
+        `Version v${normalizedPage.version}`
       );
       addToast(publish ? 'Visitor page published to all linked QR codes' : 'Draft saved', publish ? 'success' : 'info');
       return;
     }
     try {
-      await updateDoc(doc(db, 'workspaces', workspace.id, 'pages', updated.id), {
-        templateId: updated.templateId,
-        status: updated.status,
-        branding: updated.branding,
-        content: updated.content,
-        fields: updated.fields,
-        resources: updated.resources,
-        socialLinks: updated.socialLinks,
-        schedule: updated.schedule,
-        thankYou: updated.thankYou,
-        version: updated.version,
-        publishedAt: updated.publishedAt || '',
+      await updateDoc(doc(db, 'workspaces', workspace.id, 'pages', normalizedPage.id), {
+        templateId: normalizedPage.templateId,
+        status: normalizedPage.status,
+        branding: normalizedPage.branding,
+        content: normalizedPage.content,
+        fields: normalizedPage.fields,
+        resources: normalizedPage.resources,
+        socialLinks: normalizedPage.socialLinks,
+        schedule: normalizedPage.schedule,
+        thankYou: normalizedPage.thankYou,
+        version: normalizedPage.version,
+        publishedAt: normalizedPage.publishedAt || '',
         publishedBy: user?.displayName || 'Admin',
         updatedAt: serverTimestamp(),
       });
 
       if (publish) {
-        const linkedCampaigns = campaigns.filter((c) => c.pageId === updated.id || c.eventId === updated.eventId);
+        const linkedCampaigns = campaigns.filter((c) => c.pageId === normalizedPage.id || c.eventId === normalizedPage.eventId);
         for (const camp of linkedCampaigns) {
           await setDoc(doc(db, 'publicPages', camp.slug), {
             slug: camp.slug,
@@ -1274,18 +1438,18 @@ export default function App() {
             eventId: camp.eventId,
             campaignId: camp.id,
             campaignName: (camp.name || 'QR Campaign').slice(0, 120),
-            eventName: (updated.content.eventName || '').slice(0, 140),
-            boothNumber: (updated.content.boothNumber || '').slice(0, 40),
-            companyName: (updated.content.companyName || workspace.name || 'Exhibitor').slice(0, 120),
-            templateId: updated.templateId,
+            eventName: (normalizedPage.content.eventName || '').slice(0, 140),
+            boothNumber: (normalizedPage.content.boothNumber || '').slice(0, 40),
+            companyName: (normalizedPage.content.companyName || workspace.name || 'Exhibitor').slice(0, 120),
+            templateId: normalizedPage.templateId,
             status: camp.status === 'active' ? 'active' : 'paused',
-            branding: updated.branding,
-            content: updated.content,
-            fields: updated.fields,
-            resources: updated.resources,
-            socialLinks: updated.socialLinks,
-            schedule: updated.schedule,
-            thankYou: updated.thankYou,
+            branding: normalizedPage.branding,
+            content: normalizedPage.content,
+            fields: normalizedPage.fields,
+            resources: normalizedPage.resources,
+            socialLinks: normalizedPage.socialLinks,
+            schedule: normalizedPage.schedule,
+            thankYou: normalizedPage.thankYou,
             updatedAt: serverTimestamp(),
           });
         }
@@ -1738,6 +1902,8 @@ export default function App() {
 
           {section === 'leads' && (
             <LeadsWorkspace
+              workspaceId={workspace.id}
+              currentUserName={user?.displayName || workspace.primaryContact || user?.email || 'Team Member'}
               leads={leads}
               events={events}
               campaigns={campaigns}
@@ -1753,6 +1919,7 @@ export default function App() {
               requestedLeadId={leadId}
               onSelectLead={setSelectedLead}
               onOpenCaptureModal={() => setCaptureOpen(true)}
+              onImportLeads={handleImportLeads}
               onUpdateLead={handleUpdateLead}
               onDeleteLead={handleDeleteLead}
               onBulkDeleteLeads={handleBulkDeleteLeads}
@@ -1837,6 +2004,10 @@ export default function App() {
             <AutomationsCenter
               workspace={workspace}
               automations={automations}
+              activeEvent={activeEvent}
+              campaigns={campaigns}
+              leads={leads}
+              availableResources={activePage?.resources}
               onToggleRule={async (rule) => {
                 if (workspace.id === 'ws_demo_horizon') {
                   setAutomations((prev) =>

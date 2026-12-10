@@ -1,4 +1,4 @@
-import { doc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
 import { ASSET_IMAGES, DEFAULT_FORM_FIELDS, DEFAULT_RESOURCES } from './templates';
 import { calculateLeadScore, DEFAULT_SCORING_RULES } from './scoring';
@@ -74,44 +74,44 @@ export async function provisionWorkspaceWithSampleData(
   // Firestore writes can remain pending indefinitely while its client is offline, so keep
   // onboarding bounded and let the local workspace open while sync catches up.
   try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'workspaces', workspaceId), {
+      id: workspaceId,
+      ownerId: user.uid,
+      name: safeCompanyName,
+      industry: safeIndustry,
+      website: safeWebsite,
+      primaryContact: safePrimaryContact,
+      expectedEvents: safeExpectedEvents,
+      teamSize: safeTeamSize,
+      primaryChannel: safePrimaryChannel,
+      plan: 'pro',
+      primaryColor: safePrimaryColor,
+      accentColor: safeAccentColor,
+      whatsappConnected: true,
+      whatsappNumber: '+254 711 840 220',
+      whatsappTemplate: 'Hello {{visitor_name}}, thank you for visiting {{company_name}} at {{event}} ({{booth}}). Here is your requested {{resource}}. Reference: {{ref_code}}.',
+      emailSender: `events@${safeCompanyName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'company'}.com`.slice(0, 120),
+      retentionDays: 365,
+      checklistCompleted: ['complete_profile', 'create_event', 'customize_page', 'connect_whatsapp', 'submit_test_lead'],
+      scoringRules: DEFAULT_SCORING_RULES,
+      pipelineStages: ['new', 'assigned', 'contacted', 'qualified', 'proposal_sent', 'won', 'lost', 'disqualified'],
+      integrations: {
+        whatsapp: { connected: true, lastSync: '2 mins ago' },
+        hubspot: { connected: true, lastSync: '14 mins ago' },
+        google_sheets: { connected: true, lastSync: 'Live sync' },
+        slack: { connected: false },
+        salesforce: { connected: false },
+      },
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'users', user.uid), {
+      defaultWorkspaceId: workspaceId,
+      updatedAt: serverTimestamp(),
+    });
     await withTimeout(
-      Promise.all([
-        setDoc(doc(db, 'workspaces', workspaceId), {
-        id: workspaceId,
-        ownerId: user.uid,
-        name: safeCompanyName,
-        industry: safeIndustry,
-        website: safeWebsite,
-        primaryContact: safePrimaryContact,
-        expectedEvents: safeExpectedEvents,
-        teamSize: safeTeamSize,
-        primaryChannel: safePrimaryChannel,
-        plan: 'pro',
-        primaryColor: safePrimaryColor,
-        accentColor: safeAccentColor,
-        whatsappConnected: true,
-        whatsappNumber: '+254 711 840 220',
-        whatsappTemplate: 'Hello {{visitor_name}}, thank you for visiting {{company_name}} at {{event}} ({{booth}}). Here is your requested {{resource}}. Reference: {{ref_code}}.',
-        emailSender: `events@${safeCompanyName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'company'}.com`.slice(0, 120),
-        retentionDays: 365,
-        checklistCompleted: ['complete_profile', 'create_event', 'customize_page', 'connect_whatsapp', 'submit_test_lead'],
-        scoringRules: DEFAULT_SCORING_RULES,
-        pipelineStages: ['new', 'assigned', 'contacted', 'qualified', 'proposal_sent', 'won', 'lost', 'disqualified'],
-        integrations: {
-          whatsapp: { connected: true, lastSync: '2 mins ago' },
-          hubspot: { connected: true, lastSync: '14 mins ago' },
-          google_sheets: { connected: true, lastSync: 'Live sync' },
-          slack: { connected: false },
-          salesforce: { connected: false },
-        },
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-        }),
-        updateDoc(doc(db, 'users', user.uid), {
-          defaultWorkspaceId: workspaceId,
-          updatedAt: serverTimestamp(),
-        }),
-      ]),
+      batch.commit(),
       PROVISIONING_WRITE_TIMEOUT_MS,
       'Workspace sync is taking longer than expected.'
     );

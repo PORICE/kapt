@@ -34,7 +34,7 @@ const PLANS: {
     audience: 'For single-booth trials',
     monthly: '$0',
     annual: '$0',
-    limits: ['1 active event', 'Up to 100 leads/mo', '3 free templates', 'CSV export'],
+    limits: ['1 active event', 'Up to 100 leads/mo', 'Custom logo & accent colors', 'CSV export'],
   },
   {
     id: 'pro',
@@ -42,7 +42,7 @@ const PLANS: {
     audience: 'For active exhibitors',
     monthly: '$49',
     annual: '$39',
-    limits: ['5 active events', '2,500 leads/mo', 'WhatsApp automation', 'Pro templates & rules'],
+    limits: ['5 active events', '2,500 leads/mo', 'WhatsApp automation', 'Custom follow-up rules'],
   },
   {
     id: 'business',

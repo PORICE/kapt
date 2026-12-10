@@ -4,40 +4,39 @@ import {
   Undo2,
   Redo2,
   ExternalLink,
-  Lock,
   Plus,
   Trash2,
   ArrowUp,
   ArrowDown,
-  Sparkles,
   History,
   Check,
-  Eye,
-  SlidersHorizontal,
-  LayoutTemplate,
   Palette,
   Type,
   ListChecks,
   Files,
   BadgeCheck,
-  Smartphone,
   Upload,
   Link2,
   CalendarClock,
   Copy,
+  RotateCcw,
 } from './ui/icons';
 import type {
   Campaign,
   EventItem,
   FormField,
   FormFieldType,
-  PublicPage,
   ResourceLink,
   VisitorPage,
   Workspace,
 } from '../types/expolead';
-import { VISITOR_TEMPLATES } from '../lib/templates';
-import { PublicVisitorPage } from './PublicVisitorPage';
+import {
+  ACCENT_COLOR_PRESETS,
+  DEFAULT_TEMPLATE_ID,
+  DEFAULT_VISITOR_TEMPLATE,
+  getContrastInkColor,
+  normalizePageBranding,
+} from '../lib/templates';
 import { Modal, Select, scrollPageToTop } from './ui/Primitives';
 
 interface PageDesignerProps {
@@ -50,12 +49,11 @@ interface PageDesignerProps {
   onToast: (title: string, kind?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
-type DesignerSection = 'schedule' | 'templates' | 'branding' | 'content' | 'form' | 'resources' | 'thankyou';
+type DesignerSection = 'schedule' | 'branding' | 'content' | 'form' | 'resources' | 'thankyou';
 
-const DESIGNER_SECTIONS: { id: DesignerSection; label: string; description: string; icon: typeof LayoutTemplate }[] = [
+const DESIGNER_SECTIONS: { id: DesignerSection; label: string; description: string; icon: typeof Palette }[] = [
   { id:'content', label:'Page content', description:'Write the headline, introduction, and call to action visitors will see.', icon:Type },
-  { id:'branding', label:'Brand & style', description:'Make the page feel like your company. Changes appear in the phone.', icon:Palette },
-  { id:'templates', label:'Choose a layout', description:'Pick a starting design. Your content and questions stay in place.', icon:LayoutTemplate },
+  { id:'branding', label:'Logo & accent colors', description:'Personalize your visitor page with your company logo and brand accent colors.', icon:Palette },
   { id:'form', label:'Visitor questions', description:'Choose what to ask. Open a question to edit its label, type, or answers.', icon:ListChecks },
   { id:'resources', label:'Company resources', description:'Add files and links to share with visitors after they submit.', icon:Files },
   { id:'thankyou', label:'After submission', description:'Personalise the confirmation visitors see after completing the form.', icon:BadgeCheck },
@@ -97,6 +95,8 @@ export function PageDesigner({
 }: PageDesignerProps) {
   const initialPage: VisitorPage = {
     ...page,
+    templateId: DEFAULT_TEMPLATE_ID,
+    branding: normalizePageBranding(page.branding),
     schedule: page.schedule || {
       enabled: true,
       timezone: activeEvent?.timezone || 'Africa/Nairobi',
@@ -113,14 +113,12 @@ export function PageDesigner({
   const [history, setHistory] = useState<VisitorPage[]>([initialPage]);
   const [historyIdx, setHistoryIdx] = useState(0);
   const [section, setSection] = useState<DesignerSection>('content');
-  const [mobileMode, setMobileMode] = useState<'edit' | 'preview'>('edit');
-  const [previewMode, setPreviewMode] = useState<'meetings' | 'visitor' | 'thankyou'>('visitor');
   const [showAdvancedSchedule, setShowAdvancedSchedule] = useState(false);
   const [showMeetingCopy, setShowMeetingCopy] = useState(false);
 
   useEffect(() => {
     scrollPageToTop();
-  }, [section, mobileMode]);
+  }, [section]);
   const [saving, setSaving] = useState(false);
   const [savedDraft, setSavedDraft] = useState(initialPage);
   const dirty = JSON.stringify(draft) !== JSON.stringify(savedDraft);
@@ -141,8 +139,7 @@ export function PageDesigner({
     return () => {window.removeEventListener('beforeunload',unload);window.removeEventListener('kapt:before-navigate',guard);};
   },[dirty,saving]);
   const chooseSection = (next:DesignerSection) => {
-    setSection(next);setMobileMode('edit');
-    setPreviewMode(next === 'schedule' ? 'meetings' : next === 'thankyou' || next === 'resources' ? 'thankyou' : 'visitor');
+    setSection(next);
   };
 
   const [newFieldLabel, setNewFieldLabel] = useState('');
@@ -177,6 +174,8 @@ export function PageDesigner({
     try {
       const next: VisitorPage = {
         ...draft,
+        templateId: DEFAULT_TEMPLATE_ID,
+        branding: normalizePageBranding(draft.branding),
         status: publish ? 'published' : 'draft',
         version: publish ? (draft.version || 1) + 1 : draft.version || 1,
         publishedAt: publish ? new Date().toISOString() : draft.publishedAt,
@@ -259,27 +258,30 @@ export function PageDesigner({
     reader.readAsDataURL(file);
   };
 
-  const previewCampaign = campaigns.find((c) => c.eventId === activeEvent?.id) || campaigns[0];
-
-  const previewPublicPage: PublicPage = {
-    slug: previewCampaign?.slug || 'preview',
-    workspaceId: workspace.id,
-    eventId: draft.eventId,
-    campaignId: previewCampaign?.id || 'preview',
-    campaignName: previewCampaign?.name || 'Stand QR',
-    eventName: draft.content.eventName,
-    boothNumber: draft.content.boothNumber,
-    companyName: draft.content.companyName,
-    templateId: draft.templateId,
-    status: 'active',
-    branding: draft.branding,
-    content: draft.content,
-    fields: draft.fields,
-    resources: draft.resources,
-    socialLinks: draft.socialLinks,
-    schedule: draft.schedule,
-    thankYou: draft.thankYou,
+  const handleLogoUpload = (file: File | undefined) => {
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'].includes(file.type)) {
+      onToast('Please upload a PNG, JPG, WebP, or SVG logo image.', 'warning');
+      return;
+    }
+    if (file.size > 250 * 1024) {
+      onToast('Please choose a logo image smaller than 250 KB.', 'warning');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const logoUrl = String(reader.result || '');
+      commitDraft({
+        ...draft,
+        branding: normalizePageBranding({ ...draft.branding, logoUrl }),
+      });
+      onToast('Company logo updated', 'success');
+    };
+    reader.onerror = () => onToast('Unable to read that logo file.', 'error');
+    reader.readAsDataURL(file);
   };
+
+  const previewCampaign = campaigns.find((c) => c.eventId === activeEvent?.id) || campaigns[0];
   const activeDesignerSection = DESIGNER_SECTIONS.find((item) => item.id === section) || DESIGNER_SECTIONS[0];
   const ActiveDesignerIcon = activeDesignerSection.icon;
   const schedule = draft.schedule!;
@@ -288,25 +290,22 @@ export function PageDesigner({
   return (
     <div className="workspace-refined designer-refined designer-simplified space-y-6">
       <WorkspaceHeading title="Page Designer" description={activeEvent?.name || 'Create the page visitors see when they scan.'}>
+        {previewCampaign && (
+          <button type="button" onClick={()=>onOpenPublicSlug(previewCampaign.slug)} className="reference-button">
+            <ExternalLink className="w-4 h-4" /> Open live page
+          </button>
+        )}
         <button type="button" onClick={()=>handleSave(false)} disabled={saving || !dirty} className="reference-button">{saving ? 'Saving…' : 'Save draft'}</button>
         <button type="button" onClick={()=>handleSave(true)} disabled={saving} className="reference-button reference-button-dark"><Check className="w-4 h-4" /> {saving ? 'Saving…' : 'Publish page'}</button>
       </WorkspaceHeading>
       <nav className="designer-section-nav" aria-label="Page editing sections">
-        {DESIGNER_GROUPS.map(({id,label,icon:Icon}) => <button type="button" key={id} aria-pressed={section === id || (id === 'branding' && section === 'templates') || (id === 'form' && section === 'thankyou')} onClick={()=>chooseSection(id)}><Icon className="w-4 h-4" />{label}</button>)}
+        {DESIGNER_GROUPS.map(({id,label,icon:Icon}) => <button type="button" key={id} aria-pressed={section === id || (id === 'form' && section === 'thankyou')} onClick={()=>chooseSection(id)}><Icon className="w-4 h-4" />{label}</button>)}
       </nav>
-      <div className="designer-mobile-view lg:hidden" role="group" aria-label="Designer view"><button type="button" aria-pressed={mobileMode === 'edit'} onClick={()=>setMobileMode('edit')}><SlidersHorizontal className="w-4 h-4" /> Edit page</button><button type="button" aria-pressed={mobileMode === 'preview'} onClick={()=>setMobileMode('preview')}><Eye className="w-4 h-4" /> Phone preview</button></div>
 
-      {/* Desktop Split / Mobile Mode Switch */}
-      <div className="workspace-designer-grid grid grid-cols-1 lg:grid-cols-[minmax(280px,0.9fr)_minmax(0,1.1fr)] gap-5 items-start">
-        {/* Left Controls */}
-        <div
-          className={`designer-editor-panel rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] overflow-hidden ${
-            mobileMode === 'preview' ? 'hidden lg:block' : 'block'
-          }`}
-        >
+      <div className="workspace-designer-grid">
+        <div className="designer-editor-panel rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] overflow-hidden">
           <div className="designer-editor-toolbar"><span className={dirty ? 'designer-unsaved' : ''}><i />{saving ? 'Saving…' : dirty ? 'Unsaved changes' : 'All changes saved'}</span><div><button type="button" onClick={handleUndo} disabled={saving || historyIdx <= 0} aria-label="Undo" title="Undo"><Undo2 className="w-4 h-4" /></button><button type="button" onClick={handleRedo} disabled={saving || historyIdx >= history.length - 1} aria-label="Redo" title="Redo"><Redo2 className="w-4 h-4" /></button><button type="button" onClick={()=>setVersionsOpen(true)} aria-label="Version history" title="Version history"><History className="w-4 h-4" /></button></div></div>
           <div className="designer-editor-intro"><span className="reference-icon-disc"><ActiveDesignerIcon className="w-5 h-5" /></span><div><h2>{activeDesignerSection.label}</h2><p>{activeDesignerSection.description}</p></div></div>
-          {(section === 'branding' || section === 'templates') && <div className="designer-subsections" role="group" aria-label="Design options"><button type="button" aria-pressed={section === 'branding'} onClick={()=>chooseSection('branding')}>Brand & style</button><button type="button" aria-pressed={section === 'templates'} onClick={()=>chooseSection('templates')}>Layouts</button></div>}
           {(section === 'form' || section === 'thankyou') && <div className="designer-subsections" role="group" aria-label="Form options"><button type="button" aria-pressed={section === 'form'} onClick={()=>chooseSection('form')}>Questions · {draft.fields.length}</button><button type="button" aria-pressed={section === 'thankyou'} onClick={()=>chooseSection('thankyou')}>After submission</button></div>}
           <fieldset disabled={saving} className="designer-editor-body p-4 sm:p-5 space-y-5">
             {section === 'schedule' && (
@@ -395,164 +394,209 @@ export function PageDesigner({
               </div>
             )}
 
-            {section === 'templates' && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {VISITOR_TEMPLATES.map((tpl) => {
-                    const isFree = tpl.tier === 'free';
-                    const isAllowed =
-                      isFree ||
-                      workspace.plan === 'enterprise' ||
-                      (workspace.plan === 'business' && tpl.tier !== 'enterprise') ||
-                      (workspace.plan === 'pro' && tpl.tier === 'pro');
-                    const selected = draft.templateId === tpl.id;
-
-                    return (
-                      <button
-                        key={tpl.id}
-                        type="button"
-                        onClick={() => {
-                          if (!isAllowed) {
-                            onToast(
-                              `${tpl.name} requires the ${tpl.tier.toUpperCase()} plan`,
-                              'info'
-                            );
-                            return;
-                          }
-                          commitDraft({
-                            ...draft,
-                            templateId: tpl.id,
-                            branding: {
-                              ...draft.branding,
-                              primaryColor: tpl.primaryColor,
-                              accentColor: tpl.accentColor,
-                              pageBackground: tpl.pageBackground,
-                              cardBackground: tpl.cardBackground,
-                              textColor: tpl.textColor,
-                            },
-                          });
-                        }}
-                        aria-pressed={selected}
-                        className={`designer-template p-4 rounded-xl border text-left transition-colors ${
-                          selected
-                            ? 'border-[var(--brand)] bg-[var(--brand)]/5'
-                            : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
-                        } ${!isAllowed ? 'opacity-75' : ''}`}
-                      >
-                        <span className="designer-template-sample" aria-hidden="true" style={{background:tpl.pageBackground}}><i style={{background:tpl.primaryColor}} /><span style={{background:tpl.cardBackground}}><i style={{background:tpl.primaryColor}} /><i style={{background:tpl.accentColor}} /></span></span>
-                        <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className="font-semibold text-sm text-slate-900 dark:text-white">
-                            {tpl.name}
-                          </span>
-                          {!isAllowed ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">
-                              <Lock className="w-3 h-3" />
-                              {tpl.tier.toUpperCase()}
-                            </span>
-                          ) : (
-                            <span className="text-[11px] text-slate-500 uppercase">
-                              {tpl.tier}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                          {tpl.tagline}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
             {section === 'branding' && (
-              <div className="space-y-4">
-                <div className="designer-colour-grid grid grid-cols-2 gap-3">
-                  {[
-                    { key: 'primaryColor', label: 'Primary' },
-                    { key: 'accentColor', label: 'Buttons' },
-                    { key: 'pageBackground', label: 'Page background' },
-                    { key: 'cardBackground', label: 'Card background' },
-                  ].map((item) => (
-                    <div key={item.key}>
-                      <label className="block text-xs font-medium mb-1">{item.label}</label>
-                      <input
-                        type="color"
-                        aria-label={item.label}
-                        value={draft.branding[item.key as keyof typeof draft.branding] as string}
-                        onChange={(e) =>
-                          commitDraft({
-                            ...draft,
-                            branding: { ...draft.branding, [item.key]: e.target.value },
-                          })
-                        }
-                        className="h-9 w-full rounded border border-slate-300 dark:border-slate-700 cursor-pointer"
-                      />
+              <div className="space-y-6">
+                <div className="designer-logo-card space-y-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">Company logo</h3>
+                      <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                        Upload your logo or set a fallback monogram badge.
+                      </p>
                     </div>
-                  ))}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium mb-1">Heading font</label>
-                    <Select
-                      ariaLabel="Heading font"
-                      value={draft.branding.headingFont}
-                      size="sm"
-                      onChange={(val) =>
-                        commitDraft({
-                          ...draft,
-                          branding: {
-                            ...draft.branding,
-                            headingFont: val as VisitorPage['branding']['headingFont'],
-                          },
-                        })
-                      }
-                      options={[
-                        { value: 'Fraunces', label: 'Fraunces (Serif)' },
-                        { value: 'Playfair Display', label: 'Playfair Display' },
-                        { value: 'Plus Jakarta Sans', label: 'Plus Jakarta Sans' },
-                      ]}
-                    />
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-medium mb-1">Button style</label>
-                    <Select
-                      ariaLabel="Button style"
-                      value={draft.branding.buttonStyle}
-                      size="sm"
-                      onChange={(val) =>
-                        commitDraft({
-                          ...draft,
-                          branding: {
-                            ...draft.branding,
-                            buttonStyle: val as VisitorPage['branding']['buttonStyle'],
-                          },
-                        })
-                      }
-                      options={[
-                        { value: 'rounded', label: 'Pill Rounded' },
-                        { value: 'soft', label: 'Soft Corners' },
-                        { value: 'square', label: 'Crisp Square' },
-                      ]}
-                    />
-                  </div>
+                  <div className="flex items-center gap-4 flex-wrap">
+                    {draft.branding.logoUrl ? (
+                      <div className="h-14 max-w-[160px] px-3 rounded-2xl bg-white border border-[var(--border-default)] flex items-center justify-center overflow-hidden shrink-0">
+                        <img
+                          src={draft.branding.logoUrl}
+                          alt={`${draft.content.companyName || 'Company'} logo preview`}
+                          className="max-h-10 w-auto object-contain"
+                          referrerPolicy="no-referrer"
+                        />
+                      </div>
+                    ) : (
+                      <div
+                        className="w-14 h-14 rounded-2xl flex items-center justify-center font-bold text-base shrink-0"
+                        style={{
+                          backgroundColor: draft.branding.primaryColor,
+                          color: getContrastInkColor(draft.branding.primaryColor),
+                        }}
+                      >
+                        {draft.branding.logoInitials || draft.content.companyName.slice(0, 2).toUpperCase() || 'CO'}
+                      </div>
+                    )}
 
-                  <div>
-                    <label className="block text-xs font-medium mb-1">Logo Monogram</label>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="designer-upload-button inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-xs font-medium text-[var(--text-primary)] cursor-pointer hover:border-[var(--border-strong)] transition-colors">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{draft.branding.logoUrl ? 'Replace logo' : 'Upload logo'}</span>
+                        <input
+                          type="file"
+                          accept=".png,.jpg,.jpeg,.webp,.svg"
+                          className="sr-only"
+                          onChange={(e) => {
+                            handleLogoUpload(e.target.files?.[0]);
+                            e.currentTarget.value = '';
+                          }}
+                        />
+                      </label>
+
+                      {draft.branding.logoUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            commitDraft({
+                              ...draft,
+                              branding: normalizePageBranding({ ...draft.branding, logoUrl: undefined }),
+                            })
+                          }
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-xs font-medium text-[var(--danger)] hover:bg-[var(--ref-pink)]"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Remove logo
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <small className="block">PNG, JPG, WebP, or SVG up to 250 KB.</small>
+
+                  <label className="block space-y-2 pt-2 border-t border-[var(--border-default)]">
+                    <span className="block text-xs font-medium text-[var(--text-primary)]">
+                      Fallback monogram
+                    </span>
                     <input
                       type="text"
+                      aria-label="Fallback monogram"
                       maxLength={3}
                       value={draft.branding.logoInitials}
+                      placeholder={draft.content.companyName.slice(0, 2).toUpperCase() || 'HI'}
                       onChange={(e) =>
                         commitDraft({
                           ...draft,
-                          branding: { ...draft.branding, logoInitials: e.target.value },
+                          branding: {
+                            ...draft.branding,
+                            logoInitials: e.target.value.toUpperCase(),
+                          },
                         })
                       }
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-page)] text-xs uppercase"
+                      className="w-full max-w-[140px] uppercase font-mono-tabular"
                     />
+                    <small className="block">Shown inside the header badge when no logo image is uploaded.</small>
+                  </label>
+                </div>
+
+                <div className="designer-logo-card space-y-4">
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div>
+                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">Accent colors</h3>
+                      <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                        Customize the primary badge color and interactive highlight accent.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        commitDraft({
+                          ...draft,
+                          branding: normalizePageBranding({
+                            ...draft.branding,
+                            primaryColor: DEFAULT_VISITOR_TEMPLATE.primaryColor,
+                            accentColor: DEFAULT_VISITOR_TEMPLATE.accentColor,
+                          }),
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      Reset colors
+                    </button>
+                  </div>
+
+                  <div className="designer-colour-grid grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {[
+                      {
+                        key: 'primaryColor' as const,
+                        label: 'Primary accent',
+                        hint: 'Header badge & brand mark',
+                      },
+                      {
+                        key: 'accentColor' as const,
+                        label: 'Button & highlight accent',
+                        hint: 'Submit button, links & icons',
+                      },
+                    ].map((item) => (
+                      <div key={item.key} className="designer-color-field">
+                        <label htmlFor={`designer-${item.key}`} className="block text-xs font-medium text-[var(--text-primary)]">
+                          {item.label}
+                        </label>
+                        <div className="flex items-center gap-2.5 mt-2">
+                          <input
+                            id={`designer-${item.key}`}
+                            type="color"
+                            aria-label={item.label}
+                            value={draft.branding[item.key]}
+                            onChange={(e) =>
+                              commitDraft({
+                                ...draft,
+                                branding: { ...draft.branding, [item.key]: e.target.value },
+                              })
+                            }
+                            className="h-10 w-14 rounded-xl border border-[var(--border-default)] cursor-pointer shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <span className="block text-xs font-mono-tabular font-medium text-[var(--text-primary)] uppercase">
+                              {draft.branding[item.key]}
+                            </span>
+                            <small className="block">{item.hint}</small>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="pt-2 border-t border-[var(--border-default)] space-y-2">
+                    <span className="block text-xs font-medium text-[var(--text-secondary)]">
+                      Quick accent presets
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {ACCENT_COLOR_PRESETS.map((preset) => {
+                        const isActive =
+                          draft.branding.primaryColor.toLowerCase() === preset.primaryColor.toLowerCase() &&
+                          draft.branding.accentColor.toLowerCase() === preset.accentColor.toLowerCase();
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            aria-pressed={isActive}
+                            onClick={() =>
+                              commitDraft({
+                                ...draft,
+                                branding: {
+                                  ...draft.branding,
+                                  primaryColor: preset.primaryColor,
+                                  accentColor: preset.accentColor,
+                                },
+                              })
+                            }
+                            className="designer-color-swatch inline-flex items-center gap-2 px-3 py-2 rounded-full border text-xs font-medium whitespace-nowrap"
+                          >
+                            <span className="inline-flex items-center -space-x-1" aria-hidden="true">
+                              <span
+                                className="w-3.5 h-3.5 rounded-full border border-white/80"
+                                style={{ backgroundColor: preset.primaryColor }}
+                              />
+                              <span
+                                className="w-3.5 h-3.5 rounded-full border border-white/80"
+                                style={{ backgroundColor: preset.accentColor }}
+                              />
+                            </span>
+                            <span>{preset.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -772,39 +816,7 @@ export function PageDesigner({
               </div>
             )}
           </fieldset>
-          <p className="designer-publish-hint">Changes appear here immediately. Publish when you’re ready to share them.</p>
-        </div>
-
-        {/* Right: Live page preview */}
-        <div
-          className={`designer-preview-column min-w-0 ${
-            mobileMode === 'edit' ? 'hidden lg:flex' : 'flex'
-          }`}
-        >
-          <div className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] shadow-sm overflow-hidden">
-            <div className="designer-preview-heading"><div><h2>Live preview</h2><p>Your changes appear as you type.</p></div>{previewCampaign && <button type="button" onClick={()=>onOpenPublicSlug(previewCampaign.slug)} aria-label="Open published page" title="Open published page"><ExternalLink className="w-4 h-4" /></button>}</div>
-            <div className="designer-preview-modes" role="group" aria-label="Preview screen">{([{id:'visitor',label:'Visitor page'},{id:'meetings',label:'Meetings'},{id:'thankyou',label:'After submit'}] as const).map(mode=><button type="button" key={mode.id} aria-pressed={previewMode === mode.id} onClick={()=>setPreviewMode(mode.id)}>{mode.label}</button>)}</div>
-            <div className="designer-preview-stage">
-              <div className="designer-device relative mx-auto w-full max-w-[430px] rounded-[54px] bg-[var(--device-frame)] p-[10px] shadow-[0_28px_80px_rgba(15,23,42,0.35)] ring-1 ring-white/15">
-                <span className="absolute -left-[13px] top-28 h-14 w-[4px] rounded-l bg-slate-700" aria-hidden="true" />
-                <span className="absolute -left-[13px] top-48 h-20 w-[4px] rounded-l bg-slate-700" aria-hidden="true" />
-                <span className="absolute -right-[13px] top-44 h-24 w-[4px] rounded-r bg-slate-700" aria-hidden="true" />
-                <div className="visitor-preview relative overflow-hidden rounded-[44px] bg-white min-h-[760px]">
-                  <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-10 flex items-center justify-center">
-                    <div className="h-[26px] w-[104px] rounded-full bg-black shadow-inner flex items-center justify-end pr-2.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-slate-800 ring-1 ring-slate-700" />
-                    </div>
-                  </div>
-                  <div className="designer-phone-screen overflow-y-auto pt-2 bg-white">
-                    <PublicVisitorPage key={previewMode} page={previewPublicPage} isPreview modeOverride={previewMode === 'meetings' ? 'meetings' : 'visitor'} previewStage={previewMode === 'thankyou' ? 'thankyou' : undefined} />
-                  </div>
-                  <div className="pointer-events-none absolute bottom-2 inset-x-0 z-20 flex justify-center">
-                    <div className="w-32 h-1.5 rounded-full bg-black/80" />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <p className="designer-publish-hint">Changes are saved in your workspace. Publish when you’re ready to update live QR pages.</p>
         </div>
       </div>
 
@@ -824,7 +836,7 @@ export function PageDesigner({
             >
               <div>
                 <p className="font-semibold text-slate-900 dark:text-white">
-                  Snapshot #{idx + 1} · {snap.templateId}
+                  Snapshot #{idx + 1} · {snap.content.companyName || 'Visitor page'}
                 </p>
                 <p className="text-slate-500">
                   {snap.fields.length} form fields · {snap.resources.length} resources

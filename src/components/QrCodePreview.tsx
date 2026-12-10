@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { THEME_COLORS } from '../lib/theme';
+import { downloadCampaignQr } from '../lib/qrDownload';
 import { Download, Printer, Copy, ExternalLink, Check } from './ui/icons';
 
 interface QrCodePreviewProps {
@@ -82,39 +83,20 @@ export function QrCodePreview({
     URL.revokeObjectURL(blobUrl);
   };
 
-  const handlePrintPdf = () => {
-    const w = window.open('', '_blank', 'width=680,height=840');
-    if (!w) {
-      window.print();
-      return;
-    }
-    w.document.write(`
-      <!doctype html>
-      <html>
-        <head>
-          <title>${label} — Print QR Poster</title>
-          <style>
-            body { font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: ${THEME_COLORS.surface}; color: ${THEME_COLORS.darkPage}; }
-            .card { border: 2px solid var(--dark-page); border-radius: 16px; padding: 48px; text-align: center; max-width: 440px; }
-            h1 { font-size: 26px; margin: 0 0 8px; }
-            p { font-size: 15px; color: var(--text-secondary); margin: 0 0 28px; }
-            .qr { width: 280px; height: 280px; margin: 0 auto 24px; }
-            .qr svg { width: 100%; height: 100%; }
-            .foot { font-size: 12px; color: var(--text-tertiary); letter-spacing: 0.04em; }
-          </style>
-        </head>
-        <body>
-          <div class="card">
-            <h1>${label}</h1>
-            <p>${sublabel || 'Scan to receive our instant digital pack'}</p>
-            <div class="qr">${svgMarkup}</div>
-            <div class="foot">${url}</div>
-          </div>
-          <script>window.onload = () => { setTimeout(() => window.print(), 250); };</script>
-        </body>
-      </html>
-    `);
-    w.document.close();
+  const handlePrintPdf = async () => {
+    await downloadCampaignQr(
+      {
+        url,
+        label,
+        sublabel,
+        fgColor,
+        bgColor,
+        errorLevel,
+        showLabel,
+        initials,
+      },
+      'pdf'
+    );
   };
 
   const handleCopy = async () => {

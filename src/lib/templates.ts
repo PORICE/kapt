@@ -1,4 +1,4 @@
-import type { FormField, ResourceLink, TemplateDef } from '../types/expolead';
+import type { FormField, PageBranding, ResourceLink, TemplateDef } from '../types/expolead';
 
 export const ASSET_IMAGES = {
   heroBooth: '/src/assets/images/hero_exhibition_booth_1796749520369.jpg',
@@ -7,153 +7,81 @@ export const ASSET_IMAGES = {
   avatarLead2: '/src/assets/images/avatar_sales_lead_2_1796749521438.jpg',
 };
 
-export const VISITOR_TEMPLATES: TemplateDef[] = [
-  // Free templates
-  {
-    id: 'signal',
-    name: 'Signal',
-    tier: 'free',
-    tagline: 'High-contrast graphite and cobalt layout built for fast booth scans.',
-    primaryColor: '#0B1324',
-    accentColor: '#2563EB',
-    pageBackground: '#F8FAFC',
-    cardBackground: '#FFFFFF',
-    textColor: '#111827',
-  },
-  {
-    id: 'studio',
-    name: 'Studio',
-    tier: 'free',
-    tagline: 'Editorial serif header with balanced spacing for design-led brands.',
-    primaryColor: '#1E2430',
-    accentColor: '#4F46E5',
-    pageBackground: '#F1F5F9',
-    cardBackground: '#FFFFFF',
-    textColor: '#0F172A',
-  },
-  {
-    id: 'pulse',
-    name: 'Pulse',
-    tier: 'free',
-    tagline: 'Midnight navy showcase optimized for dark hall readability.',
-    primaryColor: '#2563EB',
-    accentColor: '#818CF8',
-    pageBackground: '#0B1324',
-    cardBackground: '#151E32',
-    textColor: '#F8FAFC',
-  },
-  // Premium locked templates
-  {
-    id: 'monogram',
-    name: 'Monogram',
-    tier: 'pro',
-    tagline: 'Executive crest layout with bespoke typography and direct booking.',
-    primaryColor: '#111827',
-    accentColor: '#2563EB',
-    pageBackground: '#F8FAFC',
-    cardBackground: '#FFFFFF',
-    textColor: '#111827',
-  },
-  {
-    id: 'horizon',
-    name: 'Horizon',
-    tier: 'pro',
-    tagline: 'Widescreen architectural cover photo paired with instant catalogue.',
-    primaryColor: '#0B1324',
-    accentColor: '#3B82F6',
-    pageBackground: '#0F172A',
-    cardBackground: '#1E293B',
-    textColor: '#F8FAFC',
-  },
-  {
-    id: 'catalogue',
-    name: 'Catalogue',
-    tier: 'pro',
-    tagline: 'Resource-first spec sheet delivery for hardware & manufacturing.',
-    primaryColor: '#1E293B',
-    accentColor: '#2563EB',
-    pageBackground: '#F8FAFC',
-    cardBackground: '#FFFFFF',
-    textColor: '#0F172A',
-  },
-  {
-    id: 'product_launch',
-    name: 'Product Launch',
-    tier: 'pro',
-    tagline: 'Hero announcement spotlight with demo scheduling flow.',
-    primaryColor: '#0B1324',
-    accentColor: '#6366F1',
-    pageBackground: '#F8FAFC',
-    cardBackground: '#FFFFFF',
-    textColor: '#111827',
-  },
-  {
-    id: 'corporate',
-    name: 'Corporate',
-    tier: 'business',
-    tagline: 'Enterprise procurement intake with custom domain & CRM routing.',
-    primaryColor: '#0F172A',
-    accentColor: '#1D4ED8',
-    pageBackground: '#F1F5F9',
-    cardBackground: '#FFFFFF',
-    textColor: '#0F172A',
-  },
-  {
-    id: 'luxury',
-    name: 'Luxury',
-    tier: 'business',
-    tagline: 'Refined serif styling for hospitality, real estate, and prestige goods.',
-    primaryColor: '#18181B',
-    accentColor: '#6366F1',
-    pageBackground: '#FAFAFA',
-    cardBackground: '#FFFFFF',
-    textColor: '#18181B',
-  },
-  {
-    id: 'minimal',
-    name: 'Minimal',
-    tier: 'pro',
-    tagline: 'Ultra-fast zero-distraction lead capture for high-traffic aisles.',
-    primaryColor: '#111827',
-    accentColor: '#2563EB',
-    pageBackground: '#FFFFFF',
-    cardBackground: '#F8FAFC',
-    textColor: '#111827',
-  },
-  {
-    id: 'technology',
-    name: 'Technology',
-    tier: 'business',
-    tagline: 'SaaS & industrial tech layout with API spec sheet links.',
-    primaryColor: '#0B1324',
-    accentColor: '#3B82F6',
-    pageBackground: '#0B1324',
-    cardBackground: '#162036',
-    textColor: '#F8FAFC',
-  },
-  {
-    id: 'property',
-    name: 'Property',
-    tier: 'business',
-    tagline: 'Floor-plan & investment prospectus delivery for developers.',
-    primaryColor: '#1E293B',
-    accentColor: '#2563EB',
-    pageBackground: '#F8FAFC',
-    cardBackground: '#FFFFFF',
-    textColor: '#0F172A',
-  },
-  {
-    id: 'automotive',
-    name: 'Automotive',
-    tier: 'enterprise',
-    tagline: 'Test-drive booking and fleet spec sheet distribution.',
-    primaryColor: '#090D16',
-    accentColor: '#3B82F6',
-    pageBackground: '#111827',
-    cardBackground: '#1F2937',
-    textColor: '#F9FAFB',
-  },
+export const DEFAULT_VISITOR_TEMPLATE: TemplateDef = {
+  id: 'signal',
+  name: 'Standard',
+  tier: 'free',
+  tagline: 'Unified high-contrast visitor page customized with your logo and accent colors.',
+  primaryColor: '#0B1324',
+  accentColor: '#2563EB',
+  pageBackground: '#F8FAFC',
+  cardBackground: '#FFFFFF',
+  textColor: '#111827',
+};
+
+export const DEFAULT_TEMPLATE_ID = DEFAULT_VISITOR_TEMPLATE.id;
+
+export const VISITOR_TEMPLATES: TemplateDef[] = [DEFAULT_VISITOR_TEMPLATE];
+
+export const ACCENT_COLOR_PRESETS: {
+  id: string;
+  name: string;
+  primaryColor: string;
+  accentColor: string;
+}[] = [
+  { id: 'cobalt', name: 'Cobalt', primaryColor: '#0B1324', accentColor: '#2563EB' },
+  { id: 'indigo', name: 'Indigo', primaryColor: '#1E2430', accentColor: '#4F46E5' },
+  { id: 'emerald', name: 'Emerald', primaryColor: '#0F2A24', accentColor: '#059669' },
+  { id: 'crimson', name: 'Crimson', primaryColor: '#271419', accentColor: '#DC2626' },
+  { id: 'amber', name: 'Amber', primaryColor: '#261A0C', accentColor: '#D97706' },
+  { id: 'graphite', name: 'Graphite', primaryColor: '#191A1E', accentColor: '#191A1E' },
 ];
+
+function isValidHex(color: string | undefined): color is string {
+  return typeof color === 'string' && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(color.trim());
+}
+
+export function getContrastInkColor(hexColor: string | undefined): '#FFFFFF' | '#0F172A' {
+  if (!isValidHex(hexColor)) return '#FFFFFF';
+  const raw = hexColor.trim().slice(1);
+  const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
+  const r = parseInt(full.slice(0, 2), 16) / 255;
+  const g = parseInt(full.slice(2, 4), 16) / 255;
+  const b = parseInt(full.slice(4, 6), 16) / 255;
+  const toLinear = (v: number) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const luminance = 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  return luminance > 0.48 ? '#0F172A' : '#FFFFFF';
+}
+
+/**
+ * Enforces the single unified visitor page design while preserving only
+ * the user's logo and accent color customizations.
+ */
+export function normalizePageBranding(branding: Partial<PageBranding> | undefined): PageBranding {
+  const primaryColor = isValidHex(branding?.primaryColor)
+    ? branding!.primaryColor
+    : DEFAULT_VISITOR_TEMPLATE.primaryColor;
+  const accentColor = isValidHex(branding?.accentColor)
+    ? branding!.accentColor
+    : DEFAULT_VISITOR_TEMPLATE.accentColor;
+  const logoInitials = (branding?.logoInitials || '').trim().slice(0, 3).toUpperCase();
+  const logoUrl = typeof branding?.logoUrl === 'string' && branding.logoUrl.trim() ? branding.logoUrl.trim() : undefined;
+
+  return {
+    primaryColor,
+    accentColor,
+    pageBackground: DEFAULT_VISITOR_TEMPLATE.pageBackground,
+    cardBackground: DEFAULT_VISITOR_TEMPLATE.cardBackground,
+    textColor: DEFAULT_VISITOR_TEMPLATE.textColor,
+    headingFont: 'Fraunces',
+    bodyFont: 'Plus Jakarta Sans',
+    buttonStyle: 'rounded',
+    cardRadius: 'lg',
+    spacing: 'comfortable',
+    logoInitials,
+    ...(logoUrl ? { logoUrl } : {}),
+  };
+}
 
 export const DEFAULT_FORM_FIELDS: FormField[] = [
   {

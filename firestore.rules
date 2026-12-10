@@ -115,6 +115,7 @@ service cloud.firestore {
         (!('accentColor' in data) || isValidString(data.accentColor, 0, 20)) &&
         (!('whatsappConnected' in data) || data.whatsappConnected is bool) &&
         (!('whatsappNumber' in data) || isValidString(data.whatsappNumber, 0, 30)) &&
+        (!('whatsappTemplate' in data) || isValidString(data.whatsappTemplate, 0, 1000)) &&
         (!('emailSender' in data) || isValidString(data.emailSender, 0, 120)) &&
         (!('retentionDays' in data) || (data.retentionDays is int && data.retentionDays >= 30 && data.retentionDays <= 3650)) &&
         (!('checklistCompleted' in data) || isValidStringArray(data.checklistCompleted, 20)) &&
@@ -189,7 +190,7 @@ service cloud.firestore {
 
     function isValidVisitorPage(data, workspaceId, pageId) {
       return data.keys().hasAll(['id', 'workspaceId', 'eventId', 'templateId', 'status', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['id', 'workspaceId', 'eventId', 'templateId', 'status', 'branding', 'content', 'fields', 'resources', 'socialLinks', 'thankYou', 'seo', 'version', 'publishedAt', 'publishedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'workspaceId', 'eventId', 'templateId', 'status', 'branding', 'content', 'fields', 'resources', 'socialLinks', 'schedule', 'thankYou', 'seo', 'version', 'publishedAt', 'publishedBy', 'createdAt', 'updatedAt']) &&
         data.id == pageId &&
         data.workspaceId == workspaceId &&
         isValidId(data.eventId) &&
@@ -200,6 +201,7 @@ service cloud.firestore {
         (!('fields' in data) || (data.fields is list && data.fields.size() <= 30)) &&
         (!('resources' in data) || (data.resources is list && data.resources.size() <= 30)) &&
         (!('socialLinks' in data) || data.socialLinks is map) &&
+        (!('schedule' in data) || data.schedule is map) &&
         (!('thankYou' in data) || data.thankYou is map) &&
         (!('seo' in data) || data.seo is map) &&
         (!('version' in data) || (data.version is int && data.version >= 1)) &&
@@ -211,7 +213,7 @@ service cloud.firestore {
 
     function isValidPublicPage(data, slug) {
       return data.keys().hasAll(['slug', 'workspaceId', 'eventId', 'campaignId', 'companyName', 'status', 'updatedAt']) &&
-        data.keys().hasOnly(['slug', 'workspaceId', 'eventId', 'campaignId', 'campaignName', 'eventName', 'boothNumber', 'companyName', 'templateId', 'status', 'branding', 'content', 'fields', 'resources', 'socialLinks', 'thankYou', 'updatedAt']) &&
+        data.keys().hasOnly(['slug', 'workspaceId', 'eventId', 'campaignId', 'campaignName', 'eventName', 'boothNumber', 'companyName', 'templateId', 'status', 'branding', 'content', 'fields', 'resources', 'socialLinks', 'schedule', 'thankYou', 'updatedAt']) &&
         data.slug == slug &&
         isValidId(data.slug) &&
         isValidId(data.workspaceId) &&
@@ -228,6 +230,7 @@ service cloud.firestore {
         (!('fields' in data) || (data.fields is list && data.fields.size() <= 30)) &&
         (!('resources' in data) || (data.resources is list && data.resources.size() <= 30)) &&
         (!('socialLinks' in data) || data.socialLinks is map) &&
+        (!('schedule' in data) || data.schedule is map) &&
         (!('thankYou' in data) || data.thankYou is map) &&
         data.updatedAt is timestamp;
     }
@@ -380,7 +383,7 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly([
           'name', 'industry', 'website', 'primaryContact', 'expectedEvents',
           'teamSize', 'primaryChannel', 'plan', 'primaryColor', 'accentColor',
-          'whatsappConnected', 'whatsappNumber', 'emailSender', 'retentionDays',
+          'whatsappConnected', 'whatsappNumber', 'whatsappTemplate', 'emailSender', 'retentionDays',
           'checklistCompleted', 'scoringRules', 'pipelineStages', 'integrations', 'updatedAt'
         ]);
       allow delete: if isValidId(workspaceId) && isWorkspaceOwner(workspaceId);
@@ -482,7 +485,7 @@ service cloud.firestore {
           incoming().updatedAt == request.time &&
           incoming().diff(existing()).affectedKeys().hasOnly([
             'templateId', 'status', 'branding', 'content', 'fields', 'resources',
-            'socialLinks', 'thankYou', 'seo', 'version', 'publishedAt', 'publishedBy', 'updatedAt'
+            'socialLinks', 'schedule', 'thankYou', 'seo', 'version', 'publishedAt', 'publishedBy', 'updatedAt'
           ]);
         allow delete: if isValidId(workspaceId) && isValidId(pageId) && isWorkspaceAdmin(workspaceId);
       }

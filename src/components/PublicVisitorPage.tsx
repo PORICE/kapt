@@ -18,6 +18,7 @@ import type { PublicPage } from '../types/expolead';
 import { downloadVCard } from '../lib/exportUtils';
 import { formatScheduleDateRange, getPublicPageMode, type PublicPageMode } from '../lib/pageSchedule';
 import { calculateLeadScore } from '../lib/scoring';
+import { getContrastInkColor, normalizePageBranding } from '../lib/templates';
 import { Select, scrollPageToTop } from './ui/Primitives';
 
 interface PublicVisitorPageProps {
@@ -169,8 +170,13 @@ export function PublicVisitorPage({
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [submittedInstantMsg, setSubmittedInstantMsg] = useState<boolean>(true);
   const [remembered, setRemembered] = useState<RememberedEventVisitor | null>(null);
+  const [logoLoadFailed, setLogoLoadFailed] = useState(false);
   const pageOpenedAtRef = useRef<number>(Date.now());
   const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setLogoLoadFailed(false);
+  }, [page.branding?.logoUrl]);
 
   useEffect(() => {
     pageOpenedAtRef.current = Date.now();
@@ -225,7 +231,7 @@ export function PublicVisitorPage({
     }
   }, [fullName, phone, email, company, position, wantsInstantMessage, draftKey, isPreview]);
 
-  const branding = page.branding;
+  const branding = normalizePageBranding(page.branding);
   const content = page.content;
   const pageMode = modeOverride || getPublicPageMode(page.schedule);
   const visibleResources = page.resources.filter((r) => r.visible);
@@ -237,19 +243,11 @@ export function PublicVisitorPage({
     'Technical specifications',
   ];
 
-  const radiusClass =
-    branding.cardRadius === 'sm'
-      ? 'rounded-lg'
-      : branding.cardRadius === 'lg'
-      ? 'rounded-3xl'
-      : 'rounded-2xl';
-
-  const buttonRadius =
-    branding.buttonStyle === 'square'
-      ? 'rounded-md'
-      : branding.buttonStyle === 'soft'
-      ? 'rounded-xl'
-      : 'rounded-full';
+  const radiusClass = 'rounded-3xl';
+  const buttonRadius = 'rounded-full';
+  const primaryInk = getContrastInkColor(branding.primaryColor);
+  const accentInk = getContrastInkColor(branding.accentColor);
+  const showUploadedLogo = Boolean(branding.logoUrl && !logoLoadFailed);
 
   const maskedPhone = phone
     ? `${countryCode} *** ${phone.replace(/\s+/g, '').slice(-4)}`
@@ -395,12 +393,24 @@ export function PublicVisitorPage({
         {/* Exhibitor Header */}
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div
-              className="w-11 h-11 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 shadow-xs"
-              style={{ backgroundColor: branding.primaryColor, color: 'var(--bg-surface)' }}
-            >
-              {branding.logoInitials || content.companyName.slice(0, 2).toUpperCase()}
-            </div>
+            {showUploadedLogo ? (
+              <div className="h-11 max-w-[132px] px-2 rounded-xl bg-white border border-black/10 flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
+                <img
+                  src={branding.logoUrl}
+                  alt={`${content.companyName} logo`}
+                  className="max-h-8 w-auto object-contain"
+                  referrerPolicy="no-referrer"
+                  onError={() => setLogoLoadFailed(true)}
+                />
+              </div>
+            ) : (
+              <div
+                className="w-11 h-11 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 shadow-xs"
+                style={{ backgroundColor: branding.primaryColor, color: primaryInk }}
+              >
+                {branding.logoInitials || content.companyName.slice(0, 2).toUpperCase()}
+              </div>
+            )}
             <div className="min-w-0">
               <p className="font-semibold text-sm truncate">{content.companyName}</p>
               <p className="text-xs opacity-70 truncate">
@@ -484,8 +494,8 @@ export function PublicVisitorPage({
               onClick={(event) => {
                 if (isPreview) event.preventDefault();
               }}
-              className={`w-full min-h-[50px] px-5 py-3.5 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-sm ${buttonRadius}`}
-              style={{ backgroundColor: branding.accentColor }}
+              className={`w-full min-h-[50px] px-5 py-3.5 text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-sm ${buttonRadius}`}
+              style={{ backgroundColor: branding.accentColor, color: accentInk }}
             >
               <Calendar className="w-4 h-4" />
               {page.schedule.meetingButtonText}
@@ -501,18 +511,6 @@ export function PublicVisitorPage({
         {page.status === 'paused' && (
           <div className="p-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs">
             This QR campaign is currently paused by the exhibitor.
-          </div>
-        )}
-
-        {/* Cover image for Horizon template */}
-        {page.templateId === 'horizon' && branding.coverImage && (
-          <div className={`h-36 overflow-hidden ${radiusClass}`}>
-            <img
-              src={branding.coverImage}
-              alt={content.companyName}
-              className="w-full h-full object-cover"
-              referrerPolicy="no-referrer"
-            />
           </div>
         )}
 
@@ -609,8 +607,8 @@ export function PublicVisitorPage({
                 href={page.thankYou.bookingUrl || '#'}
                 target="_blank"
                 rel="noreferrer"
-                className={`col-span-2 min-h-[46px] px-4 py-3 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 ${buttonRadius}`}
-                style={{ backgroundColor: branding.accentColor }}
+                className={`col-span-2 min-h-[46px] px-4 py-3 text-sm font-semibold inline-flex items-center justify-center gap-2 ${buttonRadius}`}
+                style={{ backgroundColor: branding.accentColor, color: accentInk }}
               >
                 <Calendar className="w-4 h-4" />
                 Book a 15-Min Meeting
@@ -815,8 +813,8 @@ export function PublicVisitorPage({
               <button
                 type="submit"
                 disabled={submitting}
-                className={`w-full min-h-[48px] py-3.5 px-5 text-white text-sm font-semibold shadow-sm transition-opacity disabled:opacity-60 ${buttonRadius}`}
-                style={{ backgroundColor: branding.accentColor }}
+                className={`w-full min-h-[48px] py-3.5 px-5 text-sm font-semibold shadow-sm transition-opacity disabled:opacity-60 ${buttonRadius}`}
+                style={{ backgroundColor: branding.accentColor, color: accentInk }}
               >
                 {submitting ? 'Sending Pack...' : content.buttonText || LANGUAGES[lang].submit}
               </button>

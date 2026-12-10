@@ -48,38 +48,38 @@ export function OverviewHome({ workspace, events, activeEvent, campaigns, leads,
         <section className="reference-metric reference-lavender">
           <div className="reference-card-heading"><span className="reference-icon-disc"><Users className="w-5 h-5" /></span><h2>Leads captured</h2></div>
           <div className="reference-big-number"><CountUp value={eventLeads.length} /><span>/ {goal.toLocaleString()}</span></div>
-          <div className="reference-progress-label"><span>Goal progress</span><strong>{goalPercent}% complete</strong></div>
+          <div className="reference-progress-label"><span>Goal progress</span><strong><CountUp value={goalPercent} delay={90} format={(n) => `${n}% complete`} /></strong></div>
           <div className="reference-progress-track" role="progressbar" aria-label="Lead capture goal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={goalPercent} aria-valuetext={`${eventLeads.length} of ${goal} leads captured`}>
             <span style={{width:`${Math.min(100, eventLeads.length / goal * 100)}%`}} />
           </div>
-          <p className="reference-progress-description">{eventLeads.length < goal ? `${(goal - eventLeads.length).toLocaleString()} more leads to reach your goal` : eventLeads.length === goal ? 'Goal reached — well done.' : `Goal reached · ${(eventLeads.length - goal).toLocaleString()} leads above target`}</p>
+          <p className="reference-progress-description">{eventLeads.length < goal ? <><CountUp value={goal - eventLeads.length} delay={120} /> more leads to reach your goal</> : eventLeads.length === goal ? 'Goal reached — well done.' : <>Goal reached · <CountUp value={eventLeads.length - goal} delay={120} /> leads above target</>}</p>
         </section>
         <section className="reference-metric reference-ice">
           <div className="reference-card-heading"><span className="reference-icon-disc"><CheckCircle2 className="w-5 h-5" /></span><h2>Sales-ready</h2></div>
-          <div className="reference-big-number"><CountUp value={qualified} /><span>/ {eventLeads.length} leads</span></div>
-          <div className="reference-progress-label"><span>Qualified share</span><strong>{qualifiedPercent}% of leads</strong></div>
+          <div className="reference-big-number"><CountUp value={qualified} delay={70} /><span>/ <CountUp value={eventLeads.length} delay={70} /> leads</span></div>
+          <div className="reference-progress-label"><span>Qualified share</span><strong><CountUp value={qualifiedPercent} delay={150} format={(n) => `${n}% of leads`} /></strong></div>
           <div className="reference-progress-track" role="progressbar" aria-label="Sales-ready share" aria-valuemin={0} aria-valuemax={100} aria-valuenow={qualifiedPercent} aria-valuetext={`${qualified} of ${eventLeads.length} leads are sales-ready`}>
             <span style={{width:`${eventLeads.length ? qualified / eventLeads.length * 100 : 0}%`}} />
           </div>
-          <p className="reference-progress-description">{eventLeads.length ? `${qualified} sales-ready · ${eventLeads.length - qualified} other leads` : 'Capture leads to start building your pipeline'}</p>
+          <p className="reference-progress-description">{eventLeads.length ? <><CountUp value={qualified} delay={140} /> sales-ready · <CountUp value={eventLeads.length - qualified} delay={140} /> other leads</> : 'Capture leads to start building your pipeline'}</p>
         </section>
         <section className="reference-focus-card">
           <span className="reference-focus-label"><span /> Your next move</span>
           <h2>{followups.length ? <>Good conversations<br />deserve a follow-up.</> : <>Your pipeline.<br />Ready to grow.</>}</h2>
-          <p>{followups.length ? `${followups.length} leads are waiting for your team.` : 'Capture your next stand conversation.'}</p>
+          <p>{followups.length ? <><CountUp value={followups.length} delay={140} /> leads are waiting for your team.</> : 'Capture your next stand conversation.'}</p>
           <button type="button" onClick={()=>followups.length ? onOpenLead(followups[0]) : onOpenCaptureModal()}>{followups.length ? 'Start a follow-up' : 'Capture a lead'}<ArrowRight className="w-4 h-4" /></button>
         </section>
       </div>
 
       <div className="reference-main-grid">
         <section className="reference-statistics">
-          <div className="reference-section-heading"><div><h2>Campaign performance</h2><p>Visitors by placement · {Math.round(average * 100)}% average conversion</p></div><button type="button" onClick={()=>onNavigate('reports')}>View reports <ArrowRight className="w-4 h-4" /></button></div>
+          <div className="reference-section-heading"><div><h2>Campaign performance</h2><p>Visitors by placement · <CountUp value={Math.round(average * 100)} delay={120} format={(n) => `${n}% average conversion`} /></p></div><button type="button" onClick={()=>onNavigate('reports')}>View reports <ArrowRight className="w-4 h-4" /></button></div>
           <div className="reference-chart">
             <div className="reference-chart-bars" role="img" aria-label={eventCampaigns.map(c=>`${c.name}: ${c.uniqueScans} visitors, ${Math.round(c.leadsCount / Math.max(1,c.uniqueScans)*100)}% conversion`).join('; ')}>
-              {eventCampaigns.length ? eventCampaigns.map(c=>{
+              {eventCampaigns.length ? eventCampaigns.map((c, idx)=>{
                 const rate=c.leadsCount / Math.max(1,c.uniqueScans);
                 const tone=!c.uniqueScans ? 'neutral' : rate>=average ? 'good' : rate>=average*.8 ? 'watch' : 'low';
-                return <div key={c.id} className="reference-chart-column"><span className="reference-chart-value">{c.uniqueScans.toLocaleString()}</span><div className={`reference-chart-bar reference-tone-${tone}`} style={{height:`${Math.max(3,c.uniqueScans/maxVisits*160)}px`}} title={`${Math.round(rate*100)}% conversion`} /><span className="reference-chart-caption" title={c.name}>{c.placement || c.name}</span><span className="reference-chart-rate">{Math.round(rate*100)}% conversion</span></div>;
+                return <div key={c.id} className="reference-chart-column"><span className="reference-chart-value"><CountUp value={c.uniqueScans} delay={80 + idx * 50} /></span><div className={`reference-chart-bar reference-tone-${tone}`} style={{height:`${Math.max(3,c.uniqueScans/maxVisits*160)}px`}} title={`${Math.round(rate*100)}% conversion`} /><span className="reference-chart-caption" title={c.name}>{c.placement || c.name}</span><span className="reference-chart-rate"><CountUp value={Math.round(rate*100)} delay={120 + idx * 50} format={(n) => `${n}% conversion`} /></span></div>;
               }) : <p className="text-sm text-[var(--text-tertiary)] self-center">Create a campaign to see its performance here.</p>}
             </div>
           </div>
@@ -88,7 +88,12 @@ export function OverviewHome({ workspace, events, activeEvent, campaigns, leads,
         <section className="reference-destinations">
           <div className="reference-section-heading"><h2>Your workspace</h2></div>
           <div className="reference-destination-grid">
-            {[{label:'Leads',detail:`${eventLeads.length} conversations`,page:'leads' as AppSection,Icon:Users,tone:'pink'},{label:'Page Designer',detail:'Make it yours',page:'designer' as AppSection,Icon:QrCode,tone:'ice'},{label:'Reports',detail:'See what works',page:'reports' as AppSection,Icon:TrendingUp,tone:'lavender'},{label:'Campaigns',detail:`${eventCampaigns.length} placements`,page:'campaigns' as AppSection,Icon:Calendar,tone:'sand'}].map(({label,detail,page,Icon,tone})=><button type="button" key={page} onClick={()=>onNavigate(page)}><span className={`reference-destination-icon reference-${tone}`}><Icon className="w-5 h-5" /></span><strong>{label}</strong><span>{detail}</span></button>)}
+            {[
+              {label:'Leads',detail:<CountUp value={eventLeads.length} delay={140} format={(n) => `${n} conversations`} />,page:'leads' as AppSection,Icon:Users,tone:'pink'},
+              {label:'Page Designer',detail:'Make it yours',page:'designer' as AppSection,Icon:QrCode,tone:'ice'},
+              {label:'Reports',detail:'See what works',page:'reports' as AppSection,Icon:TrendingUp,tone:'lavender'},
+              {label:'Campaigns',detail:<CountUp value={eventCampaigns.length} delay={180} format={(n) => `${n} placements`} />,page:'campaigns' as AppSection,Icon:Calendar,tone:'sand'},
+            ].map(({label,detail,page,Icon,tone})=><button type="button" key={page} onClick={()=>onNavigate(page)}><span className={`reference-destination-icon reference-${tone}`}><Icon className="w-5 h-5" /></span><strong>{label}</strong><span>{detail}</span></button>)}
           </div>
         </section>
       </div>

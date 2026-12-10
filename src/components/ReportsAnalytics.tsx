@@ -1,11 +1,13 @@
 import { WorkspaceHeading, WorkspaceMetric } from './ui/WorkspaceDesign';
 import React, { useState } from 'react';
-import { Download, Printer, Sparkles, TrendingUp, BarChart2 } from './ui/icons';
+import { Download, FileText, Printer, Sparkles, TrendingUp, BarChart2 } from './ui/icons';
 import type { Campaign, EventItem, Lead, WorkspaceMember } from '../types/expolead';
 import { exportLeadsToCsv } from '../lib/exportUtils';
+import { exportLeadsToPdfReport } from '../lib/pdfLeadReport';
 import { DonutChart } from './ui/DonutChart';
 import { LineChart, type LinePoint } from './ui/LineChart';
 import { CHART_COLORS } from '../lib/chartColors';
+import { CountUp } from './ui/CountUp';
 
 interface ReportsAnalyticsProps {
   events: EventItem[];
@@ -140,20 +142,69 @@ export function ReportsAnalytics({
           </button>
           <button
             type="button"
+            onClick={() => {
+              if (eventLeads.length === 0) {
+                onToast('No leads available to export', 'warning');
+                return;
+              }
+              exportLeadsToPdfReport({
+                leads: eventLeads,
+                events,
+                campaigns,
+                activeEvent,
+                eventFilter: activeEvent?.id || 'all',
+                filename: `kapt-report-${new Date().toISOString().slice(0, 10)}.pdf`,
+              });
+              onToast('Report exported as PDF', 'success');
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-xs font-medium"
+          >
+            <FileText className="w-3.5 h-3.5" />
+            Export PDF
+          </button>
+          <button
+            type="button"
             onClick={() => window.print()}
             className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium hover:bg-[var(--brand-hover)]"
           >
             <Printer className="w-3.5 h-3.5" />
-            Print / PDF Report
+            Print Report
           </button>
         </div>
       </WorkspaceHeading>
 
       <section className="workspace-metrics" aria-label="Event return summary">
-        <WorkspaceMetric label="Event budget" value={`$${boothCost.toLocaleString()}`} detail={`${events.length} exhibitions`} />
-        <WorkspaceMetric label="Pipeline value" value={`$${pipelineValue.toLocaleString()}`} detail={`${formsCompleted} captured leads`} tone="ice" />
-        <WorkspaceMetric label="Cost per lead" value={`$${costPerLead.toLocaleString()}`} detail={`${formsCompleted ? Math.round(qualified / formsCompleted * 100) : 0}% qualified`} tone="sand" />
-        <WorkspaceMetric label="Closed-won ROI" value={`${roiPct >= 0 ? '+' : ''}${roiPct}%`} detail={`$${wonValue.toLocaleString()} closed revenue`} tone="pink" />
+        <WorkspaceMetric
+          label="Event budget"
+          numericValue={boothCost}
+          format={(n) => `$${n.toLocaleString()}`}
+          delay={0}
+          detail={`${events.length} exhibitions`}
+        />
+        <WorkspaceMetric
+          label="Pipeline value"
+          numericValue={pipelineValue}
+          format={(n) => `$${n.toLocaleString()}`}
+          delay={70}
+          detail={`${formsCompleted} captured leads`}
+          tone="ice"
+        />
+        <WorkspaceMetric
+          label="Cost per lead"
+          numericValue={costPerLead}
+          format={(n) => `$${n.toLocaleString()}`}
+          delay={140}
+          detail={`${formsCompleted ? Math.round(qualified / formsCompleted * 100) : 0}% qualified`}
+          tone="sand"
+        />
+        <WorkspaceMetric
+          label="Closed-won ROI"
+          numericValue={roiPct}
+          format={(n) => `${n >= 0 ? '+' : ''}${n}%`}
+          delay={210}
+          detail={`$${wonValue.toLocaleString()} closed revenue`}
+          tone="pink"
+        />
       </section>
 
       {/* Leads captured over time */}
@@ -198,8 +249,8 @@ export function ReportsAnalytics({
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-medium text-slate-800 dark:text-slate-200">{stage.label}</span>
                     <span className="font-mono-tabular text-slate-600 dark:text-slate-400">
-                      <strong className="text-slate-900 dark:text-white">{stage.count}</strong>
-                      {idx > 0 ? ` (${stepConv}% of prev)` : ''}
+                      <strong className="text-slate-900 dark:text-white"><CountUp value={stage.count} delay={idx * 45} /></strong>
+                      {idx > 0 ? <CountUp value={stepConv} delay={idx * 45} format={(n) => ` (${n}% of prev)`} /> : ''}
                     </span>
                   </div>
                   <div className="h-2.5 w-full rounded bg-slate-100 dark:bg-slate-800 overflow-hidden">
@@ -234,7 +285,7 @@ export function ReportsAnalytics({
                 <div key={label} className="flex items-center justify-between text-sm">
                   <span className="text-slate-800 dark:text-slate-200 pr-4 inline-flex items-center gap-2 min-w-0"><span className="h-2.5 w-2.5 rounded-full shrink-0" style={{backgroundColor:CHART_COLORS[index % CHART_COLORS.length]}} />{label}</span>
                   <span className="font-mono-tabular text-xs font-medium text-slate-600 dark:text-slate-400 shrink-0">
-                    {count} ({pct}%)
+                    <CountUp value={count} delay={index * 45} /> (<CountUp value={pct} delay={index * 45} format={(n) => `${n}%`} />)
                   </span>
                 </div>
               );
@@ -288,15 +339,15 @@ export function ReportsAnalytics({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {eventCampaigns.map((c) => (
+                {eventCampaigns.map((c, idx) => (
                   <tr key={c.id}>
                     <td className="py-3 pr-4 font-medium text-slate-900 dark:text-white">{c.name}</td>
                     <td className="py-3 pr-4 text-xs text-slate-600 dark:text-slate-400">{c.placement}</td>
-                    <td className="py-3 pr-4 text-right font-mono-tabular">{c.scans}</td>
-                    <td className="py-3 pr-4 text-right font-mono-tabular">{c.formStarts}</td>
-                    <td className="py-3 pr-4 text-right font-mono-tabular">{c.leadsCount}</td>
+                    <td className="py-3 pr-4 text-right font-mono-tabular"><CountUp value={c.scans} delay={idx * 40} /></td>
+                    <td className="py-3 pr-4 text-right font-mono-tabular"><CountUp value={c.formStarts} delay={idx * 40 + 30} /></td>
+                    <td className="py-3 pr-4 text-right font-mono-tabular"><CountUp value={c.leadsCount} delay={idx * 40 + 60} /></td>
                     <td className="py-3 text-right font-mono-tabular text-[var(--brand)] font-semibold">
-                      {c.uniqueScans > 0 ? Math.round((c.leadsCount / c.uniqueScans) * 100) : 0}%
+                      <CountUp value={c.uniqueScans > 0 ? Math.round((c.leadsCount / c.uniqueScans) * 100) : 0} delay={idx * 40 + 90} format={(n) => `${n}%`} />
                     </td>
                   </tr>
                 ))}
@@ -307,16 +358,16 @@ export function ReportsAnalytics({
 
         {compareMode === 'placements' && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {eventCampaigns.map((c) => (
+            {eventCampaigns.map((c, idx) => (
               <div key={c.id} className="p-4 rounded-lg border border-slate-200 dark:border-slate-800">
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs font-medium text-[var(--brand)]">{c.placement}</span>
                   <TrendingUp className="w-3.5 h-3.5 text-slate-400" />
                 </div>
                 <p className="font-mono-tabular text-2xl font-semibold text-slate-900 dark:text-white">
-                  {c.leadsCount} leads
+                  <CountUp value={c.leadsCount} delay={idx * 50} format={(n) => `${n} leads`} />
                 </p>
-                <p className="text-xs text-slate-500 mt-1">From {c.scans} physical scans</p>
+                <p className="text-xs text-slate-500 mt-1">From <CountUp value={c.scans} delay={idx * 50 + 40} /> physical scans</p>
               </div>
             ))}
           </div>
@@ -335,7 +386,7 @@ export function ReportsAnalytics({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {members.map((m) => {
+                {members.map((m, idx) => {
                   const mLeads = eventLeads.filter((l) => l.assignedTo === m.id);
                   const mQual = mLeads.filter((l) =>
                     ['qualified', 'proposal_sent', 'won'].includes(l.stage)
@@ -363,10 +414,10 @@ export function ReportsAnalytics({
                       <td className="py-3 pr-4 text-xs capitalize text-slate-600 dark:text-slate-400">
                         {m.role.replace('_', ' ')}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono-tabular">{mLeads.length}</td>
-                      <td className="py-3 pr-4 text-right font-mono-tabular">{mQual}</td>
+                      <td className="py-3 pr-4 text-right font-mono-tabular"><CountUp value={mLeads.length} delay={idx * 40} /></td>
+                      <td className="py-3 pr-4 text-right font-mono-tabular"><CountUp value={mQual} delay={idx * 40 + 30} /></td>
                       <td className="py-3 text-right font-mono-tabular font-semibold">
-                        ${mVal.toLocaleString()}
+                        <CountUp value={mVal} delay={idx * 40 + 60} format={(n) => `$${n.toLocaleString()}`} />
                       </td>
                     </tr>
                   );

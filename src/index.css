@@ -941,10 +941,37 @@
   .leads-refined table th { background: var(--surface-slate); }
   .leads-refined table td { padding-top: 20px; padding-bottom: 20px; }
   .leads-refined table tbody tr:hover { background: var(--bg-subtle); }
-  .lead-stage-pill { display: inline-flex; width: fit-content; padding: 5px 10px; border-radius: 7px; background: var(--surface-slate); color: var(--ink-slate); font-size: 11px; font-weight: 500; }
+  @keyframes lead-stage-pill-enter {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .lead-stage-pill {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    padding: 5px 10px;
+    border-radius: 7px;
+    background: var(--surface-slate);
+    color: var(--ink-slate);
+    font-size: 11px;
+    font-weight: 500;
+    transform-origin: left center;
+    will-change: transform, opacity;
+    animation: lead-stage-pill-enter 320ms cubic-bezier(0.16, 1, 0.3, 1) var(--pill-enter-delay, 0ms) both;
+    transition:
+      background-color 260ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 260ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 260ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .lead-stage-contacted { background: #E7F4F8; color: #1B5E72; }
   .lead-stage-qualified, .lead-stage-won { background: var(--surface-sage); color: var(--ink-sage); }
   .lead-stage-proposal_sent, .lead-stage-assigned { background: var(--surface-sand); color: var(--ink-sand); }
-  .lead-stage-lost, .lead-stage-disqualified { background: var(--bg-muted); color: var(--text-secondary); }
+  .lead-stage-lost { background: #FCEAF1; color: #9F2B56; }
+  .lead-stage-disqualified { background: var(--bg-muted); color: var(--text-secondary); }
+  @media (prefers-reduced-motion: reduce) {
+    .lead-stage-pill { animation: none; transition: none; }
+  }
   .settings-refined aside { background: var(--surface-sage); border-color: transparent; }
   .settings-refined aside { position: static; }
   .settings-refined aside > div:last-child:not([role="tablist"]) { display: none; }
@@ -965,8 +992,6 @@
   .overview-refined [aria-label="Exhibition metrics"] > div > div { background: var(--surface-slate); border-color: transparent; }
   .overview-refined [aria-label="Exhibition metrics"] > div > div:nth-child(2) { background: var(--surface-sage); }
   .overview-refined [aria-label="Exhibition metrics"] > div > div:nth-child(4) { background: var(--surface-sand); }
-  .automations-refined > div:first-child h1 { display: none; }
-  .automations-refined > div:first-child p { max-width: 500px; font-size: 12px; color: var(--text-tertiary); }
   .lead-detail-panel { color: var(--text-primary); box-shadow: -8px 0 40px rgb(20 24 32 / 0.04); }
   .lead-detail-panel h3 { font-size: 16px; font-weight: 500; }
   .workspace-refined .lead-detail-panel section h3 { font-size: 24px; font-weight: 500; }
@@ -1001,6 +1026,10 @@
     --dark-panel: #151620;
     --dark-surface: #151620;
   }
+  .dark .lead-stage-contacted { background: #1D3039; color: #8AD0E0; }
+  .dark .lead-stage-qualified, .dark .lead-stage-won { background: #18342A; color: #7FE0B5; }
+  .dark .lead-stage-proposal_sent, .dark .lead-stage-assigned { background: #332B1D; color: #F2C97D; }
+  .dark .lead-stage-lost { background: #35242E; color: #F2A3BE; }
   .desktop-utility { height: 48px; }
   main { padding-top: 12px; }
   .workspace-refined h1:not(.visitor-preview *),
@@ -1011,15 +1040,13 @@
     font-weight: 600;
   }
   .workspace-refined > .workspace-page-heading,
-  .page-title-panel,
-  .automations-refined > div:first-child {
+  .page-title-panel {
     background: var(--bg-surface);
     border: 1px solid var(--border-default);
     border-radius: 16px;
     padding: 24px;
   }
-  .workspace-page-heading h1,
-  .automations-refined > div:first-child h1 { display: block; }
+  .workspace-page-heading h1 { display: block; }
   .workspace-page-heading p,
   .page-title-panel p { margin-top: 8px; font-size: 13px; color: var(--text-tertiary); }
   .lead-actions > div { flex-wrap: wrap; align-items: center; justify-content: space-between; }

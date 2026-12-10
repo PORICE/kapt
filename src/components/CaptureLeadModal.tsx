@@ -30,6 +30,7 @@ interface CaptureLeadModalProps {
     scoreBreakdown: string[];
     interactionDurationSeconds: number;
     referenceCode: string;
+    tags?: string[];
   }) => Promise<void>;
 }
 
@@ -70,6 +71,7 @@ export function CaptureLeadModal({
   ]);
   const [interactionDurationSeconds, setInteractionDurationSeconds] = useState<number>(60);
   const [deliveryChannel, setDeliveryChannel] = useState<'whatsapp' | 'email'>('whatsapp');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [capturePhase, setCapturePhase] = useState<'idle' | 'success'>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -118,12 +120,14 @@ export function CaptureLeadModal({
         scoreBreakdown: liveSmartScore.breakdown,
         interactionDurationSeconds: duration,
         referenceCode: `KAPT-${Math.floor(1000 + Math.random() * 9000)}`,
+        tags: selectedTags,
       });
       setFullName('');
       setCompany('');
       setPosition('');
       setPhone('');
       setEmail('');
+      setSelectedTags([]);
       setCapturePhase('success');
       firstFieldRef.current?.focus();
       window.setTimeout(() => setCapturePhase('idle'), 1200);
@@ -306,6 +310,34 @@ export function CaptureLeadModal({
                   }`}
                 >
                   {preset.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          <p className="text-xs font-medium mb-1.5">Quick tags (optional)</p>
+          <div className="flex flex-wrap gap-1.5">
+            {['priority', 'decision-maker', 'technical', 'follow-up'].map((tag) => {
+              const active = selectedTags.includes(tag);
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() =>
+                    setSelectedTags((prev) =>
+                      prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]
+                    )
+                  }
+                  className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium ${
+                    active
+                      ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-foreground)]'
+                      : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                  }`}
+                >
+                  {tag}
                 </button>
               );
             })}

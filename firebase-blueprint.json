@@ -32,6 +32,7 @@
         "accentColor": { "type": "string", "maxLength": 20 },
         "whatsappConnected": { "type": "boolean" },
         "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "whatsappTemplate": { "type": "string", "maxLength": 1000 },
         "retentionDays": { "type": "integer" },
         "checklistCompleted": { "type": "array" },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -119,6 +120,7 @@
         "content": { "type": "object" },
         "fields": { "type": "array" },
         "resources": { "type": "array" },
+        "schedule": { "type": "object" },
         "thankYou": { "type": "object" },
         "version": { "type": "integer" },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -145,6 +147,7 @@
         "content": { "type": "object" },
         "fields": { "type": "array" },
         "resources": { "type": "array" },
+        "schedule": { "type": "object" },
         "thankYou": { "type": "object" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

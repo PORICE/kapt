@@ -206,6 +206,7 @@ export interface PageBranding {
   cardRadius: 'sm' | 'md' | 'lg';
   spacing: 'compact' | 'comfortable' | 'airy';
   logoInitials: string;
+  logoUrl?: string;
   coverImage?: string;
 }
 
@@ -296,6 +297,8 @@ export interface LeadNote {
   author: string;
   text: string;
   createdAt: string;
+  pinned?: boolean;
+  pinnedAt?: string;
 }
 
 export interface LeadTask {

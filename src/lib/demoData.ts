@@ -152,7 +152,7 @@ export function createDemoDataset(owner: {
     id: `page_${event.id}`,
     workspaceId: WORKSPACE_ID,
     eventId: event.id,
-    templateId: index === 1 ? 'catalogue' : 'signal',
+    templateId: 'signal',
     status: index === 1 ? 'draft' : 'published',
     branding: {
       primaryColor: '#0B1324',

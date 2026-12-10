@@ -9,10 +9,36 @@ export function WorkspaceHeading({ title, description, children }: { title: stri
   </header>;
 }
 
-export function WorkspaceMetric({ label, value, detail, tone = 'lavender' }: { label: string; value: number | string; detail: string; tone?: 'lavender' | 'ice' | 'pink' | 'sand' }) {
-  return <div className={`workspace-metric reference-${tone}`}>
-    <p className="workspace-metric-label">{label}</p>
-    <div className="workspace-metric-value">{typeof value === 'number' ? <CountUp value={value} /> : value}</div>
-    <p className="workspace-metric-detail">{detail}</p>
-  </div>;
+export function WorkspaceMetric({
+  label,
+  value,
+  numericValue,
+  format,
+  delay = 0,
+  detail,
+  tone = 'lavender',
+}: {
+  label: string;
+  value?: number | string;
+  numericValue?: number;
+  format?: (n: number) => string;
+  delay?: number;
+  detail: string;
+  tone?: 'lavender' | 'ice' | 'pink' | 'sand';
+}) {
+  const countTarget = typeof numericValue === 'number' ? numericValue : typeof value === 'number' ? value : null;
+
+  return (
+    <div className={`workspace-metric reference-${tone}`}>
+      <p className="workspace-metric-label">{label}</p>
+      <div className="workspace-metric-value">
+        {countTarget !== null ? (
+          <CountUp value={countTarget} format={format} delay={delay} />
+        ) : (
+          value
+        )}
+      </div>
+      <p className="workspace-metric-detail">{detail}</p>
+    </div>
+  );
 }

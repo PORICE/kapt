@@ -5,6 +5,7 @@ import type { Campaign, EventItem, Lead, Workspace } from '../types/expolead';
 import { CAMPAIGN_PLACEMENTS } from '../lib/templates';
 import { exportCampaignStatsToCsv } from '../lib/exportUtils';
 import { QrCodePreview } from './QrCodePreview';
+import { QrQuickDownloadMenu } from './QrQuickDownloadMenu';
 import { EmptyState, Modal, Select, StatusLabel } from './ui/Primitives';
 
 interface CampaignsManagerProps {
@@ -74,6 +75,7 @@ export function CampaignsManager({
   const selectedEvent = events.find(event => event.id === selectedEventId);
   const eventFilter = selectedEvent?.id || 'all';
   const visibleCampaigns = campaigns.filter(c => eventFilter === 'all' || c.eventId === eventFilter);
+  const [openDownloadMenuId, setOpenDownloadMenuId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [newCamp, setNewCamp] = useState({
     name: '',
@@ -151,12 +153,39 @@ export function CampaignsManager({
             {visibleCampaigns.map(camp => {
               const event = events.find(e => e.id === camp.eventId);
               const expired = getCampaignExpiryState(camp,event).isExpired;
-              return <button type="button" className="campaign-placement-card" key={camp.id} onClick={() => onOpenCampaign(camp.id)}>
-                <div className="campaign-placement-top"><span className="reference-icon-disc"><QrCode className="w-5 h-5" /></span><StatusLabel tone={expired ? 'neutral' : camp.status === 'active' ? 'success' : 'warning'} label={expired ? 'Expired' : camp.status === 'active' ? 'Active' : 'Paused'} /></div>
-                <h3>{camp.name}</h3><p>{camp.placement}{eventFilter === 'all' && event ? ` · ${event.name}` : ''}</p>
+              const campQrUrl = `${baseUrl}/?visit=${camp.slug}`;
+              const menuOpen = openDownloadMenuId === camp.id;
+              return <article
+                className="campaign-placement-card"
+                key={camp.id}
+                data-menu-open={menuOpen ? 'true' : undefined}
+              >
+                <button
+                  type="button"
+                  className="campaign-card-hit-area"
+                  aria-label={`Open ${camp.name} campaign`}
+                  onClick={() => onOpenCampaign(camp.id)}
+                />
+                <div className="campaign-placement-top">
+                  <span className="reference-icon-disc"><QrCode className="w-5 h-5" /></span>
+                  <div className="campaign-placement-top-actions">
+                    <StatusLabel tone={expired ? 'neutral' : camp.status === 'active' ? 'success' : 'warning'} label={expired ? 'Expired' : camp.status === 'active' ? 'Active' : 'Paused'} />
+                    <QrQuickDownloadMenu
+                      campaign={camp}
+                      eventName={event?.name}
+                      workspaceName={workspace.name}
+                      qrUrl={campQrUrl}
+                      open={menuOpen}
+                      onOpenChange={(nextOpen) => setOpenDownloadMenuId(nextOpen ? camp.id : null)}
+                      onToast={onToast}
+                    />
+                  </div>
+                </div>
+                <h3>{camp.name}</h3>
+                <p>{camp.placement}{eventFilter === 'all' && event ? ` · ${event.name}` : ''}</p>
                 <div className="campaign-placement-stats"><span><strong>{camp.uniqueScans.toLocaleString()}</strong>Visitors</span><span><strong>{camp.leadsCount.toLocaleString()}</strong>Leads</span><span><strong>{camp.uniqueScans ? Math.round(camp.leadsCount / camp.uniqueScans * 100) : 0}%</strong>Conversion</span></div>
                 <span className="campaign-open-label">View campaign <ArrowRight className="w-4 h-4" /></span>
-              </button>;
+              </article>;
             })}
           </div>
           {!visibleCampaigns.length && <EmptyState icon={<QrCode className="w-5 h-5" />} title="No campaigns yet" description="Add a placement for this event. Its link and downloadable QR code will live inside the campaign." actionLabel={events.length ? 'Create campaign' : undefined} onAction={() => { setNewCamp(current => ({ ...current, eventId: selectedEvent?.id || events[0]?.id || '' })); setCreateOpen(true); }} />}
