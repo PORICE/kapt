@@ -66,9 +66,9 @@ export function FollowUpQueue({ leads, members, viewer, eventNames, onOpenLead, 
   return (
     <section className="follow-up-queue" aria-labelledby="follow-up-title">
       <div className="follow-up-queue-header">
-        <h2 id="follow-up-title" ref={titleRef} tabIndex={-1}>My follow-ups</h2>
+        <div><h2 id="follow-up-title" ref={titleRef} tabIndex={-1}>My follow-ups</h2><p className="follow-up-scope">All events</p></div>
         {next && (
-          <button ref={nextLeadRef} type="button" className="reference-button reference-button-dark" onClick={() => onOpenLead(next.lead)}>
+          <button ref={nextLeadRef} type="button" className="reference-button reference-button-dark follow-up-primary" onClick={() => onOpenLead(next.lead)}>
             Open next lead <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </button>
         )}

@@ -26,7 +26,10 @@ export function OverviewHome({ workspace, events, activeEvent, campaigns, leads,
   const goalPercent = Math.min(100, Math.round(eventLeads.length / goal * 100));
   const qualified = eventLeads.filter(l => ['qualified','proposal_sent','won'].includes(l.stage)).length;
   const qualifiedPercent = eventLeads.length ? Math.round(qualified / eventLeads.length * 100) : 0;
-  const followups = eventLeads.filter(l => ['new','assigned'].includes(l.stage));
+  const unassignedLeads = eventLeads
+    .filter((lead) => !lead.assignedTo?.trim() && !lead.assignedName?.trim() && !lead.anonymized &&
+      !['won', 'lost', 'disqualified'].includes(lead.stage))
+    .sort((a, b) => b.score - a.score);
   const average = visits ? eventCampaigns.reduce((sum,c) => sum + c.leadsCount,0) / visits : 0;
   const maxVisits = Math.max(1, ...eventCampaigns.map(c=>c.uniqueScans));
   const recent = [...eventLeads].slice(-3).reverse();
@@ -36,7 +39,7 @@ export function OverviewHome({ workspace, events, activeEvent, campaigns, leads,
         <div><p className="reference-eyebrow">{workspace.name}</p><h1>Your <strong>Overview</strong></h1></div>
         <div className="reference-heading-actions">
           <button type="button" className="reference-button" onClick={()=>onNavigate('settings')}><Settings className="w-4 h-4" /> Settings</button>
-          <button type="button" className="reference-button reference-button-dark" onClick={onOpenCaptureModal}><Plus className="w-4 h-4" /> Capture lead</button>
+          <button type="button" className="reference-button" onClick={onOpenCaptureModal}><Plus className="w-4 h-4" /> Capture lead</button>
         </div>
       </header>
 
@@ -44,6 +47,29 @@ export function OverviewHome({ workspace, events, activeEvent, campaigns, leads,
         <Select ariaLabel="Switch active event" value={activeEvent?.id || ''} onChange={onSelectEvent} size="sm" className="max-w-[330px]" options={events.map(e=>({value:e.id,label:e.name}))} />
         <span className="text-xs text-[var(--text-tertiary)]">{activeEvent?.venue || 'Select your exhibition'}{activeEvent?.boothNumber ? ` · ${activeEvent.boothNumber}` : ''}</span>
         <button type="button" className="text-xs font-medium ml-auto inline-flex items-center gap-1.5" onClick={onCreateEvent}><Plus className="w-3.5 h-3.5" /> New event</button>
+      </div>
+
+      <div className="overview-queues">
+        {followUps}
+        <section className="overview-team-queue" aria-labelledby="overview-unassigned-title">
+          <div className="overview-team-queue-header">
+            <h2 id="overview-unassigned-title">Unassigned team leads</h2>
+            <p>{unassignedLeads.length} open {unassignedLeads.length === 1 ? 'lead' : 'leads'} · {activeEvent?.name || 'All events'}</p>
+          </div>
+          {unassignedLeads.length ? (
+            <ul className="overview-team-list">
+              {unassignedLeads.map((lead) => (
+                <li key={lead.id}>
+                  <button type="button" className="overview-team-lead" onClick={() => onOpenLead(lead)}>
+                    <span className="overview-team-lead-contact"><strong>{lead.fullName}</strong>{lead.company && <span>{lead.company}</span>}</span>
+                    <span className="overview-team-lead-score">Score {lead.score}</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="overview-team-empty">No unassigned open leads.</p>}
+        </section>
       </div>
 
       <div className="reference-summary-grid">
@@ -65,15 +91,7 @@ export function OverviewHome({ workspace, events, activeEvent, campaigns, leads,
           </div>
           <p className="reference-progress-description">{eventLeads.length ? <><CountUp value={qualified} delay={140} /> sales-ready · <CountUp value={eventLeads.length - qualified} delay={140} /> other leads</> : 'Capture leads to start building your pipeline'}</p>
         </section>
-        <section className="reference-focus-card">
-          <span className="reference-focus-label"><span /> Your next move</span>
-          <h2>{followups.length ? <>Good conversations<br />deserve a follow-up.</> : <>Your pipeline.<br />Ready to grow.</>}</h2>
-          <p>{followups.length ? <><CountUp value={followups.length} delay={140} /> leads are waiting for your team.</> : 'Capture your next stand conversation.'}</p>
-          <button type="button" onClick={()=>followups.length ? onOpenLead(followups[0]) : onOpenCaptureModal()}>{followups.length ? 'Start a follow-up' : 'Capture a lead'}<ArrowRight className="w-4 h-4" /></button>
-        </section>
       </div>
-
-      {followUps}
 
       <div className="reference-main-grid">
         <section className="reference-statistics">
