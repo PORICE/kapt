@@ -1718,6 +1718,7 @@ export default function App() {
       return (
         <PublicVisitorPage
           page={publicPageData}
+          exitPublicLabel={user ? 'Return to workspace' : 'Back to Kapt'}
           onExitPublic={() => {
             setPublicSlug(null);
             const url = new URL(window.location.href);
@@ -1738,7 +1739,6 @@ export default function App() {
     return (
       <AuthLanding
         onGoogleSignIn={handleGoogleSignIn}
-        onOpenSampleVisitor={() => setPublicSlug('demo')}
         dark={dark}
         onToggleDark={() => setDark(!dark)}
       />

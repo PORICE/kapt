@@ -28,6 +28,7 @@ interface PublicVisitorPageProps {
   previewStage?: 'thankyou';
   modeOverride?: PublicPageMode;
   onExitPublic?: () => void;
+  exitPublicLabel?: string;
   onSubmitVisitorLead?: (payload: {
     fullName: string;
     company: string;
@@ -150,6 +151,7 @@ export function PublicVisitorPage({
   previewStage,
   modeOverride,
   onExitPublic,
+  exitPublicLabel = 'Return to workspace',
   onSubmitVisitorLead,
 }: PublicVisitorPageProps) {
   const draftKey = `kapt_visitor_draft_${page.slug}`;
@@ -388,7 +390,7 @@ export function PublicVisitorPage({
             className="inline-flex items-center gap-1.5 font-medium hover:underline min-h-[36px]"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            Return to Workspace
+            {exitPublicLabel}
           </button>
           <span className="font-mono-tabular text-[var(--brand-muted)]">
             Public QR Destination · /{page.slug}
