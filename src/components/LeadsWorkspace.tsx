@@ -55,6 +55,7 @@ import {
 import { getGoogleCalendarToken } from '../lib/firebase';
 import { exportLeadsToCsv } from '../lib/exportUtils';
 import { exportLeadsToPdfReport } from '../lib/pdfLeadReport';
+import { localTaskDate, type LeadTaskChange } from '../lib/followUpTasks';
 import {
   MAX_LEAD_TAGS,
   applyBatchTagMutation,
@@ -81,6 +82,7 @@ import {
 interface LeadsWorkspaceProps {
   workspaceId: string;
   currentUserName?: string;
+  taskViewer: { id: string; name: string };
   leads: Lead[];
   events: EventItem[];
   campaigns: Campaign[];
@@ -98,6 +100,7 @@ interface LeadsWorkspaceProps {
   onOpenCaptureModal: () => void;
   onImportLeads?: (payload: { leads: Lead[]; newEvents: EventItem[] }) => Promise<void>;
   onUpdateLead: (leadId: string, patch: Partial<Lead>, auditAction?: string) => Promise<void>;
+  onChangeTask: (leadId: string, change: LeadTaskChange) => Promise<void>;
   onDeleteLead: (lead: Lead) => Promise<void>;
   onBulkDeleteLeads?: (leadsToDelete: Lead[]) => Promise<void>;
   onAnonymizeLead: (lead: Lead) => Promise<void>;
@@ -174,6 +177,7 @@ function LeadStagePill({ stage, index = 0 }: { stage: LeadStage; index?: number 
 export function LeadsWorkspace({
   workspaceId,
   currentUserName = 'Team Member',
+  taskViewer,
   leads,
   events,
   campaigns,
@@ -191,6 +195,7 @@ export function LeadsWorkspace({
   onOpenCaptureModal,
   onImportLeads,
   onUpdateLead,
+  onChangeTask,
   onDeleteLead,
   onBulkDeleteLeads,
   onAnonymizeLead,
@@ -234,6 +239,7 @@ export function LeadsWorkspace({
   // Lead Profile Drawer & Tagging state
   const [noteText, setNoteText] = useState('');
   const [taskTitle, setTaskTitle] = useState('');
+  const [addingTask, setAddingTask] = useState(false);
   const [detailTagInput, setDetailTagInput] = useState('');
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [confirmBulkDeleteOpen, setConfirmBulkDeleteOpen] = useState(false);
@@ -735,20 +741,28 @@ export function LeadsWorkspace({
 
   const handleAddTask = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedLead || !taskTitle.trim()) return;
-    const nextTasks = [
-      ...(selectedLead.tasks || []),
-      {
-        id: `t_${Date.now()}`,
-        title: taskTitle.trim(),
-        dueDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
-        done: false,
-        assignee: selectedLead.assignedName || 'Sales Team',
-      },
-    ];
-    await onUpdateLead(selectedLead.id, { tasks: nextTasks });
-    setTaskTitle('');
-    onToast('Follow-up task scheduled', 'success');
+    if (!selectedLead || !taskTitle.trim() || addingTask) return;
+    const leadMember = members.find((member) => member.id === selectedLead.assignedTo);
+    setAddingTask(true);
+    try {
+      await onChangeTask(selectedLead.id, {
+        type: 'add',
+        task: {
+          id: crypto.randomUUID(),
+          title: taskTitle.trim(),
+          dueDate: localTaskDate(new Date(), 1),
+          done: false,
+          assignee: leadMember?.name || selectedLead.assignedName || taskViewer.name,
+          assigneeId: selectedLead.assignedTo || taskViewer.id,
+        },
+      });
+      setTaskTitle('');
+      onToast('Follow-up task scheduled', 'success');
+    } catch {
+      onToast('Couldn’t add the follow-up task', 'error');
+    } finally {
+      setAddingTask(false);
+    }
   };
 
   const summaryCards = (
@@ -2274,9 +2288,10 @@ export function LeadsWorkspace({
                     />
                     <button
                       type="submit"
-                      className="px-3 py-2 rounded-lg bg-slate-900 dark:bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium"
+                      disabled={addingTask || !taskTitle.trim()}
+                      className="px-3 py-2 rounded-lg bg-slate-900 dark:bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-medium disabled:opacity-50"
                     >
-                      Add
+                      {addingTask ? 'Adding…' : 'Add'}
                     </button>
                   </form>
                   <div className="space-y-2">
@@ -2284,11 +2299,12 @@ export function LeadsWorkspace({
                       <button
                         key={t.id}
                         type="button"
-                        onClick={() => {
-                          const updated = selectedLead.tasks.map((x) =>
-                            x.id === t.id ? { ...x, done: !x.done } : x
-                          );
-                          onUpdateLead(selectedLead.id, { tasks: updated });
+                        onClick={async () => {
+                          try {
+                            await onChangeTask(selectedLead.id, { type: 'update', taskId: t.id, updates: { done: !t.done } });
+                          } catch {
+                            onToast('Couldn’t update the follow-up task', 'error');
+                          }
                         }}
                         className="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center gap-2.5 text-left text-xs"
                       >

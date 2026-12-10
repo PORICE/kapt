@@ -11,6 +11,7 @@ import {
   limit,
   onSnapshot,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -55,6 +56,7 @@ import {
 } from './lib/firebase';
 import { provisionWorkspaceWithSampleData, type OnboardingInput } from './lib/seedData';
 import { createDemoDataset } from './lib/demoData';
+import { applyLeadTaskChange, type LeadTaskChange } from './lib/followUpTasks';
 import { THEME_COLORS } from './lib/theme';
 import { exportLeadsToCsv } from './lib/exportUtils';
 import { calculateLeadScore, DEFAULT_SCORING_RULES } from './lib/scoring';
@@ -76,6 +78,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthLanding } from './components/AuthLanding';
 import { OnboardingWizard } from './components/OnboardingWizard';
 import { OverviewDashboard } from './components/OverviewDashboard';
+import { FollowUpQueue } from './components/FollowUpQueue';
 import { LeadsWorkspace } from './components/LeadsWorkspace';
 import { CampaignsManager } from './components/CampaignsManager';
 import { PageDesigner } from './components/PageDesigner';
@@ -1149,6 +1152,30 @@ export default function App() {
     }
   };
 
+  const handleChangeLeadTask = async (leadId: string, change: LeadTaskChange) => {
+    if (!workspace) throw new Error('Workspace is unavailable');
+    if (workspace.id === 'ws_demo_horizon') {
+      const lead = leads.find(({ id }) => id === leadId);
+      if (!lead || !applyLeadTaskChange(lead.tasks || [], change)) throw new Error('Task update is unavailable');
+      setLeads((current) => current.map((item) => {
+        if (item.id !== leadId) return item;
+        const tasks = applyLeadTaskChange(item.tasks || [], change);
+        return tasks ? { ...item, tasks, updatedAt: new Date().toISOString() } : item;
+      }));
+      return;
+    }
+
+    const leadRef = doc(db, 'workspaces', workspace.id, 'leads', leadId);
+    await runTransaction(db, async (transaction) => {
+      const snapshot = await transaction.get(leadRef);
+      if (!snapshot.exists()) throw new Error('Lead is unavailable');
+      const current = snapshot.data() as Lead;
+      const tasks = applyLeadTaskChange(current.tasks || [], change);
+      if (!tasks) throw new Error('Task update is unavailable');
+      if (tasks !== current.tasks) transaction.update(leadRef, { tasks, updatedAt: serverTimestamp() });
+    });
+  };
+
   const handleDeleteLead = async (lead: Lead) => {
     if (!workspace) return;
     if (workspace.id === 'ws_demo_horizon') {
@@ -1597,6 +1624,14 @@ export default function App() {
     );
   }
 
+  const currentMember = members.find((member) => member.uid === user.uid || member.id === user.uid)
+    ?? members.find((member) => user.email && member.email?.toLowerCase() === user.email.toLowerCase());
+  const taskViewer = {
+    id: currentMember?.id || user.uid,
+    uid: user.uid,
+    name: currentMember?.name || user.displayName || user.email || 'Team Member',
+  };
+
   const commandResults = commandQuery.trim()
     ? [
         ...leads
@@ -1854,6 +1889,16 @@ export default function App() {
               onSelectEvent={setActiveEventId}
               campaigns={campaigns}
               leads={leads}
+              followUps={(
+                <FollowUpQueue
+                  leads={leads}
+                  members={members}
+                  viewer={taskViewer}
+                  eventNames={Object.fromEntries(events.map(({ id, name }) => [id, name]))}
+                  onOpenLead={setSelectedLead}
+                  onChangeTask={handleChangeLeadTask}
+                />
+              )}
               members={members}
               onNavigate={setSection}
               onOpenCaptureModal={() => setCaptureOpen(true)}
@@ -1904,6 +1949,7 @@ export default function App() {
             <LeadsWorkspace
               workspaceId={workspace.id}
               currentUserName={user?.displayName || workspace.primaryContact || user?.email || 'Team Member'}
+              taskViewer={taskViewer}
               leads={leads}
               events={events}
               campaigns={campaigns}
@@ -1921,6 +1967,7 @@ export default function App() {
               onOpenCaptureModal={() => setCaptureOpen(true)}
               onImportLeads={handleImportLeads}
               onUpdateLead={handleUpdateLead}
+              onChangeTask={handleChangeLeadTask}
               onDeleteLead={handleDeleteLead}
               onBulkDeleteLeads={handleBulkDeleteLeads}
               onAnonymizeLead={handleAnonymizeLead}

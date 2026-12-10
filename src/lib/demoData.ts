@@ -10,6 +10,7 @@ import type {
 } from '../types/expolead';
 import { DEFAULT_SCORING_RULES } from './scoring';
 import { DEFAULT_FORM_FIELDS, DEFAULT_RESOURCES } from './templates';
+import { localTaskDate } from './followUpTasks';
 
 export interface DemoDataset {
   workspace: Workspace;
@@ -230,6 +231,12 @@ export function createDemoDataset(owner: {
   ];
   const stages: Lead['stage'][] = ['new', 'assigned', 'contacted', 'qualified', 'proposal_sent', 'won', 'lost', 'disqualified'];
   const scores = [92, 84, 78, 72, 68, 63, 58, 54, 49, 44, 39, 34, 88, 81, 76, 70, 65, 57, 51, 46, 41, 36, 29, 18];
+  const today = new Date();
+  const demoFollowUps = [
+    { leadIndex: 0, title: 'Send the requested quote', dueDate: localTaskDate(today, -2) },
+    { leadIndex: 3, title: 'Confirm the technical requirements', dueDate: localTaskDate(today) },
+    { leadIndex: 6, title: 'Check in about the next project', dueDate: localTaskDate(today, 3) },
+  ];
 
   const leads: Lead[] = people.map(([fullName, company, position], index) => {
     const event = events[index % events.length];
@@ -269,7 +276,17 @@ export function createDemoDataset(owner: {
       referenceCode: `KPT-${202700 + index}`,
       tags: score >= 75 ? ['priority', 'decision-maker'] : index % 2 === 0 ? ['technical'] : ['follow-up'],
       notes: index % 4 === 0 ? [{ id: `note_${index}`, author: ownerName, text: 'Requested commercial follow-up after the exhibition.', createdAt: 'Today, 10:30' }] : [],
-      tasks: stage === 'new' || stage === 'assigned' ? [{ id: `task_${index}`, title: 'Complete first follow-up', dueDate: '2027-08-12', done: false, assignee: assignee?.name || 'Sales Team' }] : [],
+      tasks: [
+        ...(stage === 'new' || stage === 'assigned' ? [{ id: `task_${index}`, title: 'Complete first follow-up', dueDate: '2027-08-12', done: false, assignee: assignee?.name || 'Sales Team' }] : []),
+        ...demoFollowUps.filter(({ leadIndex }) => leadIndex === index).map(({ title, dueDate }) => ({
+          id: `task_demo_followup_${index}`,
+          title,
+          dueDate,
+          done: false,
+          assignee: ownerName,
+          assigneeId: owner.uid,
+        })),
+      ],
       meetings: index % 7 === 0 ? [{ id: `meeting_${index}`, title: `${company} follow-up`, startIso: '2027-08-13T10:00:00+03:00', endIso: '2027-08-13T10:30:00+03:00', timezone: 'Africa/Nairobi', location: 'Google Meet', notes: 'Review requirements and next steps.', attendeeEmail: `${fullName.toLowerCase().replace(/\s+/g, '.')}@example.com`, organizerName: ownerName, organizerEmail: ownerEmail, provider: 'google', syncStatus: 'local_only', createdAt: '2027-08-10T09:00:00.000Z' }] : [],
       timeline: [{ id: `tl_${index}`, label: 'Lead Captured', detail: `Captured from ${campaign.name}`, timestamp: `${index + 2} hours ago` }],
       estimatedValue: score >= 75 ? 85000 + index * 2500 : score >= 45 ? 32000 + index * 1200 : 8000 + index * 400,

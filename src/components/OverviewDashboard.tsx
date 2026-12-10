@@ -17,6 +17,7 @@ interface OverviewDashboardProps {
   onSelectEvent: (eventId: string) => void;
   campaigns: Campaign[];
   leads: Lead[];
+  followUps: React.ReactNode;
   members: WorkspaceMember[];
   onNavigate: (section: AppSection) => void;
   onOpenCaptureModal: () => void;
@@ -44,6 +45,7 @@ export function OverviewDashboard({
   onSelectEvent,
   campaigns,
   leads,
+  followUps,
   onNavigate,
   onOpenCaptureModal,
   onCreateEvent,
@@ -85,7 +87,7 @@ export function OverviewDashboard({
 
   return (
     <div>
-      <OverviewHome workspace={workspace} events={events} activeEvent={activeEvent} campaigns={campaigns} leads={leads} onSelectEvent={onSelectEvent} onNavigate={onNavigate} onOpenCaptureModal={onOpenCaptureModal} onCreateEvent={() => setEventModalOpen(true)} onOpenLead={onOpenLead} />
+      <OverviewHome workspace={workspace} events={events} activeEvent={activeEvent} campaigns={campaigns} leads={leads} followUps={followUps} onSelectEvent={onSelectEvent} onNavigate={onNavigate} onOpenCaptureModal={onOpenCaptureModal} onCreateEvent={() => setEventModalOpen(true)} onOpenLead={onOpenLead} />
 
       {/* Create / Duplicate Event Modal */}
       <Modal

@@ -1,4 +1,5 @@
 import { ArrowRight, Plus, Users, QrCode, Calendar, Settings, CheckCircle2, TrendingUp } from './ui/icons';
+import type { ReactNode } from 'react';
 import type { AppSection, Campaign, EventItem, Lead, Workspace } from '../types/expolead';
 import { Select } from './ui/Primitives';
 import { CountUp } from './ui/CountUp';
@@ -9,6 +10,7 @@ interface Props {
   activeEvent: EventItem | null;
   campaigns: Campaign[];
   leads: Lead[];
+  followUps: ReactNode;
   onSelectEvent: (id: string) => void;
   onNavigate: (page: AppSection) => void;
   onOpenCaptureModal: () => void;
@@ -16,7 +18,7 @@ interface Props {
   onOpenLead: (lead: Lead) => void;
 }
 
-export function OverviewHome({ workspace, events, activeEvent, campaigns, leads, onSelectEvent, onNavigate, onOpenCaptureModal, onCreateEvent, onOpenLead }: Props) {
+export function OverviewHome({ workspace, events, activeEvent, campaigns, leads, followUps, onSelectEvent, onNavigate, onOpenCaptureModal, onCreateEvent, onOpenLead }: Props) {
   const eventCampaigns = campaigns.filter(c => !activeEvent || c.eventId === activeEvent.id);
   const eventLeads = leads.filter(l => !activeEvent || l.eventId === activeEvent.id);
   const visits = eventCampaigns.reduce((sum, c) => sum + c.uniqueScans, 0);
@@ -70,6 +72,8 @@ export function OverviewHome({ workspace, events, activeEvent, campaigns, leads,
           <button type="button" onClick={()=>followups.length ? onOpenLead(followups[0]) : onOpenCaptureModal()}>{followups.length ? 'Start a follow-up' : 'Capture a lead'}<ArrowRight className="w-4 h-4" /></button>
         </section>
       </div>
+
+      {followUps}
 
       <div className="reference-main-grid">
         <section className="reference-statistics">

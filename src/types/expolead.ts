@@ -307,6 +307,7 @@ export interface LeadTask {
   dueDate: string;
   done: boolean;
   assignee: string;
+  assigneeId?: string;
 }
 
 export interface TimelineItem {
