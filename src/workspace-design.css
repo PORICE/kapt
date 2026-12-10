@@ -218,11 +218,52 @@
 .workspace-refined .leads-filters { padding:8px 12px; border-radius:16px; }
 .leads-filter-row {
   display:grid;
-  grid-template-columns:minmax(0,16rem) minmax(0,10rem) 1fr;
+  grid-template-columns:minmax(0,16rem) minmax(0,10rem);
   align-items:center;
   gap:8px;
 }
-.leads-result-count { justify-self:end; }
+.leads-results-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; }
+.leads-results-scope {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:2px 8px;
+  min-width:0;
+  font-size:13px;
+  color:var(--text-primary);
+  overflow-wrap:anywhere;
+}
+.leads-result-count { font-size:12px; color:var(--text-secondary); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.leads-result-count:focus-visible { outline:2px solid #8E9BDC; outline-offset:3px; border-radius:4px; }
+.workspace-refined .leads-active-filters[role="group"] {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px;
+  min-width:0;
+  max-width:100%;
+  padding:0;
+}
+.leads-filter-chip,.leads-clear-filters {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  min-height:32px;
+  max-width:100%;
+  padding:4px 10px;
+  border-radius:100px;
+  font-size:12px;
+}
+.leads-filter-chip {
+  border:1px solid var(--border-default);
+  background:var(--ref-panel);
+  color:var(--text-secondary);
+  text-align:start;
+  overflow-wrap:anywhere;
+}
+.leads-filter-chip strong { color:var(--text-primary); font-weight:600; }
+.leads-filter-chip:hover,.leads-clear-filters:hover { background:var(--ref-lavender); }
+.leads-clear-filters { color:var(--text-primary); font-weight:600; }
 .lead-board-column {
   width:min(246px, 86%);
   min-height:230px;
@@ -234,7 +275,6 @@
 @media (max-width:600px) {
   .leads-toolbar-actions { width:100%; justify-content:space-between; }
   .leads-filter-row { grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); }
-  .leads-result-count { grid-column:1 / -1; justify-self:start; }
 }
 .lead-detail-page { display:grid; gap:24px; animation:page-arrive 280ms ease-out both; }
 .lead-page-breadcrumb { display:flex; align-items:center; flex-wrap:wrap; gap:12px; font-size:11px; color:var(--text-tertiary); }

@@ -121,6 +121,13 @@ const STAGES: LeadStage[] = [
   'disqualified',
 ];
 
+const SCORE_FILTER_OPTIONS = [
+  { value: 'all', label: 'All Scores' },
+  { value: 'hot', label: 'Hot (75+)' },
+  { value: 'warm', label: 'Warm (45-74)' },
+  { value: 'cold', label: 'Cold (<45)' },
+];
+
 const STAGE_META: Record<
   LeadStage,
   { label: string; dot: string; borderTop: string }
@@ -250,6 +257,7 @@ export function LeadsWorkspace({
   const [pendingDeleteMeeting, setPendingDeleteMeeting] = useState<LeadMeeting | null>(null);
   const [calendarSyncBusy, setCalendarSyncBusy] = useState(false);
   const meetingSectionRef = useRef<HTMLDivElement>(null);
+  const resultsSummaryRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     setNoteText('');
@@ -289,19 +297,19 @@ export function LeadsWorkspace({
     });
   }, [leads]);
 
-  const scopedLeadsForSegments = useMemo(
+  const eventLeads = useMemo(
     () => (eventFilter === 'all' ? leads : leads.filter((l) => l.eventId === eventFilter)),
     [leads, eventFilter]
   );
 
   const segmentationOptions = useMemo(
     () =>
-      buildSegmentationOptions(scopedLeadsForSegments, campaigns, events, {
+      buildSegmentationOptions(eventLeads, campaigns, events, {
         interests: selectedInterests,
         locations: selectedLocations,
         tags: selectedTags,
       }),
-    [scopedLeadsForSegments, campaigns, events, selectedInterests, selectedLocations, selectedTags]
+    [eventLeads, campaigns, events, selectedInterests, selectedLocations, selectedTags]
   );
 
   const suggestedTagGroups = useMemo(
@@ -339,6 +347,7 @@ export function LeadsWorkspace({
   };
 
   const clearAllFilters = () => {
+    setEventFilter('all');
     setSearch('');
     setStageFilter('all');
     setTierFilter('all');
@@ -351,10 +360,38 @@ export function LeadsWorkspace({
 
   const activeSegmentCount =
     selectedInterests.length + selectedLocations.length + selectedTags.length;
+  const eventScope = eventFilter === 'all'
+    ? 'All events'
+    : events.find((event) => event.id === eventFilter)?.name || 'Unavailable event';
+  const searchQuery = search.trim();
+  const activeFilters: { name: string; value: string; remove: () => void }[] = [];
+  if (searchQuery) activeFilters.push({ name: 'Search', value: searchQuery, remove: () => setSearch('') });
+  if (stageFilter !== 'all') {
+    activeFilters.push({ name: 'Stage', value: STAGE_META[stageFilter as LeadStage]?.label || stageFilter, remove: () => setStageFilter('all') });
+  }
+  if (tierFilter !== 'all') {
+    const scoreLabel = SCORE_FILTER_OPTIONS.find(({ value }) => value === tierFilter)?.label || tierFilter;
+    activeFilters.push({ name: 'Score', value: scoreLabel, remove: () => setTierFilter('all') });
+  }
+  if (campaignFilter !== 'all') {
+    const campaignName = campaigns.find(({ id }) => id === campaignFilter)?.name || 'Unavailable campaign';
+    activeFilters.push({ name: 'Campaign', value: campaignName, remove: () => setCampaignFilter('all') });
+  }
+  if (deliveryFilter !== 'all') {
+    const deliveryLabel = deliveryFilter === 'failed' ? 'Failed' : deliveryFilter.replaceAll('_', ' ');
+    activeFilters.push({ name: 'Delivery', value: deliveryLabel, remove: () => setDeliveryFilter('all') });
+  }
+  for (const value of selectedInterests) activeFilters.push({ name: 'Interest', value, remove: () => toggleSegmentPill(setSelectedInterests, value) });
+  for (const value of selectedLocations) activeFilters.push({ name: 'Location', value, remove: () => toggleSegmentPill(setSelectedLocations, value) });
+  for (const value of selectedTags) activeFilters.push({ name: 'Tag', value, remove: () => toggleSegmentPill(setSelectedTags, value) });
+
+  const removeResultFilter = (event: React.MouseEvent<HTMLButtonElement>, remove: () => void) => {
+    remove();
+    if (event.detail === 0) resultsSummaryRef.current?.focus({ preventScroll: true });
+  };
 
   const filteredLeads = useMemo(() => {
-    let list = [...leads];
-    if (eventFilter !== 'all') list = list.filter((l) => l.eventId === eventFilter);
+    let list = [...eventLeads];
     if (campaignFilter !== 'all') list = list.filter((l) => l.campaignId === campaignFilter);
     if (stageFilter !== 'all') list = list.filter((l) => l.stage === stageFilter);
     if (tierFilter !== 'all') list = list.filter((l) => l.scoreCategory === tierFilter);
@@ -375,8 +412,8 @@ export function LeadsWorkspace({
       );
     }
 
-    if (search.trim()) {
-      const q = search.toLowerCase();
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
       list = list.filter((l) => {
         const standLocs = getLeadStandLocations(l, campaigns, events);
         return (
@@ -405,10 +442,9 @@ export function LeadsWorkspace({
 
     return list;
   }, [
-    leads,
+    eventLeads,
     campaigns,
     events,
-    eventFilter,
     campaignFilter,
     stageFilter,
     tierFilter,
@@ -417,7 +453,7 @@ export function LeadsWorkspace({
     selectedLocations,
     selectedTags,
     activeSegmentCount,
-    search,
+    searchQuery,
     sortBy,
   ]);
 
@@ -727,7 +763,7 @@ export function LeadsWorkspace({
   return (
     <div className={`workspace-refined leads-refined ${selectedLead || requestedLeadId ? 'lead-page-active' : ''}`} >
       <div className="leads-list-page space-y-3" hidden={Boolean(selectedLead || requestedLeadId)}>
-      <WorkspaceHeading title="Leads" description={activeEvent?.name || 'Every conversation, in one place.'}>
+      <WorkspaceHeading title="Leads">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -893,9 +929,6 @@ export function LeadsWorkspace({
         <div className="leads-filter-row">
           <Select ariaLabel="Filter by event" value={eventFilter} onChange={setEventFilter} size="sm" options={[{ value: 'all', label: 'All Events' }, ...events.map((e) => ({ value: e.id, label: e.name }))]} />
           <Select ariaLabel="Filter by stage" value={stageFilter} onChange={setStageFilter} size="sm" options={[{ value: 'all', label: 'All Stages' }, ...STAGES.map((st) => ({ value: st, label: STAGE_META[st].label }))]} />
-          <span className="leads-result-count text-xs text-slate-500 dark:text-slate-400">
-            Showing <strong className="text-slate-800 dark:text-slate-200">{filteredLeads.length}</strong> of {leads.length} leads
-          </span>
         </div>
 
         <details className="lead-filter-details">
@@ -1012,7 +1045,7 @@ export function LeadsWorkspace({
         )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-3">
-          <div><Select ariaLabel="Filter by score tier" value={tierFilter} onChange={setTierFilter} size="sm" options={[{ value: 'all', label: 'All Scores' }, { value: 'hot', label: 'Hot (75+)' }, { value: 'warm', label: 'Warm (45-74)' }, { value: 'cold', label: 'Cold (<45)' }]} /></div>
+          <div><Select ariaLabel="Filter by score tier" value={tierFilter} onChange={setTierFilter} size="sm" options={SCORE_FILTER_OPTIONS} /></div>
           <div><Select ariaLabel="Sort leads" value={sortBy} onChange={(val) => setSortBy(val as typeof sortBy)} size="sm" options={[{ value: 'newest', label: 'Newest first' }, { value: 'hottest', label: 'Hottest score' }, { value: 'uncontacted', label: 'Uncontacted first' }, { value: 'oldest', label: 'Oldest first' }]} /></div>
         </div>
 
@@ -1038,15 +1071,6 @@ export function LeadsWorkspace({
                 {p.name}
               </button>
             ))}
-            {(stageFilter !== 'all' || tierFilter !== 'all' || deliveryFilter !== 'all' || campaignFilter !== 'all' || activeSegmentCount > 0) && (
-              <button
-                type="button"
-                onClick={clearAllFilters}
-                className="text-[var(--brand)] hover:underline ml-1"
-              >
-                Reset filters
-              </button>
-            )}
           </div>
 
           <div className="flex items-center gap-2">
@@ -1181,6 +1205,53 @@ export function LeadsWorkspace({
         </div>
       )}
 
+      <div className="leads-results-bar" role="region" aria-label="Lead results summary">
+        <div className="leads-results-scope">
+          {eventFilter === 'all' ? (
+            <strong>{eventScope}</strong>
+          ) : (
+            <button
+              type="button"
+              className="leads-filter-chip"
+              aria-label={`Remove event filter ${eventScope}`}
+              onClick={(event) => removeResultFilter(event, () => setEventFilter('all'))}
+            >
+              <strong>{eventScope}</strong>
+              <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            </button>
+          )}
+          <p className="leads-result-count" role="status" ref={resultsSummaryRef} tabIndex={-1}>
+            <span className="sr-only">{eventScope}. </span>
+            {filteredLeads.length === eventLeads.length
+              ? `${filteredLeads.length} ${filteredLeads.length === 1 ? 'lead' : 'leads'}`
+              : `${filteredLeads.length} of ${eventLeads.length} leads`}
+          </p>
+        </div>
+        {(eventFilter !== 'all' || activeFilters.length > 0) && (
+          <div className="leads-active-filters" role="group" aria-label="Active filters">
+            {activeFilters.map(({ name, value, remove }) => (
+              <button
+                key={`${name}:${value}`}
+                type="button"
+                className="leads-filter-chip"
+                aria-label={`Remove ${name.toLowerCase()} filter ${value}`}
+                onClick={(event) => removeResultFilter(event, remove)}
+              >
+                <span>{name} <strong>{value}</strong></span>
+                <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </button>
+            ))}
+            <button
+              type="button"
+              className="leads-clear-filters"
+              onClick={(event) => removeResultFilter(event, clearAllFilters)}
+            >
+              Clear filters
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* Leads Kanban Board or Data Table */}
       {filteredLeads.length === 0 ? (
         <div className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] px-6 py-10 sm:px-10 sm:py-12 text-center shadow-sm">
@@ -1215,18 +1286,6 @@ export function LeadsWorkspace({
             )}
 
             <div className="flex flex-wrap justify-center gap-2.5 mt-7">
-              {leads.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearAllFilters();
-                    setEventFilter('all');
-                  }}
-                  className="px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-                >
-                  Clear filters
-                </button>
-              )}
               {onImportLeads && (
                 <button
                   type="button"
@@ -1262,15 +1321,6 @@ export function LeadsWorkspace({
                   className="text-[var(--brand)] font-medium hover:underline"
                 >
                   {selectedIds.length === filteredLeads.length ? 'Deselect all' : `Select all (${filteredLeads.length})`}
-                </button>
-              )}
-              {stageFilter !== 'all' && (
-                <button
-                  type="button"
-                  onClick={() => setStageFilter('all')}
-                  className="text-[var(--brand)] font-medium hover:underline"
-                >
-                  Filtered to {STAGE_META[stageFilter as LeadStage]?.label || stageFilter} · Show all stages
                 </button>
               )}
             </div>

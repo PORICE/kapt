@@ -3,9 +3,9 @@ import { formatNumber } from '../../lib/motion';
 import { CountUp } from './CountUp';
 
 /** Shared composition for the workspace; visitor branding remains independent. */
-export function WorkspaceHeading({ title, description, children }: { title: string; description: string; children?: ReactNode }) {
+export function WorkspaceHeading({ title, description, children }: { title: string; description?: string; children?: ReactNode }) {
   return <header className="workspace-heading">
-    <div><p className="reference-eyebrow">Your workspace</p><h1>{title}</h1><p className="workspace-heading-description">{description}</p></div>
+    <div><p className="reference-eyebrow">Your workspace</p><h1>{title}</h1>{description && <p className="workspace-heading-description">{description}</p>}</div>
     {children && <div className="workspace-heading-actions">{children}</div>}
   </header>;
 }
