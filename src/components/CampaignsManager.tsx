@@ -1,8 +1,9 @@
 import { WorkspaceHeading, WorkspaceMetric } from './ui/WorkspaceDesign';
 import React, { useRef, useState } from 'react';
 import { Plus, Pause, Play, QrCode, Smartphone, ExternalLink, Download, CalendarClock, ArrowLeft, ArrowRight, Calendar, MapPin } from './ui/icons';
-import type { Campaign, EventItem, Lead, Workspace } from '../types/expolead';
+import type { Campaign, EventItem, Lead, VisitorPage, Workspace } from '../types/expolead';
 import { CAMPAIGN_PLACEMENTS } from '../lib/templates';
+import { prepareSampleTestPage, saveSampleTestPage } from '../lib/campaignTestPage';
 import { exportCampaignStatsToCsv } from '../lib/exportUtils';
 import { QrCodePreview } from './QrCodePreview';
 import { QrQuickDownloadMenu } from './QrQuickDownloadMenu';
@@ -17,6 +18,7 @@ interface CampaignsManagerProps {
   activeEvent: EventItem | null;
   campaigns: Campaign[];
   leads?: Lead[];
+  samplePages?: VisitorPage[];
   onCreateCampaign: (input: {
     name: string;
     eventId: string;
@@ -27,7 +29,6 @@ interface CampaignsManagerProps {
   }) => Promise<void>;
   onUpdateCampaign: (campaignId: string, patch: Partial<Campaign>) => Promise<void>;
   onOpenPublicSlug: (slug: string) => void;
-  onSimulateScan: (campaign: Campaign) => Promise<void>;
   onExportStats?: (campaign: Campaign) => void;
   onToast: (title: string, kind?: 'success' | 'error' | 'warning' | 'info') => void;
 }
@@ -63,10 +64,10 @@ export function CampaignsManager({
   activeEvent,
   campaigns,
   leads = [],
+  samplePages,
   onCreateCampaign,
   onUpdateCampaign,
   onOpenPublicSlug,
-  onSimulateScan,
   onExportStats,
   onToast,
 }: CampaignsManagerProps) {
@@ -77,6 +78,7 @@ export function CampaignsManager({
   const visibleCampaigns = campaigns.filter(c => eventFilter === 'all' || c.eventId === eventFilter);
   const [openDownloadMenuId, setOpenDownloadMenuId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [testCampaignId, setTestCampaignId] = useState<string | null>(null);
   const [newCamp, setNewCamp] = useState({
     name: '',
     eventId: activeEvent?.id || events[0]?.id || '',
@@ -98,6 +100,18 @@ export function CampaignsManager({
   const baseUrl =
     typeof window !== 'undefined' ? window.location.origin : 'https://kapt.app';
   const qrUrl = activeCampaign ? `${baseUrl}/?visit=${activeCampaign.slug}` : baseUrl;
+  const testUrl = activeCampaign ? new URL('/', baseUrl) : null;
+  if (testUrl && activeCampaign) {
+    testUrl.searchParams.set('testQr', activeCampaign.slug);
+    if (workspace.id === 'ws_demo_horizon') testUrl.searchParams.set('sample', '1');
+  }
+
+  const openCampaignTest = (campaign: Campaign) => {
+    const samplePage = samplePages?.find((page) => page.id === campaign.pageId)
+      || samplePages?.find((page) => page.eventId === campaign.eventId);
+    if (samplePage) saveSampleTestPage(prepareSampleTestPage(campaign, samplePage));
+    setTestCampaignId(campaign.id);
+  };
 
   const handleExportCampaignStats = (camp: Campaign) => {
     const evt = events.find((e) => e.id === camp.eventId) || null;
@@ -199,7 +213,21 @@ export function CampaignsManager({
           <button type="button" className="reference-button" onClick={() => handleExportCampaignStats(activeCampaign)}><Download className="w-4 h-4" /> Export stats</button>
           <button type="button" className="reference-button" onClick={() => onOpenPublicSlug(activeCampaign.slug)}><ExternalLink className="w-4 h-4" /> Visitor page</button>
           <button type="button" className="reference-button reference-button-dark" onClick={() => qrDownloadsRef.current?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',block:'start'})}><Download className="w-4 h-4" /> Download QR</button>
+          <button type="button" className="reference-button" onClick={() => openCampaignTest(activeCampaign)}><Smartphone className="w-4 h-4" /> Test QR</button>
         </WorkspaceHeading>
+        {testUrl && <Modal open={testCampaignId === activeCampaign.id} onClose={() => setTestCampaignId(null)} title="Test campaign QR" subtitle={activeCampaign.name}>
+          <div className="campaign-qr-test">
+            <QrCodePreview url={testUrl.href} label="Test QR" fgColor={activeCampaign.qrColor} bgColor={activeCampaign.qrBgColor} errorLevel={activeCampaign.errorLevel} initials={workspace.name.slice(0, 2)} size={160} showActions={false} />
+            <ol>
+              <li>Scan this test code with your phone camera, or open the test form here.</li>
+              <li>Check that the campaign opens, then fill out the form with sample details and select <strong>Submit test</strong>.</li>
+              <li>Look for <strong>Test submission complete</strong> on the device you used.</li>
+            </ol>
+            <p>Test scans and submissions stay out of live metrics and send no messages.</p>
+            {['localhost', '127.0.0.1', '[::1]'].includes(testUrl.hostname) && <p>This local address only works on this computer. Use a hosted address for a phone scan.</p>}
+            <a href={testUrl.href} target="_blank" rel="noopener noreferrer" className="reference-button reference-button-dark">Open test form <ExternalLink className="w-4 h-4" /></a>
+          </div>
+        </Modal>}
         <section className="workspace-metrics workspace-metrics-three" aria-label="Campaign performance">
           <WorkspaceMetric label="Visitors" value={activeCampaign.uniqueScans} detail={`${activeCampaign.scans.toLocaleString()} total scans`} />
           <WorkspaceMetric label="Leads captured" value={activeCampaign.leadsCount} detail={`${activeCampaign.formStarts.toLocaleString()} forms started`} tone="ice" />
@@ -370,7 +398,6 @@ export function CampaignsManager({
                   Show placement border & campaign label on print card
                 </label>
               </details>
-            <details className="campaign-test-tools"><summary>Test this campaign</summary><button type="button" className="reference-button mt-3" onClick={() => onSimulateScan(activeCampaign)}><Smartphone className="w-4 h-4" /> Simulate scan</button></details>
           </section>
         </div>
       </article>}

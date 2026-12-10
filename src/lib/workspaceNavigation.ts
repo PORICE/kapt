@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AppSection } from '../types/expolead';
 
-const sections: AppSection[] = ['overview', 'leads', 'campaigns', 'reports', 'designer', 'automations', 'settings'];
+const sections: AppSection[] = ['overview', 'leads', 'calendar', 'campaigns', 'reports', 'designer', 'automations', 'settings'];
 export interface WorkspaceRoute { section: AppSection; leadId?: string; campaignId?: string }
 
 export function requestWorkspaceNavigation(proceed: () => void) {

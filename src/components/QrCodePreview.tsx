@@ -16,6 +16,7 @@ interface QrCodePreviewProps {
   size?: number;
   onCopyLink?: () => void;
   onOpenPublic?: () => void;
+  showActions?: boolean;
 }
 
 export function QrCodePreview({
@@ -30,6 +31,7 @@ export function QrCodePreview({
   size = 220,
   onCopyLink,
   onOpenPublic,
+  showActions = true,
 }: QrCodePreviewProps) {
   const [svgMarkup, setSvgMarkup] = useState<string>('');
   const [pngDataUrl, setPngDataUrl] = useState<string>('');
@@ -153,7 +155,7 @@ export function QrCodePreview({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
+      {showActions && <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
         <button
           type="button"
           onClick={handleDownloadPng}
@@ -196,7 +198,7 @@ export function QrCodePreview({
             Test Visitor Page
           </button>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

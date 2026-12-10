@@ -79,6 +79,7 @@ import { AuthLanding } from './components/AuthLanding';
 import { OnboardingWizard } from './components/OnboardingWizard';
 import { OverviewDashboard } from './components/OverviewDashboard';
 import { FollowUpQueue } from './components/FollowUpQueue';
+import { WorkspaceCalendar } from './components/WorkspaceCalendar';
 import { LeadsWorkspace } from './components/LeadsWorkspace';
 import { CampaignsManager } from './components/CampaignsManager';
 import { PageDesigner } from './components/PageDesigner';
@@ -92,7 +93,7 @@ import { Tooltip } from './components/ui/Tooltip';
 import { WorkspaceSkeleton } from './components/ui/WorkspaceSkeleton';
 import { SquaresFour, UsersThree, ChartBar, QrCode as PhQrCode, PaintBrush, Lightning, GearSix } from '@phosphor-icons/react';
 
-const SIDEBAR_ICONS = { overview: SquaresFour, leads: UsersThree, reports: ChartBar, campaigns: PhQrCode, designer: PaintBrush, automations: Lightning, settings: GearSix };
+const SIDEBAR_ICONS = { overview: SquaresFour, leads: UsersThree, calendar: Calendar, reports: ChartBar, campaigns: PhQrCode, designer: PaintBrush, automations: Lightning, settings: GearSix };
 
 const DEMO_PUBLIC_PAGE: PublicPage = {
   slug: 'demo',
@@ -154,7 +155,7 @@ const DEMO_PUBLIC_PAGE: PublicPage = {
 };
 
 const SIDEBAR_GROUPS: { label: string | null; ids: AppSection[] }[] = [
-  { label: null, ids: ['overview', 'leads'] },
+  { label: null, ids: ['overview', 'leads', 'calendar'] },
   { label: 'Insights', ids: ['reports'] },
   { label: 'Manage', ids: ['campaigns', 'designer', 'automations', 'settings'] },
 ];
@@ -162,6 +163,7 @@ const SIDEBAR_GROUPS: { label: string | null; ids: AppSection[] }[] = [
 const PAGE_SHORTCUTS: Partial<Record<AppSection, string>> = {
   overview: 'G H',
   leads: 'G L',
+  calendar: 'G K',
   campaigns: 'G M',
   designer: 'G D',
   reports: 'G A',
@@ -172,6 +174,7 @@ const PAGE_SHORTCUTS: Partial<Record<AppSection, string>> = {
 const NAV_ITEMS: { id: AppSection; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'leads', label: 'Leads', icon: Users },
+  { id: 'calendar', label: 'Calendar', icon: Calendar },
   { id: 'campaigns', label: 'Campaigns', icon: QrCode },
   { id: 'designer', label: 'Page Designer', icon: Palette },
   { id: 'reports', label: 'Reports', icon: BarChart3 },
@@ -354,7 +357,7 @@ export default function App() {
       if (!awaitingG) return;
       awaitingG = false; window.clearTimeout(timer);
       const go: Record<string, AppSection> = {
-        h: 'overview', l: 'leads', m: 'campaigns', d: 'designer', a: 'reports', i: 'automations', s: 'settings',
+        h: 'overview', l: 'leads', k: 'calendar', m: 'campaigns', d: 'designer', a: 'reports', i: 'automations', s: 'settings',
         p: 'leads', r: 'reports', e: 'campaigns', t: 'automations',
       };
       if (k === 'c') { setCaptureOpen(true); return; }
@@ -1992,6 +1995,20 @@ export default function App() {
             />
           )}
 
+          {section === 'calendar' && (
+            <WorkspaceCalendar
+              events={events}
+              leads={leads}
+              members={members}
+              viewer={taskViewer}
+              onOpenLead={setSelectedLead}
+              onOpenEvent={(id) => {
+                setActiveEventId(id);
+                setSection('campaigns');
+              }}
+            />
+          )}
+
           {section === 'campaigns' && (
             <CampaignsManager
               campaignId={campaignId}
@@ -2002,17 +2019,10 @@ export default function App() {
               activeEvent={activeEvent}
               campaigns={campaigns}
               leads={leads}
+              samplePages={workspace.id === 'ws_demo_horizon' ? pages : undefined}
               onCreateCampaign={handleCreateCampaign}
               onUpdateCampaign={handleUpdateCampaign}
               onOpenPublicSlug={(slug) => requestWorkspaceNavigation(() => setPublicSlug(slug))}
-              onSimulateScan={async (camp) => {
-                await handleUpdateCampaign(camp.id, {
-                  scans: (camp.scans || 0) + 1,
-                  uniqueScans: (camp.uniqueScans || 0) + 1,
-                  formStarts: (camp.formStarts || 0) + 1,
-                });
-                addToast(`Simulated QR scan on ${camp.name}`, 'info');
-              }}
               onExportStats={(camp) => {
                 void writeAuditLog(
                   'Campaign Stats Exported',
@@ -2286,7 +2296,7 @@ export default function App() {
             aria-label="More workspace pages"
             aria-expanded={mobileMoreOpen}
             className={`flex flex-col items-center justify-center h-full min-h-[44px] ${
-              ['designer', 'automations', 'settings'].includes(section)
+              ['calendar', 'designer', 'automations', 'settings'].includes(section)
                 ? 'text-[var(--brand)]'
                 : 'text-slate-500 dark:text-slate-400'
             }`}
@@ -2340,6 +2350,7 @@ export default function App() {
                 </button>
               </div>
               {[
+                { id: 'calendar', label: 'Calendar', icon: Calendar },
                 { id: 'designer', label: 'Visitor Page Designer', icon: Palette },
                 { id: 'automations', label: 'Automations & WhatsApp', icon: Zap },
                 { id: 'settings', label: 'Workspace Settings', icon: Settings },

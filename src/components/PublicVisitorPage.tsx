@@ -24,6 +24,7 @@ import { Select, scrollPageToTop } from './ui/Primitives';
 interface PublicVisitorPageProps {
   page: PublicPage;
   isPreview?: boolean;
+  isTest?: boolean;
   previewStage?: 'thankyou';
   modeOverride?: PublicPageMode;
   onExitPublic?: () => void;
@@ -145,12 +146,14 @@ function clearRemembered(eventId: string): void {
 export function PublicVisitorPage({
   page,
   isPreview = false,
+  isTest = false,
   previewStage,
   modeOverride,
   onExitPublic,
   onSubmitVisitorLead,
 }: PublicVisitorPageProps) {
   const draftKey = `kapt_visitor_draft_${page.slug}`;
+  const canRememberVisitor = !isPreview && !isTest;
   const [lang, setLang] = useState<'en' | 'sw' | 'fr'>('en');
   const [fullName, setFullName] = useState('');
   const [countryCode, setCountryCode] = useState('+254');
@@ -194,13 +197,13 @@ export function PublicVisitorPage({
 
   // Check for a returning visitor already saved for this event (2h, per device)
   useEffect(() => {
-    if (isPreview) return;
+    if (!canRememberVisitor) return;
     setRemembered(readRemembered(page.eventId));
-  }, [page.eventId, isPreview]);
+  }, [page.eventId, canRememberVisitor]);
 
   // Restore saved draft if connection dropped
   useEffect(() => {
-    if (isPreview) return;
+    if (!canRememberVisitor) return;
     try {
       const saved = localStorage.getItem(draftKey);
       if (saved) {
@@ -217,10 +220,10 @@ export function PublicVisitorPage({
     } catch {
       // ignore storage issues
     }
-  }, [draftKey, isPreview]);
+  }, [draftKey, canRememberVisitor]);
 
   useEffect(() => {
-    if (isPreview) return;
+    if (!canRememberVisitor) return;
     try {
       localStorage.setItem(
         draftKey,
@@ -229,7 +232,7 @@ export function PublicVisitorPage({
     } catch {
       // ignore
     }
-  }, [fullName, phone, email, company, position, wantsInstantMessage, draftKey, isPreview]);
+  }, [fullName, phone, email, company, position, wantsInstantMessage, draftKey, canRememberVisitor]);
 
   const branding = normalizePageBranding(page.branding);
   const content = page.content;
@@ -284,6 +287,10 @@ export function PublicVisitorPage({
       setError('Please confirm consent so we can deliver your requested pack.');
       return;
     }
+    if (isTest) {
+      setSubmittedRef('TEST');
+      return;
+    }
 
     const refCode = `KAPT-${Math.floor(1000 + Math.random() * 9000)}`;
     const idempotencyKey = `idem_${page.slug}_${(phone || email || fullName).replace(/[^a-zA-Z0-9]/g, '')}_${Math.floor(Date.now() / 60000)}`;
@@ -302,7 +309,7 @@ export function PublicVisitorPage({
     });
 
     const rememberVisitor = (refCodeToRemember: string) => {
-      if (isPreview || !page.eventId) return;
+      if (!canRememberVisitor || !page.eventId) return;
       const record: RememberedEventVisitor = {
         eventId: page.eventId,
         savedAt: Date.now(),
@@ -515,7 +522,13 @@ export function PublicVisitorPage({
         )}
 
         {/* Main Card: Form OR Thank You Screen */}
-        {submittedRef || (isPreview && previewStage === 'thankyou') ? (
+        {isTest && submittedRef ? (
+          <section className={`${radiusClass} p-6 border border-black/10 space-y-3`} style={{ backgroundColor: branding.cardBackground }} role="status">
+            <CheckCircle2 className="w-8 h-8 text-emerald-700" aria-hidden="true" />
+            <h1 className="text-xl font-semibold">Test submission complete</h1>
+            <p className="text-sm">The form accepted your sample details. Live metrics and leads are unchanged, and no messages were sent.</p>
+          </section>
+        ) : submittedRef || (isPreview && previewStage === 'thankyou') ? (
           <div
             className={`${radiusClass} p-6 shadow-sm border border-black/10 space-y-5`}
             style={{ backgroundColor: branding.cardBackground }}
@@ -779,10 +792,10 @@ export function PublicVisitorPage({
                 />
                 <span>
                   <strong className="block text-xs font-semibold">
-                    Send me the instant welcome &amp; materials message right away
+                    {isTest ? 'Simulate the instant welcome and materials message' : 'Send me the instant welcome & materials message right away'}
                   </strong>
                   <span className="opacity-75">
-                    Uncheck to leave out the immediate automated WhatsApp/email message and only save your inquiry for stand follow-up.
+                    {isTest ? 'This tests the preference only. No message will be sent.' : 'Uncheck to leave out the immediate automated WhatsApp/email message and only save your inquiry for stand follow-up.'}
                   </span>
                 </span>
               </label>
@@ -805,7 +818,7 @@ export function PublicVisitorPage({
               </label>
 
               {error && (
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+                <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
                   {error}
                 </div>
               )}
@@ -816,7 +829,7 @@ export function PublicVisitorPage({
                 className={`w-full min-h-[48px] py-3.5 px-5 text-sm font-semibold shadow-sm transition-opacity disabled:opacity-60 ${buttonRadius}`}
                 style={{ backgroundColor: branding.accentColor, color: accentInk }}
               >
-                {submitting ? 'Sending Pack...' : content.buttonText || LANGUAGES[lang].submit}
+                {isTest ? 'Submit test' : submitting ? 'Sending Pack...' : content.buttonText || LANGUAGES[lang].submit}
               </button>
             </div>
           </form>

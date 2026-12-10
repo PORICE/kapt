@@ -1,6 +1,7 @@
 export type AppSection =
   | 'overview'
   | 'leads'
+  | 'calendar'
   | 'campaigns'
   | 'designer'
   | 'reports'

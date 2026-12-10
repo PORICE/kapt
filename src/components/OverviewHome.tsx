@@ -98,6 +98,11 @@ export function OverviewHome({ workspace, events, activeEvent, campaigns, leads,
               {label:'Reports',detail:'See what works',page:'reports' as AppSection,Icon:TrendingUp,tone:'lavender'},
               {label:'Campaigns',detail:<CountUp value={eventCampaigns.length} delay={180} format={(n) => `${n} placements`} />,page:'campaigns' as AppSection,Icon:Calendar,tone:'sand'},
             ].map(({label,detail,page,Icon,tone})=><button type="button" key={page} onClick={()=>onNavigate(page)}><span className={`reference-destination-icon reference-${tone}`}><Icon className="w-5 h-5" /></span><strong>{label}</strong><span>{detail}</span></button>)}
+            <button type="button" className="overview-calendar-shortcut" onClick={() => onNavigate('calendar')}>
+              <span className="reference-destination-icon reference-ice"><Calendar className="w-5 h-5" aria-hidden="true" /></span>
+              <strong>Calendar</strong>
+              <span>Exhibitions, meetings &amp; follow-ups</span>
+            </button>
           </div>
         </section>
       </div>

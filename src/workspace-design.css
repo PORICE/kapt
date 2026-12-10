@@ -181,6 +181,38 @@
 .lead-detail-content > section:first-child { background:var(--ref-lavender); padding:24px; border-radius:24px; }
 .lead-detail-content > section:first-child > div[class*="border"] { border-radius:18px; overflow:hidden; background:var(--bg-surface); }
 .leads-list-page[hidden] { display:none; }
+.campaign-qr-test { display:grid; justify-items:start; gap:14px; color:var(--text-primary); font-size:13px; }
+.campaign-qr-test > div { justify-self:center; }
+.campaign-qr-test ol { display:grid; gap:6px; padding-inline-start:20px; list-style:decimal; }
+.campaign-qr-test p { color:var(--text-secondary); }
+.campaign-test-banner { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; gap:4px 12px; padding:12px 16px; background:#33234D; color:#FFF; text-align:center; font-size:13px; }
+.campaign-test-banner p { flex-basis:100%; color:#F2E9FF; font-size:12px; }
+.overview-calendar-shortcut { grid-column:1 / -1; }
+.calendar-layout { display:grid; grid-template-columns:minmax(0, 1.35fr) minmax(0, 1fr); align-items:start; gap:16px; }
+.calendar-panel { min-width:0; padding:clamp(12px, 2vw, 22px); border:1px solid var(--border-default); border-radius:22px; background:var(--ref-panel); }
+.calendar-panel-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
+.calendar-panel-header h2 { color:var(--text-primary); font-size:18px; font-weight:600; }
+.calendar-controls { display:flex; gap:4px; }
+.calendar-controls .reference-button { min-height:36px; padding:6px 10px; }
+.calendar-controls .calendar-arrow { min-width:36px; }
+.calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+.calendar-weekday { text-align:center; padding:4px 0; font-size:11px; color:var(--text-secondary); }
+.workspace-refined button.calendar-day { min-width:0; min-height:44px; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px; padding:4px 2px; border:1px solid var(--border-default); border-radius:9px; background:var(--bg-surface); color:var(--text-primary); font-size:13px; font-variant-numeric:tabular-nums; }
+.workspace-refined button.calendar-day:hover { border-color:var(--border-strong); background:var(--ref-lavender); }
+.workspace-refined button.calendar-day[aria-current="date"] { border-color:#8E9BDC; font-weight:700; }
+.workspace-refined button.calendar-day[aria-pressed="true"] { border-radius:9px; background:var(--brand); border-color:var(--brand); color:var(--brand-foreground); }
+.calendar-day-count { color:inherit; opacity:.8; background:color-mix(in srgb,currentColor 12%,transparent); border-radius:50px; padding:1px 4px; font-size:10px; }
+.calendar-agenda .calendar-panel-header > div { max-width:100%; }
+.calendar-agenda-list { display:grid; gap:8px; }
+.calendar-item { display:flex; align-items:center; gap:10px; width:100%; padding:10px; border:1px solid var(--border-default); border-radius:12px; background:var(--bg-surface); text-align:start; }
+.calendar-item:hover { border-color:var(--border-strong); background:var(--ref-lavender); }
+.calendar-item-icon { display:grid; place-items:center; width:34px; height:34px; flex-shrink:0; border-radius:10px; background:var(--ref-ice); color:var(--text-primary); }
+.calendar-item-text { flex:1; min-width:0; display:grid; gap:2px; overflow-wrap:anywhere; }
+.calendar-item-text strong { color:var(--text-primary); font-size:13px; }
+.calendar-item-text span,.calendar-empty { color:var(--text-secondary); font-size:12px; }
+@media (max-width:900px) {
+  .calendar-layout { grid-template-columns:minmax(0,1fr); }
+}
 .leads-list-page .workspace-heading { gap:10px 16px; padding-bottom:0; }
 .lead-board-summary {
   padding:8px 12px;
@@ -479,7 +511,6 @@
 .campaign-facts dt { color:var(--text-tertiary); font-size:11px; margin-bottom:6px; }
 .campaign-facts dd { font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
 .campaign-facts a { display:flex; align-items:center; gap:8px; }
-.campaign-test-tools { border-top:1px solid var(--border-default); margin-top:20px; padding-top:20px; font-size:12px; }
 .campaign-detail-grid details summary { cursor:pointer; }
 .campaign-qr-downloads input[type="color"] { height:42px; width:100%; border-radius:12px; }
 .campaign-qr-downloads input[type="checkbox"] { min-height:auto; }
