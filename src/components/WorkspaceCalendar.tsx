@@ -6,6 +6,7 @@ import type { EventItem, Lead, LeadMeeting, WorkspaceMember } from '../types/exp
 import { ArrowLeft, ArrowRight, Calendar, CheckCircle2, Clock, Plus } from './ui/icons';
 import { Select } from './ui/Primitives';
 import { CalendarMeetingEditor } from './CalendarMeetingEditor';
+import { CalendarMonthPicker } from './CalendarMonthPicker';
 
 interface WorkspaceCalendarProps {
   events: EventItem[];
@@ -36,6 +37,13 @@ const timeFormatter = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' })
 const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const itemIcons = { Exhibition: Calendar, Meeting: Clock, 'Follow-up': CheckCircle2 };
 const itemKinds = ['Exhibition', 'Meeting', 'Follow-up'] as const;
+const exhibitionDateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+
+function calendarDay(year: number, month: number, day: number) {
+  const date = new Date(2000, 0, 1);
+  date.setFullYear(year, month, day);
+  return date;
+}
 
 export function WorkspaceCalendar({ events, leads, members, viewer, onSaveMeeting, defaultMeetingDuration, onOpenLead, onOpenEvent }: WorkspaceCalendarProps) {
   const [selected, setSelected] = useState(() => new Date());
@@ -47,9 +55,19 @@ export function WorkspaceCalendar({ events, leads, members, viewer, onSaveMeetin
   const selectedDay = localTaskDate(selected);
   const year = selected.getFullYear();
   const month = selected.getMonth();
-  const leadingBlanks = (new Date(year, month, 1).getDay() + 6) % 7;
-  const dayCount = new Date(year, month + 1, 0).getDate();
+  const leadingBlanks = (calendarDay(year, month, 1).getDay() + 6) % 7;
+  const dayCount = calendarDay(year, month + 1, 0).getDate();
   const scopedLeads = useMemo(() => leads.filter((lead) => eventFilter === 'all' || lead.eventId === eventFilter), [leads, eventFilter]);
+  const exhibitionDates = useMemo(() => events.flatMap((event) => {
+    const date = new Date(`${event.startDate}T00:00:00`);
+    return Number.isNaN(date.getTime()) || localTaskDate(date) !== event.startDate ? [] : [{ event, date }];
+  }).sort((a, b) => a.date.getTime() - b.date.getTime()), [events]);
+  const jumpToExhibition = (id: string) => {
+    const target = exhibitionDates.find(({ event }) => event.id === id);
+    if (!target) return;
+    if (eventFilter !== 'all') setEventFilter(id);
+    setSelected(target.date);
+  };
 
   const items = useMemo(() => {
     const visibleEvents = events.filter((event) => eventFilter === 'all' || event.id === eventFilter);
@@ -92,7 +110,7 @@ export function WorkspaceCalendar({ events, leads, members, viewer, onSaveMeetin
   }, [eventFilter, events, scopedLeads, members, viewer, today, onOpenLead, onOpenEvent]);
 
   const days = Array.from({ length: dayCount }, (_, index) => {
-    const date = new Date(year, month, index + 1);
+    const date = calendarDay(year, month, index + 1);
     const key = localTaskDate(date);
     return { date, key, items: items.filter(({ startDay, endDay }) => startDay <= key && endDay >= key) };
   });
@@ -110,7 +128,7 @@ export function WorkspaceCalendar({ events, leads, members, viewer, onSaveMeetin
     if (step === undefined) return;
     event.preventDefault();
     focusSelected.current = true;
-    setSelected(new Date(year, month, selected.getDate() + step));
+    setSelected(calendarDay(year, month, selected.getDate() + step));
   };
 
   return (
@@ -128,7 +146,11 @@ export function WorkspaceCalendar({ events, leads, members, viewer, onSaveMeetin
             return <span key={kind} data-calendar-kind={kind}><i aria-hidden="true" />{count} {kind.toLowerCase()}{count !== 1 ? 's' : ''}</span>;
           })}
         </div>
-        <Select ariaLabel="Filter calendar by event" size="sm" value={eventFilter} onChange={setEventFilter} options={[{ value: 'all', label: 'All events' }, ...events.map(({ id, name }) => ({ value: id, label: name }))]} />
+        <div className="calendar-toolbar-filters">
+          <Select ariaLabel="Filter calendar by event" size="sm" value={eventFilter} onChange={setEventFilter} options={[{ value: 'all', label: 'All events' }, ...events.map(({ id, name }) => ({ value: id, label: name }))]} />
+          <Select ariaLabel="Jump to exhibition" size="sm" value="" placeholder="Jump to exhibition" disabled={!exhibitionDates.length} onChange={jumpToExhibition}
+            options={exhibitionDates.map(({ event, date }) => ({ value: event.id, label: `${event.name} · ${exhibitionDateFormatter.format(date)}` }))} />
+        </div>
       </div>
       <div className="calendar-layout">
         <section className="calendar-panel" aria-label="Monthly calendar">
@@ -136,8 +158,9 @@ export function WorkspaceCalendar({ events, leads, members, viewer, onSaveMeetin
             <h2 aria-live="polite">{monthFormatter.format(selected)}</h2>
             <div className="calendar-controls">
               <button type="button" className="reference-button" onClick={() => setSelected(new Date())}>Today</button>
-              <button type="button" className="reference-button calendar-arrow" aria-label="Previous month" onClick={() => setSelected(new Date(year, month - 1, 1))}><ArrowLeft className="w-4 h-4" aria-hidden="true" /></button>
-              <button type="button" className="reference-button calendar-arrow" aria-label="Next month" onClick={() => setSelected(new Date(year, month + 1, 1))}><ArrowRight className="w-4 h-4" aria-hidden="true" /></button>
+              <CalendarMonthPicker year={year} month={month} onPick={(pickedYear, pickedMonth) => setSelected(calendarDay(pickedYear, pickedMonth, 1))} />
+              <button type="button" className="reference-button calendar-arrow" aria-label="Previous month" onClick={() => setSelected(calendarDay(year, month - 1, 1))}><ArrowLeft className="w-4 h-4" aria-hidden="true" /></button>
+              <button type="button" className="reference-button calendar-arrow" aria-label="Next month" onClick={() => setSelected(calendarDay(year, month + 1, 1))}><ArrowRight className="w-4 h-4" aria-hidden="true" /></button>
             </div>
           </div>
           <div className="calendar-grid" role="group" aria-label="Choose a date with the arrow keys">

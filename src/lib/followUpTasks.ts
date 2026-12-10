@@ -17,7 +17,7 @@ export function applyLeadTaskChange(tasks: LeadTask[], change: LeadTaskChange): 
 export function localTaskDate(date: Date = new Date(), daysFromDate = 0): string {
   const localDate = new Date(date);
   localDate.setDate(localDate.getDate() + daysFromDate);
-  const year = localDate.getFullYear();
+  const year = String(localDate.getFullYear()).padStart(4, '0');
   const month = String(localDate.getMonth() + 1).padStart(2, '0');
   const day = String(localDate.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
