@@ -715,9 +715,18 @@ export function LeadsWorkspace({
     onToast('Follow-up task scheduled', 'success');
   };
 
+  const summaryCards = (
+    <section className="workspace-metrics" aria-label="Lead summary">
+      <WorkspaceMetric label="Total leads" value={leadSummary.total} detail={`${filteredLeads.length} in current view`} />
+      <WorkspaceMetric label="Hot opportunities" value={leadSummary.hot} detail="Prioritise today" tone="pink" />
+      <WorkspaceMetric label="Awaiting follow-up" value={leadSummary.awaitingFollowUp} detail="New or unassigned" tone="sand" />
+      <WorkspaceMetric label="Sales-ready" value={`${leadSummary.qualificationRate}%`} detail={`${leadSummary.qualified} qualified leads`} tone="ice" />
+    </section>
+  );
+
   return (
     <div className={`workspace-refined leads-refined ${selectedLead || requestedLeadId ? 'lead-page-active' : ''}`} >
-      <div className="leads-list-page space-y-6" hidden={Boolean(selectedLead || requestedLeadId)}>
+      <div className="leads-list-page space-y-3" hidden={Boolean(selectedLead || requestedLeadId)}>
       <WorkspaceHeading title="Leads" description={activeEvent?.name || 'Every conversation, in one place.'}>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -762,30 +771,31 @@ export function LeadsWorkspace({
                 Export PDF
               </button>
 
-              <button
-                type="button"
-                onClick={onOpenCaptureModal}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-sm font-semibold hover:bg-[var(--brand-hover)] shadow-sm shadow-blue-900/20 whitespace-nowrap"
-              >
-                <Plus className="w-4 h-4" />
-                Capture lead
-              </button>
             </div>
       </WorkspaceHeading>
-      <section className="workspace-metrics" aria-label="Lead summary">
-        <WorkspaceMetric label="Total leads" value={leadSummary.total} detail={`${filteredLeads.length} in current view`} />
-        <WorkspaceMetric label="Hot opportunities" value={leadSummary.hot} detail="Prioritise today" tone="pink" />
-        <WorkspaceMetric label="Awaiting follow-up" value={leadSummary.awaitingFollowUp} detail="New or unassigned" tone="sand" />
-        <WorkspaceMetric label="Sales-ready" value={`${leadSummary.qualificationRate}%`} detail={`${leadSummary.qualified} qualified leads`} tone="ice" />
-      </section>
+      {viewMode === 'board' ? (
+        <details className="lead-board-summary">
+          <summary>
+            <span>Lead summary</span>{' '}
+            <span className="lead-board-summary-count">{leadSummary.total} total · {leadSummary.hot} hot · {leadSummary.awaitingFollowUp} awaiting follow-up</span>
+          </summary>
+          {summaryCards}
+        </details>
+      ) : summaryCards}
 
-      {/* View and filter controls */}
-      <div className="workspace-filter-panel rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--dark-panel)] p-3.5 sm:p-4 shadow-sm space-y-3.5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">
-              View
-            </span>
+      <div className="leads-toolbar no-print" role="region" aria-label="Lead list controls">
+        <div className="leads-toolbar-search relative">
+          <Search aria-hidden="true" className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            aria-label="Search leads"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search leads…"
+            className="w-full pl-9 pr-3 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)]"
+          />
+        </div>
+        <div className="leads-toolbar-actions">
           <div
             className="inline-flex rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] p-0.5"
             role="group"
@@ -795,7 +805,7 @@ export function LeadsWorkspace({
               type="button"
               onClick={() => handleChangeViewMode('table')}
               aria-pressed={viewMode === 'table'}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1 px-2.5 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                 viewMode === 'table'
                   ? 'bg-[var(--brand)] text-[var(--brand-foreground)]'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -808,7 +818,7 @@ export function LeadsWorkspace({
               type="button"
               onClick={() => handleChangeViewMode('board')}
               aria-pressed={viewMode === 'board'}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1 px-2.5 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                 viewMode === 'board'
                   ? 'bg-[var(--brand)] text-[var(--brand-foreground)]'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -818,11 +828,18 @@ export function LeadsWorkspace({
               Board
             </button>
           </div>
-          </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
-            Showing <strong className="text-slate-800 dark:text-slate-200">{filteredLeads.length}</strong> of {leads.length} leads
-          </span>
+          <button
+            type="button"
+            onClick={onOpenCaptureModal}
+            className="leads-toolbar-capture inline-flex items-center gap-1.5 px-3 rounded-lg bg-[var(--brand)] text-[var(--brand-foreground)] text-xs font-semibold hover:bg-[var(--brand-hover)] whitespace-nowrap"
+          >
+            <Plus aria-hidden="true" className="w-4 h-4" />
+            Capture lead
+          </button>
         </div>
+      </div>
+
+      <div className="workspace-filter-panel leads-filters rounded-xl space-y-2">
 
       {/* Offline Sync Queue Banner */}
       {(offlineQueue.length > 0 || offlineSynced) && (
@@ -873,21 +890,16 @@ export function LeadsWorkspace({
         </div>
       )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
-          <div className="sm:col-span-2 lg:col-span-4 relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, company, tag, location..."
-              className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-[var(--dark-page)] text-sm outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)]"
-            />
-          </div>
-          <div className="lg:col-span-2"><Select ariaLabel="Filter by event" value={eventFilter} onChange={setEventFilter} size="sm" options={[{ value: 'all', label: 'All Events' }, ...events.map((e) => ({ value: e.id, label: e.name }))]} /></div>
-          <div className="lg:col-span-2"><Select ariaLabel="Filter by stage" value={stageFilter} onChange={setStageFilter} size="sm" options={[{ value: 'all', label: 'All Stages' }, ...STAGES.map((st) => ({ value: st, label: STAGE_META[st].label }))]} /></div>
+        <div className="leads-filter-row">
+          <Select ariaLabel="Filter by event" value={eventFilter} onChange={setEventFilter} size="sm" options={[{ value: 'all', label: 'All Events' }, ...events.map((e) => ({ value: e.id, label: e.name }))]} />
+          <Select ariaLabel="Filter by stage" value={stageFilter} onChange={setStageFilter} size="sm" options={[{ value: 'all', label: 'All Stages' }, ...STAGES.map((st) => ({ value: st, label: STAGE_META[st].label }))]} />
+          <span className="leads-result-count text-xs text-slate-500 dark:text-slate-400">
+            Showing <strong className="text-slate-800 dark:text-slate-200">{filteredLeads.length}</strong> of {leads.length} leads
+          </span>
         </div>
 
+        <details className="lead-filter-details">
+          <summary className="cursor-pointer text-xs font-medium text-[var(--text-secondary)] py-1.5">More filters & saved views{(tierFilter !== 'all' || deliveryFilter !== 'all' || campaignFilter !== 'all' || activeSegmentCount > 0) ? ' · Active filters' : ''}</summary>
         {(segmentationOptions.interests.length > 0 ||
           segmentationOptions.standLocations.length > 0 ||
           segmentationOptions.tags.length > 0) && (
@@ -999,8 +1011,6 @@ export function LeadsWorkspace({
           </section>
         )}
 
-        <details className="lead-filter-details">
-          <summary className="cursor-pointer text-xs font-medium text-[var(--text-secondary)] py-2">More filters & saved views{(tierFilter !== 'all' || deliveryFilter !== 'all' || campaignFilter !== 'all' || activeSegmentCount > 0) ? ' · Active filters' : ''}</summary>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-3">
           <div><Select ariaLabel="Filter by score tier" value={tierFilter} onChange={setTierFilter} size="sm" options={[{ value: 'all', label: 'All Scores' }, { value: 'hot', label: 'Hot (75+)' }, { value: 'warm', label: 'Warm (45-74)' }, { value: 'cold', label: 'Cold (<45)' }]} /></div>
           <div><Select ariaLabel="Sort leads" value={sortBy} onChange={(val) => setSortBy(val as typeof sortBy)} size="sm" options={[{ value: 'newest', label: 'Newest first' }, { value: 'hottest', label: 'Hottest score' }, { value: 'uncontacted', label: 'Uncontacted first' }, { value: 'oldest', label: 'Oldest first' }]} /></div>
@@ -1239,10 +1249,10 @@ export function LeadsWorkspace({
           </div>
         </div>
       ) : viewMode === 'board' ? (
-        <div className="space-y-3">
+        <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
             <span>
-              Drag any lead card across columns to update its pipeline stage. Use checkboxes for bulk actions or click a card to inspect.
+              Drag cards to change stages. Select cards for bulk actions.
             </span>
             <div className="flex items-center gap-3">
               {filteredLeads.length > 0 && (
@@ -1266,7 +1276,7 @@ export function LeadsWorkspace({
             </div>
           </div>
 
-          <div className="flex gap-4 overflow-x-auto pb-4 items-start">
+          <div className="flex gap-3 overflow-x-auto pb-3 items-start">
             {STAGES.map((stage) => {
               const meta = STAGE_META[stage];
               const columnLeads = filteredLeads.filter(
@@ -1297,14 +1307,14 @@ export function LeadsWorkspace({
                       void handleMoveLeadStage(droppedId, stage);
                     }
                   }}
-                  className={`w-[292px] shrink-0 rounded-xl border border-t-4 ${meta.borderTop} flex flex-col max-h-[calc(100vh-290px)] min-h-[380px] transition-all ${
+                  className={`lead-board-column shrink-0 rounded-xl border border-t-4 ${meta.borderTop} flex flex-col transition-all ${
                     isDropTarget
                       ? 'border-[var(--border-default)] bg-[var(--brand-soft)] dark:bg-blue-950/25 shadow-[var(--shadow-xs)]'
                       : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[var(--dark-page)]/70'
                   }`}
                 >
                   {/* Column Header */}
-                  <div className="px-3.5 py-3 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <div className="px-3 py-2 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className={`w-2 h-2 rounded-full shrink-0 ${meta.dot}`} />
@@ -1324,7 +1334,7 @@ export function LeadsWorkspace({
                   </div>
 
                   {/* Column Cards */}
-                  <div className="p-2.5 space-y-2.5 overflow-y-auto flex-1">
+                  <div className="p-2 space-y-2 overflow-y-auto flex-1">
                     {columnLeads.length === 0 ? (
                       <div
                         className={`h-24 rounded-lg border border-dashed flex items-center justify-center text-xs transition-colors ${
@@ -1355,7 +1365,7 @@ export function LeadsWorkspace({
                             onClick={() => {
                               onSelectLead(lead);
                             }}
-                            className={`group rounded-lg border bg-white dark:bg-[var(--dark-surface)] p-3 cursor-grab active:cursor-grabbing transition-all select-none ${
+                            className={`group rounded-lg border bg-white dark:bg-[var(--dark-surface)] p-2.5 cursor-grab active:cursor-grabbing transition-all select-none ${
                               isDragging
                                 ? 'opacity-45 border-[var(--brand)] scale-[0.98]'
                                 : isSelected
