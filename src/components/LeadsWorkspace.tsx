@@ -1,4 +1,4 @@
-import { WorkspaceHeading, WorkspaceMetric } from './ui/WorkspaceDesign';
+import { WorkspaceHeading } from './ui/WorkspaceDesign';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence, useAnimate } from 'motion/react';
 import { MOTION, prefersReducedMotion } from '../lib/motion';
@@ -27,7 +27,6 @@ import {
   Calendar,
   ExternalLink,
   MapPin,
-  FileText,
   Upload,
   Pin,
   PinOff,
@@ -72,6 +71,7 @@ import { calculateLeadScore, DEFAULT_SCORING_RULES, formatDuration } from '../li
 import { DEFAULT_RESOURCES } from '../lib/templates';
 import { Modal, Select, StatusLabel, type ToastAction } from './ui/Primitives';
 import { ImportLeadsModal } from './ImportLeadsModal';
+import { LeadExportMenu } from './LeadExportMenu';
 import { QuickNotesDrawer } from './QuickNotesDrawer';
 import {
   addQuickLeadNote,
@@ -506,14 +506,10 @@ export function LeadsWorkspace({
     const qualified = leads.filter((lead) =>
       ['qualified', 'proposal_sent', 'won'].includes(lead.stage)
     ).length;
-    const deliveryIssues = leads.filter((lead) => lead.deliveryStatus === 'failed').length;
-
     return {
       total: leads.length,
       hot,
       awaitingFollowUp,
-      qualified,
-      deliveryIssues,
       qualificationRate: leads.length > 0 ? Math.round((qualified / leads.length) * 100) : 0,
     };
   }, [leads]);
@@ -768,27 +764,22 @@ export function LeadsWorkspace({
     onToast(`Removed tag "${tagToRemove}"`, 'info');
   };
 
-  const handleExportSelected = () => {
-    const target = selectedIds.length > 0 ? leads.filter((l) => selectedIds.includes(l.id)) : filteredLeads;
-    exportLeadsToCsv(target, `kapt-leads-${new Date().toISOString().slice(0, 10)}.csv`);
-    onToast(`Exported ${target.length} lead(s) to CSV`, 'success');
+  const exportLeads = selectedIds.length > 0 ? selectedLeadObjects : filteredLeads;
+  const handleExportCsv = () => {
+    exportLeadsToCsv(exportLeads, `kapt-leads-${new Date().toISOString().slice(0, 10)}.csv`);
+    onToast(`Exported ${exportLeads.length} lead(s) to CSV`, 'success');
   };
 
   const handleExportPdfReport = () => {
-    const target = selectedIds.length > 0 ? leads.filter((l) => selectedIds.includes(l.id)) : filteredLeads;
-    if (target.length === 0) {
-      onToast('No leads available to export', 'warning');
-      return;
-    }
     exportLeadsToPdfReport({
-      leads: target,
+      leads: exportLeads,
       events,
       campaigns,
       activeEvent,
       eventFilter,
       filename: `kapt-leads-report-${new Date().toISOString().slice(0, 10)}.pdf`,
     });
-    onToast(`Exported ${target.length} lead(s) to PDF report`, 'success');
+    onToast(`Exported ${exportLeads.length} lead(s) to PDF report`, 'success');
   };
 
   const handleSavePreset = () => {
@@ -846,18 +837,9 @@ export function LeadsWorkspace({
     }
   };
 
-  const summaryCards = (
-    <section className="workspace-metrics" aria-label="Lead summary">
-      <WorkspaceMetric label="Total leads" value={leadSummary.total} detail={`${filteredLeads.length} in current view`} />
-      <WorkspaceMetric label="Hot opportunities" value={leadSummary.hot} detail="Prioritise today" tone="pink" />
-      <WorkspaceMetric label="Awaiting follow-up" value={leadSummary.awaitingFollowUp} detail="New or unassigned" tone="sand" />
-      <WorkspaceMetric label="Sales-ready" value={`${leadSummary.qualificationRate}%`} detail={`${leadSummary.qualified} qualified leads`} tone="ice" />
-    </section>
-  );
-
   return (
     <div className={`workspace-refined leads-refined ${selectedLead || requestedLeadId ? 'lead-page-active' : ''}`} >
-      <div className="leads-list-page space-y-3" hidden={Boolean(selectedLead || requestedLeadId)}>
+      <div className="leads-list-page space-y-2" hidden={Boolean(selectedLead || requestedLeadId)}>
       <WorkspaceHeading title="Leads">
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -884,35 +866,16 @@ export function LeadsWorkspace({
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={handleExportSelected}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Export CSV ({selectedIds.length > 0 ? selectedIds.length : filteredLeads.length})
-              </button>
-
-              <button
-                type="button"
-                onClick={handleExportPdfReport}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[var(--dark-surface)] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
-              >
-                <FileText className="w-3.5 h-3.5" />
-                Export PDF
-              </button>
-
             </div>
       </WorkspaceHeading>
-      {viewMode === 'board' ? (
-        <details className="lead-board-summary">
-          <summary>
-            <span>Lead summary</span>{' '}
-            <span className="lead-board-summary-count">{leadSummary.total} total · {leadSummary.hot} hot · {leadSummary.awaitingFollowUp} awaiting follow-up</span>
-          </summary>
-          {summaryCards}
-        </details>
-      ) : summaryCards}
+      <section aria-label="Workspace lead summary">
+        <dl className="leads-summary">
+          <div><dt>Total leads</dt><dd>{leadSummary.total.toLocaleString()}</dd></div>
+          <div><dt>Hot opportunities</dt><dd>{leadSummary.hot.toLocaleString()}</dd></div>
+          <div><dt>Awaiting follow-up</dt><dd>{leadSummary.awaitingFollowUp.toLocaleString()}</dd></div>
+          <div><dt>Sales-ready</dt><dd>{leadSummary.qualificationRate}%</dd></div>
+        </dl>
+      </section>
 
       <div className="leads-toolbar no-print" role="region" aria-label="Lead list controls">
         <div className="leads-toolbar-search relative">
@@ -970,8 +933,6 @@ export function LeadsWorkspace({
         </div>
       </div>
 
-      <div className="workspace-filter-panel leads-filters rounded-xl space-y-2">
-
       {/* Offline Sync Queue Banner */}
       {(offlineQueue.length > 0 || offlineSynced) && (
         <div className={`rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${offlineSynced ? 'fade-out' : 'toast-in'}`}>
@@ -1021,13 +982,15 @@ export function LeadsWorkspace({
         </div>
       )}
 
+      <div className="leads-filters">
         <div className="leads-filter-row">
           <Select ariaLabel="Filter by event" value={eventFilter} onChange={setEventFilter} size="sm" options={[{ value: 'all', label: 'All Events' }, ...events.map((e) => ({ value: e.id, label: e.name }))]} />
           <Select ariaLabel="Filter by stage" value={stageFilter} onChange={setStageFilter} size="sm" options={[{ value: 'all', label: 'All Stages' }, ...STAGES.map((st) => ({ value: st, label: STAGE_META[st].label }))]} />
         </div>
 
         <details className="lead-filter-details">
-          <summary className="cursor-pointer text-xs font-medium text-[var(--text-secondary)] py-1.5">More filters & saved views{(tierFilter !== 'all' || deliveryFilter !== 'all' || campaignFilter !== 'all' || activeSegmentCount > 0) ? ' · Active filters' : ''}</summary>
+          <summary>More filters & saved views{(tierFilter !== 'all' || deliveryFilter !== 'all' || campaignFilter !== 'all' || activeSegmentCount > 0) ? ' · Active filters' : ''}</summary>
+          <div className="lead-filter-options">
         {(segmentationOptions.interests.length > 0 ||
           segmentationOptions.standLocations.length > 0 ||
           segmentationOptions.tags.length > 0) && (
@@ -1168,7 +1131,7 @@ export function LeadsWorkspace({
             ))}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Select
               ariaLabel="Filter by campaign"
               value={campaignFilter}
@@ -1196,6 +1159,7 @@ export function LeadsWorkspace({
             </button>
           </div>
         </div>
+          </div>
         </details>
       </div>
 
@@ -1263,24 +1227,6 @@ export function LeadsWorkspace({
             </button>
             <button
               type="button"
-              onClick={handleExportSelected}
-              disabled={bulkProcessing}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-xs font-medium text-white disabled:opacity-50"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Export CSV
-            </button>
-            <button
-              type="button"
-              onClick={handleExportPdfReport}
-              disabled={bulkProcessing}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-xs font-medium text-white disabled:opacity-50"
-            >
-              <FileText className="w-3.5 h-3.5" />
-              Export PDF
-            </button>
-            <button
-              type="button"
               onClick={() => setConfirmBulkDeleteOpen(true)}
               disabled={bulkProcessing}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-red-600/90 hover:bg-red-600 text-xs font-medium text-white disabled:opacity-50"
@@ -1301,6 +1247,7 @@ export function LeadsWorkspace({
       )}
 
       <div className="leads-results-bar" role="region" aria-label="Lead results summary">
+        <div className="leads-results-info">
         <div className="leads-results-scope">
           {eventFilter === 'all' ? (
             <strong>{eventScope}</strong>
@@ -1345,6 +1292,8 @@ export function LeadsWorkspace({
             </button>
           </div>
         )}
+        </div>
+        <LeadExportMenu count={exportLeads.length} selected={selectedIds.length > 0} disabled={bulkProcessing} onCsv={handleExportCsv} onPdf={handleExportPdfReport} />
       </div>
 
       {/* Leads Kanban Board or Data Table */}
