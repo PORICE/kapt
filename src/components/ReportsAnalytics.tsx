@@ -307,7 +307,7 @@ export function ReportsAnalytics({
               Benchmark campaigns, physical placements, and sales representative velocity
             </p>
           </div>
-          <div className="inline-flex p-1 rounded-lg bg-slate-100 dark:bg-[var(--dark-page)] self-start">
+          <div className="report-comparison-tabs inline-flex p-1 rounded-lg bg-slate-100 dark:bg-[var(--dark-page)] self-start">
             {(['campaigns', 'placements', 'salespeople'] as const).map((tab) => (
               <button
                 key={tab}

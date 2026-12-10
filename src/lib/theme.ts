@@ -1,7 +1,12 @@
 export const THEME_COLORS = {
-  darkPage: '#0B1324',
   brand: '#2563EB',
-  page: '#F8FAFC',
+  brandHover: '#1D4ED8',
+  darkPage: '#0B1324',
+  page: '#F5F6F8',
   surface: '#FFFFFF',
-  text: '#111827',
+  text: '#14181F',
+  googleRed: '#EA4335',
+  googleBlue: '#4285F4',
+  googleYellow: '#FBBC05',
+  googleGreen: '#34A853',
 } as const;

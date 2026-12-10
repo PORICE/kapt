@@ -79,6 +79,17 @@
 .workspace-metric-label { font-size:12px; font-weight:500; }
 .workspace-metric-value { font-size:clamp(26px,3.3vw,42px); line-height:1.2; letter-spacing:-.055em; font-weight:500; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .workspace-metric-detail { font-size:10px; line-height:1.5; color:var(--text-secondary); margin-top:auto; }
+.reports-refined { container:report-page / inline-size; }
+.reports-refined .workspace-metric { container-type:inline-size; }
+.reports-refined .workspace-metric-value {
+  font-size:min(42px,20cqi,calc(150cqi / var(--metric-characters, 8)));
+  white-space:nowrap;
+  overflow-wrap:normal;
+}
+@container report-page (max-width:700px) {
+  .reports-refined .workspace-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+.report-comparison-tabs { max-width:100%; flex-wrap:wrap; }
 .workspace-refined .workspace-filter-panel { background:var(--ref-panel); padding:22px; border:0; border-radius:28px; }
 .workspace-refined :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]),textarea,select):not(.visitor-preview *) {
   border-radius:14px; border-color:var(--border-default); background:var(--bg-surface); min-height:42px;

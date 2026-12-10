@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { formatNumber } from '../../lib/motion';
 import { CountUp } from './CountUp';
 
 /** Shared composition for the workspace; visitor branding remains independent. */
@@ -27,11 +28,13 @@ export function WorkspaceMetric({
   tone?: 'lavender' | 'ice' | 'pink' | 'sand';
 }) {
   const countTarget = typeof numericValue === 'number' ? numericValue : typeof value === 'number' ? value : null;
+  const formattedValue = countTarget === null ? String(value ?? '') : (format ?? formatNumber)(Math.round(countTarget));
+  const metricStyle = { '--metric-characters': Math.max(1, formattedValue.length) } as CSSProperties;
 
   return (
     <div className={`workspace-metric reference-${tone}`}>
       <p className="workspace-metric-label">{label}</p>
-      <div className="workspace-metric-value">
+      <div className="workspace-metric-value" style={metricStyle}>
         {countTarget !== null ? (
           <CountUp value={countTarget} format={format} delay={delay} />
         ) : (
