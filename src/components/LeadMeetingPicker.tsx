@@ -64,7 +64,7 @@ export function LeadMeetingPicker({ leads, selected, onSelect, disabled }: {
         <Search className="w-4 h-4" aria-hidden="true" />
         <input id={inputId} ref={inputRef} type="text" role="combobox" aria-label="Search leads" aria-autocomplete="list" aria-controls={expanded ? listId : undefined} aria-expanded={expanded}
           aria-activedescendant={expanded && suggestions[active] ? `${listId}-${active}` : undefined}
-          autoFocus autoComplete="off" placeholder="Search by name or company" disabled={disabled} value={selected ? leadLabel(selected) : query}
+          data-dialog-initial-focus autoComplete="off" placeholder="Search by name or company" disabled={disabled} value={selected ? leadLabel(selected) : query}
           onFocus={() => { if (!selected && query.trim()) setOpen(true); }}
           onBlur={() => { setOpen(false); setActive(-1); }}
           onChange={(event) => { setQuery(event.target.value); onSelect(''); setOpen(true); setActive(-1); }}

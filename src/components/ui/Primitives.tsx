@@ -1,5 +1,6 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useDialogFocus } from './useDialogFocus';
 import {
   CheckCircle2,
   AlertTriangle,
@@ -214,13 +215,21 @@ export function Modal({
 }) {
   const [dragY, setDragY] = useState<number | null>(null);
   const dragStartY = useRef<number | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+  useDialogFocus(dialogRef, open, onClose);
 
   if (!open) return null;
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 md:p-4 fade-in"
       role="dialog"
       aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={subtitle ? descriptionId : undefined}
+      tabIndex={-1}
     >
       <div
         className={`workspace-dialog w-full ${maxWidth} bg-white dark:bg-[var(--dark-surface)] border border-slate-200 dark:border-slate-800 rounded-t-2xl md:rounded-xl shadow-[var(--shadow-lg)] max-h-[90vh] flex flex-col overflow-hidden touch-none sheet-in`}
@@ -253,11 +262,11 @@ export function Modal({
         <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mt-3 mb-1 shrink-0" />
         <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-200 dark:border-slate-800">
           <div>
-            <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
+            <h3 id={titleId} className="font-display text-lg font-semibold text-slate-900 dark:text-white">
               {title}
             </h3>
             {subtitle && (
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>
+              <p id={descriptionId} className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>
             )}
           </div>
           <button
@@ -305,6 +314,7 @@ export function Select({
   variant = 'default',
 }: SelectProps) {
   const [open, setOpen] = useState(false);
+  const [activeValue, setActiveValue] = useState<string | undefined>();
   const [coords, setCoords] = useState<{
     top?: number;
     bottom?: number;
@@ -317,6 +327,9 @@ export function Select({
   const listboxId = useId();
 
   const selectedOption = options.find((opt) => opt.value === value);
+  const enabledOptions = options.filter((option) => !option.disabled);
+  const activeIndex = options.findIndex((option) => option.value === activeValue && !option.disabled);
+  const activeId = open && activeIndex >= 0 ? `${listboxId}-${activeIndex}` : undefined;
 
   const updatePosition = () => {
     const el = triggerRef.current;
@@ -351,28 +364,73 @@ export function Select({
       setOpen(false);
     };
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-
     const handleScrollOrResize = () => {
       updatePosition();
     };
 
     document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
     window.addEventListener('resize', handleScrollOrResize);
     window.addEventListener('scroll', handleScrollOrResize, true);
     return () => {
       document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('resize', handleScrollOrResize);
       window.removeEventListener('scroll', handleScrollOrResize, true);
     };
   }, [open, options.length]);
+
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    const active = activeId ? document.getElementById(activeId) : null;
+    if (!menu || !active) return;
+    if (active.offsetTop < menu.scrollTop) menu.scrollTop = active.offsetTop;
+    const bottom = active.offsetTop + active.offsetHeight;
+    if (bottom > menu.scrollTop + menu.clientHeight) menu.scrollTop = bottom - menu.clientHeight;
+  }, [activeId]);
+
+  const openMenu = (fromEnd = false) => {
+    const initial = enabledOptions.find((option) => option.value === value)
+      ?? (fromEnd ? enabledOptions.at(-1) : enabledOptions[0]);
+    setActiveValue(initial?.value);
+    updatePosition();
+    setOpen(true);
+  };
+
+  const choose = (option: SelectOption) => {
+    setOpen(false);
+    onChange(option.value);
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    const { key } = event;
+    if (key === 'Tab') {
+      setOpen(false);
+      return;
+    }
+    if (key === 'Escape' && open) {
+      event.preventDefault();
+      setOpen(false);
+      return;
+    }
+    if (key === 'Enter' || key === ' ') {
+      event.preventDefault();
+      if (!open) openMenu();
+      else if (activeIndex >= 0) choose(options[activeIndex]);
+      return;
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) return;
+    event.preventDefault();
+    if (key === 'Home' || key === 'End') {
+      if (!open) openMenu();
+      setActiveValue((key === 'Home' ? enabledOptions[0] : enabledOptions.at(-1))?.value);
+    } else if (!open) {
+      openMenu(key === 'ArrowUp');
+    } else {
+      const current = enabledOptions.findIndex((option) => option.value === activeValue);
+      const next = current < 0 ? (key === 'ArrowUp' ? enabledOptions.length - 1 : 0)
+        : Math.max(0, Math.min(enabledOptions.length - 1, current + (key === 'ArrowUp' ? -1 : 1)));
+      setActiveValue(enabledOptions[next]?.value);
+    }
+  };
 
   const sizeClasses =
     size === 'xs'
@@ -402,12 +460,17 @@ export function Select({
         type="button"
         role="combobox"
         aria-expanded={open}
-        aria-controls={listboxId}
+        aria-controls={open ? listboxId : undefined}
+        aria-activedescendant={activeId}
         aria-label={ariaLabel}
         disabled={disabled}
-        onClick={() => {
-          if (!disabled) setOpen((prev) => !prev);
+        onBlur={() => setOpen(false)}
+        onClick={(event) => {
+          event.currentTarget.focus();
+          if (open) setOpen(false);
+          else openMenu();
         }}
+        onKeyDown={handleKeyDown}
         className={`w-full border flex items-center justify-between gap-2 text-left font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)] disabled:opacity-50 disabled:cursor-not-allowed ${sizeClasses} ${triggerVariantClasses}`}
       >
         <span className={`truncate ${!selectedOption ? 'text-slate-400 font-normal' : ''}`}>
@@ -427,6 +490,8 @@ export function Select({
             ref={menuRef}
             id={listboxId}
             role="listbox"
+            aria-label={ariaLabel ?? selectedOption?.label ?? placeholder}
+            onMouseDown={(event) => event.preventDefault()}
             style={{
               position: 'fixed',
               top: coords.top,
@@ -438,22 +503,19 @@ export function Select({
             }}
             className={`rounded-xl border shadow-[var(--shadow-md)] py-1.5 max-h-64 overflow-y-auto ${menuVariantClasses}`}
           >
-            {options.map((opt) => {
+            {options.map((opt, index) => {
               const isSelected = opt.value === value;
               return (
                 <button
                   key={opt.value}
+                  id={`${listboxId}-${index}`}
                   type="button"
                   role="option"
                   aria-selected={isSelected}
                   disabled={opt.disabled}
-                  onClick={() => {
-                    if (opt.disabled) return;
-                    onChange(opt.value);
-                    setOpen(false);
-                    triggerRef.current?.focus();
-                  }}
-                  className={`w-full px-3 py-2 text-left flex items-center justify-between gap-3 text-xs sm:text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                  tabIndex={-1}
+                  onClick={() => choose(opt)}
+                  className={`w-full px-3 py-2 text-left flex items-center justify-between gap-3 text-xs sm:text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${activeIndex === index ? 'select-option-active' : ''} ${
                     isSelected
                       ? variant === 'dark'
                         ? 'bg-[var(--brand)]/25 text-white font-semibold'

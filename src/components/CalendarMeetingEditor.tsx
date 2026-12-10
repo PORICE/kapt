@@ -81,7 +81,7 @@ export function CalendarMeetingEditor({ date, leadOptions, workspaceLeads, exist
           <label>Meeting title<input name="title" required maxLength={140} placeholder="Qualification call" disabled={saving} /></label>
         </>}
         <div className="calendar-meeting-fields">
-          <label>Date<input name="date" type="date" required defaultValue={initialDate} onInput={refreshBookingPreview} onBlur={refreshBookingPreview} autoFocus={!!meeting} disabled={saving} /></label>
+          <label>Date<input name="date" type="date" required defaultValue={initialDate} onInput={refreshBookingPreview} onBlur={refreshBookingPreview} data-dialog-initial-focus={meeting ? '' : undefined} disabled={saving} /></label>
           <label>Start time<input name="time" type="time" required defaultValue={initialTime} onInput={refreshBookingPreview} onBlur={refreshBookingPreview} disabled={saving} /></label>
           <label>Duration (minutes)<input name="duration" type="number" min={1} max={1440} required defaultValue={initialDuration} onInput={refreshBookingPreview} onBlur={refreshBookingPreview} disabled={saving} /></label>
         </div>

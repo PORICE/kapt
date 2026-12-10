@@ -1482,9 +1482,19 @@ export function LeadsWorkspace({
                                   className="mt-0.5 shrink-0"
                                 />
                                 <div className="min-w-0">
-                                  <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                                  <a
+                                    href={`#/leads/${encodeURIComponent(lead.id)}`}
+                                    draggable={false}
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                                      event.preventDefault();
+                                      onSelectLead(lead);
+                                    }}
+                                    className="lead-board-name block text-sm font-semibold text-slate-900 dark:text-white truncate hover:underline focus-visible:underline"
+                                  >
                                     {lead.fullName}
-                                  </p>
+                                  </a>
                                   <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                                     {lead.company || 'Individual'}
                                     {lead.position ? ` · ${lead.position}` : ''}

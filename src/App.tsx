@@ -188,7 +188,38 @@ const NAV_ITEMS: { id: AppSection; label: string; icon: typeof LayoutDashboard }
 const USE_LOCAL_DEMO_DATA =
   typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
+function keepWorkspaceFocusVisible(target: HTMLElement, main: HTMLElement) {
+  if (target === main || target.closest('[role="dialog"]') || !target.matches(':focus-visible')) return;
+
+  requestAnimationFrame(() => {
+    if (document.activeElement !== target) return;
+    const header = document.querySelector('.workspace-mobile-header');
+    const navigation = document.querySelector('.workspace-mobile-nav');
+    const toolbar = main.querySelector('.leads-toolbar');
+    const toolbarBounds = toolbar?.getBoundingClientRect();
+    const bounds = target.getBoundingClientRect();
+    let top = Math.max(0, header?.getBoundingClientRect().bottom ?? 0);
+    const bottom = navigation?.getClientRects().length ? navigation.getBoundingClientRect().top : window.innerHeight;
+
+    if (toolbar && toolbarBounds && !toolbar.contains(target) &&
+      toolbarBounds.top <= parseFloat(getComputedStyle(toolbar).top) + 1 &&
+      toolbarBounds.bottom > top && bounds.right > toolbarBounds.left && bounds.left < toolbarBounds.right) {
+      top = toolbarBounds.bottom;
+    }
+
+    const availableHeight = bottom - top;
+    if (availableHeight <= 0) return;
+    const padding = Math.min(8, Math.max(0, (availableHeight - bounds.height) / 2));
+    const visibleHeight = Math.min(bounds.height, availableHeight);
+    if (bounds.top < top + padding) window.scrollBy({ top: bounds.top - top - padding, behavior: 'instant' });
+    else if (bounds.top + visibleHeight > bottom - padding) {
+      window.scrollBy({ top: bounds.top + visibleHeight - bottom + padding, behavior: 'instant' });
+    }
+  });
+}
+
 export default function App() {
+  const mainRef = useRef<HTMLElement>(null);
   const [dark, setDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
     try {
@@ -356,6 +387,7 @@ export default function App() {
     let timer: number | undefined;
     const handler = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
+      if (e.defaultPrevented || target?.closest('[role="dialog"]')) return;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
       if (target?.isContentEditable) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1771,6 +1803,11 @@ export default function App() {
   return (
     <ErrorBoundary>
       <div className="min-h-screen flex flex-col md:flex-row bg-[var(--bg-page)] dark:bg-[var(--dark-page)] text-[var(--text-primary)] dark:text-[var(--dark-text)]">
+        <a href="#workspace-main" className="workspace-skip-link no-print" onClick={(event) => {
+          event.preventDefault();
+          mainRef.current?.focus({ preventScroll: true });
+          scrollPageToTop();
+        }}>Skip to main content</a>
         {/* Subtle background depth removed for strict monochrome */}        {/* Desktop sidebar navigation */}
         <aside
           className="kapt-floating-sidebar hidden md:flex shrink-0 flex-col bg-[var(--bg-surface)] dark:bg-[var(--dark-panel)] border border-[var(--border-default)] sticky no-print transition-[width] duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
@@ -1972,7 +2009,11 @@ export default function App() {
         </header>
 
         {/* Main Workspace Content */}
-        <main className={`workspace-main flex-1 w-full min-w-0 mx-auto px-4 sm:px-6 py-6 pb-24 md:pb-12 ${section === 'overview' ? '' : 'max-w-[1300px]'}`}>
+        <main id="workspace-main" ref={mainRef} tabIndex={-1}
+          onFocus={(event) => {
+            if (event.target instanceof HTMLElement) keepWorkspaceFocusVisible(event.target, event.currentTarget);
+          }}
+          className={`workspace-main flex-1 w-full min-w-0 mx-auto px-4 sm:px-6 py-6 pb-24 md:pb-12 ${section === 'overview' ? '' : 'max-w-[1300px]'}`}>
           <div key={section} className="page-entrance">
           <div className="workspace-panel-tools flex justify-end no-print">
             <button type="button" onClick={() => setCommandOpen(true)} aria-label="Search workspace" title="Search workspace (⌘K)" className="w-10 h-10 inline-flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] transition-colors">
@@ -2491,7 +2532,7 @@ export default function App() {
           <div className="space-y-3">
             <input
               type="text"
-              autoFocus
+              data-dialog-initial-focus
               value={commandQuery}
               onChange={(e) => setCommandQuery(e.target.value)}
               placeholder="Search leads, companies, or sections..."

@@ -8,6 +8,7 @@ import {
   togglePinLeadNote,
 } from '../lib/leadNotes';
 import { MOTION, prefersReducedMotion } from '../lib/motion';
+import { useDialogFocus } from './ui/useDialogFocus';
 import {
   ArrowRight,
   Pin,
@@ -54,7 +55,9 @@ export function QuickNotesDrawer({
   const [saving, setSaving] = useState(false);
   const [busyNoteId, setBusyNoteId] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const reduceMotion = prefersReducedMotion();
+  useDialogFocus(dialogRef, Boolean(lead), onClose);
 
   useEffect(() => {
     if (!lead) return;
@@ -62,21 +65,7 @@ export function QuickNotesDrawer({
     const hasPinned = (lead.notes || []).some((note) => Boolean(note.pinned));
     setPinOnSave(!hasPinned);
 
-    const focusTimer = window.setTimeout(() => {
-      inputRef.current?.focus();
-    }, 60);
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.clearTimeout(focusTimer);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [lead?.id, onClose]);
+  }, [lead?.id]);
 
   const sortedNotes = useMemo(
     () => sortLeadNotes(lead?.notes || []),
@@ -163,10 +152,12 @@ export function QuickNotesDrawer({
     <AnimatePresence>
       {lead && (
         <div
+          ref={dialogRef}
           className="fixed inset-0 z-50 flex justify-end"
           role="dialog"
           aria-modal="true"
           aria-label={`Quick notes for ${lead.fullName}`}
+          tabIndex={-1}
         >
           <motion.div
             initial={{ opacity: 0 }}
@@ -235,6 +226,7 @@ export function QuickNotesDrawer({
                 <textarea
                   id="quick-note-textarea"
                   ref={inputRef}
+                  data-dialog-initial-focus
                   rows={3}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
